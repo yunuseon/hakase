@@ -207,6 +207,7 @@ export type Note = {
     readonly to: number;
     readonly semitones: number;
     readonly carried: boolean;
+    readonly velocity: number;
 };
 
 const GATE = 0.05;
@@ -216,10 +217,15 @@ const volumeAt = ({ waves }: Sounding, t: number) =>
 
 // A note starts where the pitch moves to another semitone, or where the volume rises out of silence: a gate re-strikes a repeated note.
 export const notesOf = (sounding: Sounding): readonly Note[] => {
-    const heard = Array.from({ length: NOTE_SAMPLES }, (_, index) => ({
-        semitones: semitonesAt(sounding, index / NOTE_SAMPLES),
-        loud: volumeAt(sounding, index / NOTE_SAMPLES) >= GATE,
-    }));
+    const heard = Array.from({ length: NOTE_SAMPLES }, (_, index) => {
+        const volume = volumeAt(sounding, index / NOTE_SAMPLES);
+
+        return {
+            semitones: semitonesAt(sounding, index / NOTE_SAMPLES),
+            loud: volume >= GATE,
+            velocity: Math.min(1, Math.max(0, volume)),
+        };
+    });
     const starts = heard.flatMap((here, index) => {
         const before = heard[(index + NOTE_SAMPLES - 1) % NOTE_SAMPLES] ?? here;
         const moved = Math.round(here.semitones) !== Math.round(before.semitones);
@@ -229,7 +235,15 @@ export const notesOf = (sounding: Sounding): readonly Note[] => {
     const first = starts[0];
 
     if (first === undefined) {
-        return [{ from: 0, to: 1, semitones: heard[0]?.semitones ?? 0, carried: false }];
+        return [
+            {
+                from: 0,
+                to: 1,
+                semitones: heard[0]?.semitones ?? 0,
+                carried: false,
+                velocity: heard[0]?.velocity ?? 1,
+            },
+        ];
     }
 
     const struck = starts.map((start, index): Note => ({
@@ -237,6 +251,7 @@ export const notesOf = (sounding: Sounding): readonly Note[] => {
         to: (starts[index + 1] ?? NOTE_SAMPLES) / NOTE_SAMPLES,
         semitones: heard[start]?.semitones ?? 0,
         carried: false,
+        velocity: heard[start]?.velocity ?? 1,
     }));
 
     return first === 0
@@ -247,6 +262,7 @@ export const notesOf = (sounding: Sounding): readonly Note[] => {
                   to: first / NOTE_SAMPLES,
                   semitones: heard[0]?.semitones ?? 0,
                   carried: true,
+                  velocity: heard[0]?.velocity ?? 1,
               },
               ...struck,
           ];

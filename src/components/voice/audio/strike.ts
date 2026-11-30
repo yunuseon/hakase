@@ -1,4 +1,10 @@
-import { ringOf, STAGE, type Instrument, type Source } from '../../../model/instruments.ts';
+import {
+    ringOf,
+    STAGE,
+    type Instrument,
+    type Source,
+    type Touch,
+} from '../../../model/instruments.ts';
 import { plucked } from '../string.ts';
 
 const hashed = (index: number, seed: number) => {
@@ -38,6 +44,7 @@ const sourceInto = (
     start: number,
     length: number,
     into: AudioNode,
+    touch: Touch,
 ): Sounded => {
     switch (source.kind) {
         case 'partials': {
@@ -46,8 +53,12 @@ const sourceInto = (
 
                 oscillator.type = shape;
                 oscillator.frequency.value = frequency * ratio;
-                oscillator.detune.value = detune;
-                oscillator.connect(faded(context, level, start, fade)).connect(into);
+                oscillator.detune.value = detune + touch.cents;
+                oscillator
+                    .connect(
+                        faded(context, ratio > 1.5 ? level * touch.overtones : level, start, fade),
+                    )
+                    .connect(into);
 
                 return oscillator;
             });
@@ -60,8 +71,10 @@ const sourceInto = (
             const depth = context.createGain();
 
             carrier.frequency.value = frequency;
+            carrier.detune.value = touch.cents;
             modulator.frequency.value = frequency * source.ratio;
-            depth.gain.setValueAtTime(source.index * frequency * source.ratio, start);
+            modulator.detune.value = touch.cents;
+            depth.gain.setValueAtTime(source.index * touch.index * frequency * source.ratio, start);
             depth.gain.setTargetAtTime(0, start, source.fade / STAGE);
             modulator.connect(depth).connect(carrier.frequency);
             carrier.connect(faded(context, source.level, start, null)).connect(into);
@@ -75,6 +88,7 @@ const sourceInto = (
                 context,
                 plucked(context.sampleRate, frequency, length, source, Math.round(frequency)),
             );
+            string.playbackRate.value = 2 ** (touch.cents / 1200);
             string.connect(faded(context, source.level, start, null)).connect(into);
 
             return { sources: [string], tuned: [] };
@@ -93,7 +107,7 @@ const sourceInto = (
             band.Q.value = source.q;
             noise
                 .connect(band)
-                .connect(faded(context, source.level, start, source.fade))
+                .connect(faded(context, source.level * touch.overtones, start, source.fade))
                 .connect(into);
 
             return { sources: [noise], tuned: [] };
@@ -108,10 +122,13 @@ export const strike = (
     frequency: number,
     at: number,
     held: number,
+    touch: Touch,
 ): void => {
-    const start = Math.max(at, context.currentTime);
-    const { attack, decay, sustain, release } = instrument.amp;
-    const peak = instrument.gain;
+    const start = Math.max(at + touch.delay, context.currentTime);
+    const { sustain, release } = instrument.amp;
+    const attack = instrument.amp.attack * touch.attack;
+    const decay = instrument.amp.decay * touch.decay;
+    const peak = instrument.gain * touch.level;
     // At least its attack: a release that began before the rise ended would fight it.
     const holding = Math.max(held, attack);
     const length = ringOf(instrument, holding);
@@ -130,8 +147,15 @@ export const strike = (
         gain.setTargetAtTime(0, start + holding, Math.max(release, 1e-3) / STAGE);
     }
 
+    const tone = context.createBiquadFilter();
+
+    tone.type = 'lowpass';
+    tone.Q.value = 0.5;
+    tone.frequency.value = Math.min(18000, frequency * touch.tone);
+    tone.connect(bus);
+
     if (instrument.filter === null) {
-        envelope.connect(bus);
+        envelope.connect(tone);
     } else {
         const lowpass = context.createBiquadFilter();
         const cutoff = Math.min(18000, frequency * instrument.filter.cutoff);
@@ -142,11 +166,11 @@ export const strike = (
             start,
         );
         lowpass.frequency.setTargetAtTime(cutoff, start, instrument.filter.fade / STAGE);
-        envelope.connect(lowpass).connect(bus);
+        envelope.connect(lowpass).connect(tone);
     }
 
     const sounded = instrument.sources.map(source =>
-        sourceInto(context, source, frequency, start, length, envelope),
+        sourceInto(context, source, frequency, start, length, envelope, touch),
     );
     const sources = sounded.flatMap(({ sources: made }) => made);
 
@@ -155,10 +179,11 @@ export const strike = (
         const depth = context.createGain();
         const { rate, cents, delay } = instrument.vibrato;
 
-        lfo.frequency.value = rate;
+        lfo.frequency.value = rate * touch.vibrato;
         depth.gain.setValueAtTime(0, start);
         depth.gain.linearRampToValueAtTime(0, start + delay);
-        depth.gain.linearRampToValueAtTime(cents, start + delay + 0.3);
+        depth.gain.linearRampToValueAtTime(cents * 0.6, start + delay + 0.4);
+        depth.gain.linearRampToValueAtTime(cents * 1.2, start + delay + 1.6);
         lfo.connect(depth);
         sounded
             .flatMap(({ tuned }) => tuned)
@@ -179,6 +204,7 @@ export const strike = (
     if (first !== undefined) {
         first.onended = () => {
             envelope.disconnect();
+            tone.disconnect();
         };
     }
 };

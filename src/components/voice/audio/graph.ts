@@ -1,6 +1,6 @@
 import { Observable } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
-import { context$ } from '../../../shared/audio.ts';
+import { room$ } from '../../../shared/audio.ts';
 import type { Played } from '../../../model/voice.ts';
 
 export type VoiceGraph = {
@@ -17,9 +17,9 @@ const HEADROOM = 0.3;
 const RELEASE = 0.02;
 
 // Subscribe inside a user's click: a context made outside a gesture starts suspended and stays silent.
-export const voiceGraph$ = context$.pipe(
+export const voiceGraph$ = room$.pipe(
     switchMap(
-        context =>
+        ({ context, input: room }) =>
             new Observable<VoiceGraph>(subscriber => {
                 const oscillator = context.createOscillator();
                 const drive = context.createGain();
@@ -35,7 +35,7 @@ export const voiceGraph$ = context$.pipe(
                     .connect(filter)
                     .connect(gain)
                     .connect(panner)
-                    .connect(context.destination);
+                    .connect(room);
                 oscillator.start();
                 subscriber.next({ context, oscillator, drive, filter, gain, panner });
 

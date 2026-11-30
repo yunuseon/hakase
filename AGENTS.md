@@ -2193,6 +2193,35 @@ volume, filter and pan; `voiceSections` leaves the synth's own controls out.
   constant is a stage's length over `STAGE`), so `heardAt`, what a sketch
   follows, flares and fades with the instrument actually sounding.
 
+**Every sound plays in one room** (`room$` in `shared/audio.ts`, under every
+voice graph and drum bus, shared by reference count like the context). It is the
+dry signal beside a convolution of a procedural hall, `roomImpulse` in
+`shared/room.ts`: hashed noise per ear, a 12 ms pre-delay and nine early
+reflections, falling 60 dB over an RT60 of 1.7 s and darkening as it falls (a
+one-pole lowpass that closes with time, since a real room loses its highs
+first), scaled to unit energy and mixed in at 0.22; then a gentle compressor
+(−16 dB, 2.5:1). No impulse file is fetched: the room is code like everything
+else. Measured offline through the real `strike`: where a dry note is silent,
+the room leaves a tail 25 to 29 dB down, 0.3 to 0.6 s after it ends.
+
+**A note is struck with a touch** (`touchOf` in `model/instruments.ts`): its
+**velocity** is the volume at its onset (`Note.velocity`, kept from 0 to 1),
+and it shapes the sound, not its loudness, which the volume already sets on
+the bus. Harder is brighter: a tone lowpass at 8 to 64 times the note, the
+partials above the fundamental and the mallet's noise from 0.3 to full, the
+FM depth from 0.35 to full, and a quicker attack. Filtering alone was tried
+first and changed almost nothing on the marimba and piano, whose energy sits
+below the softest cutoff; exciting the upper partials is what a harder mallet
+does. Measured, hard against soft, in high-frequency energy: bell ×2.6,
+guitar ×2, piano +19%, marimba +6% (it is nearly all fundamental). **Every
+strike also varies a little**, hashed from where the note is
+(`seedOf(from, semitones)`), never random, so the same moment of a loop
+always sounds the same while repeated notes do not: ±4 cents (a string by
+its playback rate), 0 to 6 ms late (never early), ±6% level, ±8% decay, ±5%
+vibrato rate, and a drum hit its level and delay alike. Vibrato now keeps
+growing over a long note, to 1.2 times its depth by 1.6 s. Whether it sounds
+real is judged by ear; these are only the measurements.
+
 ## Drums
 
 `drums` is a drum machine: seven drums (kick, snare, clap, closed and open

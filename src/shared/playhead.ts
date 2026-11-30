@@ -279,7 +279,6 @@ export const createClocks$ = (
     return clocks$;
 };
 
-// Kept as each clock last stood still, so storage settles while one plays.
 export const restedClocks = (kept: Clocks, now: Clocks): Clocks => {
     const next = new Map(
         [...now].map(([store, clock]): [string, Clock] => {

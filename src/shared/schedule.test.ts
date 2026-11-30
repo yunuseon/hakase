@@ -7,6 +7,7 @@ const quarters: readonly Note[] = [0, 0.25, 0.5, 0.75].map((from, index) => ({
     to: from + 0.25,
     semitones: index * 2,
     carried: false,
+    velocity: 1,
 }));
 
 const frame = (t: number, now: number, playing = true): Frame => ({ t, now, seconds: 8, playing });
@@ -52,8 +53,8 @@ describe('the note scheduler', () => {
 
     it('never strikes a note that only carries on across the loop', () => {
         const carried: readonly Note[] = [
-            { from: 0, to: 0.5, semitones: 0, carried: true },
-            { from: 0.5, to: 1, semitones: 0, carried: false },
+            { from: 0, to: 0.5, semitones: 0, carried: true, velocity: 1 },
+            { from: 0.5, to: 1, semitones: 0, carried: false, velocity: 1 },
         ];
 
         expect(run([frame(0.99, 0), frame(0.999, 0.05)], carried).strikes).toEqual([]);

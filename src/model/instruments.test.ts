@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { envelopeAt, INSTRUMENT_NAMES, INSTRUMENTS, ringOf, STAGE } from './instruments.ts';
+import {
+    envelopeAt,
+    INSTRUMENT_NAMES,
+    INSTRUMENTS,
+    ringOf,
+    seedOf,
+    STAGE,
+    touchOf,
+} from './instruments.ts';
 
 const adsr = { attack: 0.1, decay: 0.3, sustain: 0.5, release: 0.6 };
 
@@ -28,5 +36,27 @@ describe('an instrument', () => {
         INSTRUMENT_NAMES.forEach(name => {
             expect(INSTRUMENTS[name].sources.length).toBeGreaterThan(0);
         });
+    });
+});
+
+describe('a touch', () => {
+    it('is brighter and quicker the harder a note is struck', () => {
+        const soft = touchOf(0.2, 5);
+        const hard = touchOf(1, 5);
+
+        expect(hard.tone).toBeGreaterThan(soft.tone * 2);
+        expect(hard.attack).toBeLessThan(soft.attack);
+        expect(hard.index).toBeGreaterThan(soft.index);
+        expect(hard.overtones).toBeGreaterThan(soft.overtones * 2);
+    });
+
+    it('varies a little from note to note, the same note the same way every time', () => {
+        const seeds = Array.from({ length: 50 }, (_, index) => seedOf(index / 50, 3));
+        const touches = seeds.map(seed => touchOf(1, seed));
+
+        expect(new Set(touches.map(({ cents }) => cents.toFixed(3))).size).toBeGreaterThan(40);
+        expect(touches.every(({ cents }) => Math.abs(cents) <= 4)).toBe(true);
+        expect(touches.every(({ delay }) => delay >= 0 && delay <= 0.006)).toBe(true);
+        expect(touchOf(1, seeds[7] ?? 0)).toEqual(touches[7]);
     });
 });

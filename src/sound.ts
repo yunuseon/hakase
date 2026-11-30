@@ -19,7 +19,8 @@ import { applyLevel, voiceGraph$, type VoiceGraph } from './components/voice/aud
 import { strike } from './components/voice/audio/strike.ts';
 import type { Mix } from './graph/mix.graph.ts';
 import { audible, sameStrip, type Strip } from './mix.ts';
-import { swellOf, type Hit, type Kit } from './model/drums.ts';
+import { DRUMS, swellOf, type Hit, type Kit } from './model/drums.ts';
+import { seedOf, touchOf } from './model/instruments.ts';
 import { plannedNotes, playedAt, unplanned, type Heard, type Planning } from './model/voice.ts';
 import type { Clock } from './shared/playhead.ts';
 import { frameOf, scheduled, unscheduled, type Schedule, type Strike } from './shared/schedule.ts';
@@ -52,8 +53,15 @@ const voice$ = (frames$: Observable<readonly [Heard, Clock]>) =>
                         unplanned,
                     ),
                     mergeMap(({ strikes }) => strikes),
-                    tap(({ instrument, frequency, at, held }) => {
-                        strike(graph.context, graph.filter, instrument, frequency, at, held);
+                    map(planned => ({
+                        ...planned,
+                        touch: touchOf(
+                            planned.span.velocity,
+                            seedOf(planned.span.from, planned.span.semitones),
+                        ),
+                    })),
+                    tap(({ instrument, frequency, at, held, touch }) => {
+                        strike(graph.context, graph.filter, instrument, frequency, at, held, touch);
                     }),
                 ),
             ),
@@ -82,8 +90,19 @@ const drums$ = (frames$: Observable<readonly [{ kit: Kit; hits: readonly Hit[] }
                         { schedule: unscheduled, strikes: [] },
                     ),
                     mergeMap(({ strikes }) => strikes),
-                    tap(({ at, span }) => {
-                        hit(bus.context, bus.input, span.drum, at, span.velocity);
+                    map(({ at, span }) => ({
+                        span,
+                        touch: touchOf(span.velocity, seedOf(span.from, DRUMS.indexOf(span.drum))),
+                        at,
+                    })),
+                    tap(({ at, span, touch }) => {
+                        hit(
+                            bus.context,
+                            bus.input,
+                            span.drum,
+                            at + touch.delay,
+                            span.velocity * touch.level,
+                        );
                     }),
                 ),
             ),
