@@ -14,7 +14,9 @@ done:
 - **Compute beyond the tracer.** The tracer is faster than under WebGL now,
   through the light list, and a wavefront tracer was measured slower on this
   GPU (see "Path tracing"). What compute could still do: picture readings
-  reduced on the GPU instead of read back, particles.
+  reduced on the GPU instead of read back (64 moments x 5 numbers instead of a
+  256 KB atlas), which only pays once a reading wants more moments or a region
+  of the picture. Particles have an item of their own below.
 
 ## Pictures: one exporter, any window headless
 
@@ -35,71 +37,45 @@ picture window can drop its picture to be a module with controls only.
   since an Output cannot know which stage of a chain a drag means. Done when a
   Light show can be laid out with every stage headless and one Output.
 
-## Typed ports and converters
+## Particles: a picture stage that follows a field
 
-### Why
+Decided: particles that move freely through a field, as a stage like Scene
+(`particles`, Make, a private stage document, makes a `picture`), so they go
+into pedals, Output, the strip and an export with no wiring of their own.
+Smoke drifting through swirling noise, sand settling into a picture's dark
+parts, sparks on a beat.
 
-Every jack accepts a list of program kinds, and `driverIn` quietly turns each
-kind into a number: a voice into its loudness, drums into a weighted mix of
-hits, a gate into 0 or 1, an agenda into "in a block". Each of those
-conversions makes a choice nobody can see or change, and it makes wiring an
-agenda into a sketch's knob look like magic rather than like what it is: _read
-my agenda as a number, this way, then use the number_.
+**Time is still replayed, never accumulated.** A particle has a hashed seed,
+a birth time inside the loop and a lifetime, and births repeat every loop, so
+the loop wraps seamlessly. Where it is at a moment is a pure function: a
+compute pass integrates its path from its birth up to the moment, in fixed
+steps through the field, every frame. Nothing is kept between frames, so a
+scrub lands exactly and an export draws what the window showed. The cost grows
+with count x steps per lifetime, which is what the GPU is for; measure it at
+100k and 1M before settling the limits.
 
-So ports get **types** the user can see, a jack takes only its own type, and
-getting from one type to another goes through a **converter**: a small program
-on the canvas with the choice as its setting. Each converter window is one
-reading, so two followers can read one agenda two ways without links carrying
-any options. This is the app's idea, visible dataflow, applied to its own
-hidden coercions.
+- **The field** is one of: analytic noise (curl noise, its scale and speed, a
+  function of t), or a **picture input** read as a height (downhill, uphill or
+  along its contours). A picture's field over the loop is the picture at 64
+  moments, cooked once per recipe or loop-length change the way picture →
+  level is (`pictureFrames$`), kept as a texture array and read between
+  moments, so a path integrated from birth reads the field as it was then, not
+  as it is now.
+- **The emitter**: everywhere, the centre, a line, a ring, or the bright parts
+  of the picture input. Rate, force, drag, gravity and lifetime are store
+  inputs that take levels; emission can take a bit, so `sound → bit` on a drum
+  machine bursts sparks on its hits.
+- **Drawing**: dots tinted from the theme ramp by age or speed, and **streaks**
+  drawn from the same pure path a few steps back, never from kept frames, so a
+  trail needs no history and a thumbnail shows it too.
+- **Not yet**: particles that react to each other (flocks). They need a
+  replayed simulation like `evolve`, stepped from each birth, and wait until
+  the field-following kind exists and is measured.
 
-### The types
-
-| Type                                                       | Made by                              | Read by                                                |
-| ---------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------ |
-| clock                                                      | timeline                             | every playback input, read on                          |
-| level                                                      | signal, converters                   | knobs, scene inputs, pedal knobs, compare, wave params |
-| bit                                                        | gates                                | gate inputs                                            |
-| picture                                                    | sketch, pedals                       | pedals, Output                                         |
-| sheet                                                      | paint, pen                           | a sketch's paint input                                 |
-| sound                                                      | voice, drums                         | converters                                             |
-| schedule                                                   | agenda                               | a focus timer, converters                              |
-| timer                                                      | focus                                | progress, converters                                   |
-| tasks                                                      | tickets                              | progress, converters                                   |
-| reading                                                    | (implicitly: timer, schedule, tasks) | progress                                               |
-| zones, notes, habits, bookmarks, formula, theme, component | their own program                    | only their own windows (shared state)                  |
-
-**Conversions.** Only a conversion with no choice in it may stay implicit.
-`CONVERSIONS` lists every implicit one with a flag for whether it is meant to
-retire; a test pins that every input accepts only its own type or one listed
-there, so a new hidden coercion cannot slip in.
-
-| From → to          | Today              | Plan                                          |
-| ------------------ | ------------------ | --------------------------------------------- |
-| bit → level        | `bitCurve`, 0 or 1 | stays implicit: nothing to choose             |
-| timer → reading    | `focusReading`     | stays implicit: it is the timer's own summary |
-| schedule → reading | `agendaReading`    | stays implicit, for the progress bar          |
-| tasks → reading    | `ticketsReading`   | stays implicit, for the progress bar          |
-| sound → level      | Envelope           | only through a converter (done)               |
-| schedule → level   | Timing             | only through a converter (done)               |
-
-### Converters are type pairs
-
-The first five converters were named and built per source program (Timing,
-Envelope, Kit, Phase, Done), which hid that each is one type turned into
-another, and gave each its own little window with nothing shared. A converter
-is a **pair**, `from → to`, generated from a table like pedals and gates: the
-pair offers **readings** (the ways to do that conversion) and the output type
-brings **modifiers** every converter making that type shares. Not one program
-whose output type is a setting: a jack's type is known from its kind, which is
-what state mode's compatible drops and the port test rely on.
-
-Pairs, readings, the level modifiers, Shape, the bit converters, the clock,
-city and habit converters and picture → level are in (see "Typed ports and
-converters" in `AGENTS.md`).
-
-Not planned: `level → clock` (a moving tempo breaks exact replay) and anything
-into picture or sound, which sketches, pedals and voices already make.
+Done looks like a starter with smoke through curl noise and sand settling into
+a sketch's dark parts, both scrubbing exactly, looping seamlessly and
+exporting the same twice, and sparks struck by a drum machine through
+`sound → bit`.
 
 ## Tooling
 
