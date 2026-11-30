@@ -74,6 +74,7 @@ export const particleSections = (view: ParticlesView): readonly Section[] => {
         section('emitter', 'Emitter', [
             choice('emitter', particles.emitter, EMITTERS),
             ...(placed ? [ranged(view, 'spread')] : []),
+            ranged(view, 'spray'),
             { kind: 'number', id: 'count', label: 'count', value: particles.count, step: 1000 },
             ranged(view, 'life'),
             ranged(view, 'steps'),

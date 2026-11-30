@@ -9,7 +9,7 @@ import draw from './shaders/particle-draw.wgsl?raw';
 export const FIELD_LAYERS = 32;
 export const FIELD_SIDE = 96;
 const BURST_SAMPLES = 256;
-const SETTINGS_BYTES = 96;
+const SETTINGS_BYTES = 112;
 const PARTICLE_BYTES = 80;
 const SEGMENTS = 7;
 const REFERENCE_PIXELS = 512;
@@ -165,6 +165,7 @@ const settingsOf = (
         ],
         16,
     );
+    floats[24] = particles.spray;
 
     return bytes;
 };

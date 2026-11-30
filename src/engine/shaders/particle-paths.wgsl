@@ -117,10 +117,10 @@ fn slope(p: vec2f, time: f32) -> vec2f {
     return vec2f(-steep.y, steep.x);
 }
 
-fn velocity(p: vec2f, time: f32) -> vec2f {
+fn velocity(p: vec2f, time: f32, push: vec2f) -> vec2f {
     let pushed = select(slope(p, time), curl(p, time), settings.field == FIELD_NOISE || settings.pictured == 0u);
 
-    return (settings.force * pushed + vec2f(0.0, -settings.fall)) * SPEED;
+    return (settings.force * pushed + vec2f(0.0, -settings.fall) + push) * SPEED;
 }
 
 fn emitted(index: u32) -> vec2f {
@@ -187,19 +187,23 @@ fn advance(@builtin(global_invocation_id) id: vec3u) {
         trail[j] = start;
     }
 
+    let heading = TAU * random(index, 4u);
+    let thrown = settings.spray * (0.5 + random(index, 5u)) * vec2f(cos(heading), sin(heading));
     var p = start;
     for (var k = 0u; k < whole; k++) {
-        p += velocity(p, birth + f32(k) * dt) * dt;
+        let fading = 1.0 - f32(k) / f32(settings.steps);
+        p += velocity(p, birth + f32(k) * dt, thrown * fading * fading) * dt;
         let back = whole - (k + 1u);
         if back % stride == 0u && back / stride + 1u < TRAIL {
             trail[back / stride + 1u] = p;
         }
     }
-    let moving = velocity(p, birth + f32(whole) * dt);
+    let left = 1.0 - through;
+    let moving = velocity(p, birth + f32(whole) * dt, thrown * left * left);
     p += moving * dt * (total - f32(whole));
     trail[0] = p;
 
-    let fastest = SPEED * (settings.force + abs(settings.fall)) + 0.0001;
+    let fastest = SPEED * (settings.force + abs(settings.fall) + settings.spray) + 0.0001;
     let raw = select(through, clamp(length(moving) / fastest, 0.0, 1.0), settings.colouring == 1u);
     // The ramp's first colour is the backdrop: a tint near 0 would vanish into it.
     let tint = 0.3 + 0.7 * raw;

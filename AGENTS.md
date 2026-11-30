@@ -2664,6 +2664,12 @@ whole path at once, since the path is worked out afresh each frame.
   birth beats a hash). A **burst** bit input keeps only the particles born
   while it is on, read from the bit's curve sampled into 256 slots, so
   `sound → bit` on a drum machine's hits throws sparks on the beat.
+- **Spray** throws each particle along a hashed heading of its own at a
+  hashed speed, a push that fades with the square of its age, so a burst
+  scatters and then the field and the fall take over. Without it a burst was a
+  clump: every spark was born at one moment in one spot, and the noise moves
+  neighbours together, so nothing pulled them apart. It is part of the path
+  worked out from birth like the rest, so a scrub still lands exactly.
 - **Drawing**: each particle keeps eight points of its path, a stride apart
   set by `streak`, and every gap between two is a soft capsule, one instance
   per segment, tinted from the theme by age or speed and blended

@@ -21,6 +21,8 @@ struct Settings {
     bursts: u32,
     layers: u32,
     samples: u32,
+    spray: f32,
+    spare: vec2f,
 };
 
 struct Particle {
