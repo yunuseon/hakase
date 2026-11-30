@@ -3154,7 +3154,10 @@ rhythm's hits and that the bass plays the four roots three times a bar.
 noise (warped a little, one turn of its circle a loop) is read twice through
 picture → level: its **brightness**, fitted into an octave and a half and
 gridded to the 32 eighth notes of four bars at 120 bpm, is the marimba's pitch
-on a pentatonic scale, re-struck by a pattern gate; how fast it is **changing**
+on a pentatonic scale, struck by an **accent pattern**, a steps signal on its
+volume whose steps are strengths (1, 0.35, 0.7, a 0.15 ghost note…) with a
+rest after each, so every eighth is re-struck at its own velocity and the room
+and the touch can be heard at once; how fast it is **changing**
 (motion), fitted into three quarters of an octave, smoothed and gridded to the
 eight beats, is the bass line, struck on the downbeats. The drums keep a
 backbeat, a Colour map shows the noise in Ember and a plot draws both

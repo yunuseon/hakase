@@ -155,7 +155,8 @@ export const RHYTHM = '10100101001001001001010010100100';
 
 const GROOVE = '11011010'.repeat(4);
 
-const PLUCKS = '10101001'.repeat(4);
+// A hit on every eighth at its own strength, each followed by a rest, or the next would not strike again.
+const ACCENTS = [1, 0, 0.35, 0, 0.7, 0, 0.15, 0, 0.85, 0, 0.3, 0, 0.6, 0, 0.45, 0];
 
 const DOWNBEATS = '10001000'.repeat(4);
 
@@ -898,7 +899,7 @@ export const STARTERS: readonly Starter[] = [
         id: 'starter-noise-song',
         name: 'Noise song',
         summary:
-            "A Perlin noise plays a song. Its brightness picks the marimba's notes on a pentatonic scale, eight to a bar; how fast it is changing picks the bass, one note a beat; the drums keep time. The noise loops seamlessly, so the song does too. Press play, then Listen on the two voices and the drums.",
+            "A Perlin noise plays a song. Its brightness picks the marimba's notes on a pentatonic scale, eight to a bar, each struck at its own strength by an accent pattern; how fast the noise is changing picks the bass, one note a beat; the drums keep time. The noise loops seamlessly, so the song does too. Press play, then Listen on the two voices and the drums.",
         size: { width: 1816, height: 1100 },
         windows: [
             opened('tune', 'timeline', 'tune', { x: 24, y: 48, width: 360, height: 120 }),
@@ -930,12 +931,18 @@ export const STARTERS: readonly Starter[] = [
                 { x: 716, y: 300, width: 300, height: 340 },
                 TUNE,
             ),
-            opened('plucks', 'pattern', 'plucks', { x: 1032, y: 300, ...GATES.pattern.size }, TUNE),
+            opened(
+                'accents',
+                'signal',
+                'accents',
+                { x: 1032, y: 300, width: 300, height: 260 },
+                TUNE,
+            ),
             opened(
                 'downbeats',
                 'pattern',
                 'downbeats',
-                { x: 1032, y: 380, ...GATES.pattern.size },
+                { x: 1032, y: 576, ...GATES.pattern.size },
                 TUNE,
             ),
             opened('lead', 'voice', 'lead', { x: 400, y: 656, width: 400, height: 360 }, TUNE),
@@ -951,7 +958,7 @@ export const STARTERS: readonly Starter[] = [
             own('tint', 'colourmap', 'Tint'),
             own('melody', 'picture-level', 'Melody'),
             own('bassline', 'picture-level', 'Bass line'),
-            own('plucks', 'pattern', 'Plucks'),
+            own('accents', 'signal', 'Accents'),
             own('downbeats', 'pattern', 'Downbeats'),
             own('lead', 'voice', 'Marimba'),
             own('bass', 'voice', 'Bass'),
@@ -971,6 +978,19 @@ export const STARTERS: readonly Starter[] = [
                 ],
                 ['tint', pedal('colourmap', {}, { in: 'field' }, 'ember')],
             ],
+            signals: [
+                [
+                    'accents',
+                    {
+                        ...defaultSignal,
+                        shape: 'steps',
+                        rate: 4,
+                        offset: 0.5,
+                        depth: 0.5,
+                        steps: ACCENTS,
+                    },
+                ],
+            ],
             converters: [
                 [
                     'melody',
@@ -987,10 +1007,7 @@ export const STARTERS: readonly Starter[] = [
                     }),
                 ],
             ],
-            gates: [
-                ['plucks', gate('pattern', {}, { steps: bits(PLUCKS) })],
-                ['downbeats', gate('pattern', {}, { steps: bits(DOWNBEATS) })],
-            ],
+            gates: [['downbeats', gate('pattern', {}, { steps: bits(DOWNBEATS) })]],
             voices: [
                 [
                     'lead',
@@ -999,7 +1016,7 @@ export const STARTERS: readonly Starter[] = [
                         scale: 'pentatonic',
                         root: 60,
                         volume: 0.55,
-                        sources: sources({ pitch: 'melody', volume: 'plucks' }),
+                        sources: sources({ pitch: 'melody', volume: 'accents' }),
                     }),
                 ],
                 [

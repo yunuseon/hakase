@@ -61,7 +61,6 @@ export type SwitchGroup = {
     readonly items: readonly SwitchItem[];
 };
 
-// Untagged: a window does not know which program it holds, so whoever mounts it names that.
 export type WindowGesture =
     | { readonly kind: 'move'; readonly dx: number; readonly dy: number }
     | {
