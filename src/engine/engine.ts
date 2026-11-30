@@ -47,6 +47,7 @@ import {
 import { dabCount, type Stroke } from '../shared/stroke.ts';
 import type { Shape } from '../model/scene.ts';
 import blur from './shaders/blur.wgsl?raw';
+import noise from './shaders/noise.wgsl?raw';
 import colourmap from './shaders/colourmap.wgsl?raw';
 import downsample from './shaders/downsample.wgsl?raw';
 import feedback from './shaders/feedback.wgsl?raw';
@@ -244,6 +245,7 @@ const FRAGMENTS: Readonly<Record<PassKind, string>> = {
     feedback,
     mix,
     blur,
+    noise,
     present,
     sheet,
     downsample,
@@ -499,6 +501,7 @@ type PassSettings = {
     readonly paper?: readonly [number, number, number, number];
     readonly choice?: number;
     readonly factor?: number;
+    readonly time?: number;
 };
 
 // Must match struct Settings in pass.wgsl, field for field.
@@ -509,6 +512,7 @@ const passData = ({
     paper,
     choice,
     factor,
+    time,
 }: PassSettings): ArrayBuffer => {
     const bytes = new ArrayBuffer(PASS_BYTES);
     const floats = new Float32Array(bytes);
@@ -519,6 +523,7 @@ const passData = ({
     floats.set(direction ?? [0, 0], 10);
     floats.set(paper ?? [0, 0, 0, 0], 12);
     ints.set([choice ?? 0, factor ?? 1], 16);
+    floats[19] = time ?? 0;
 
     return bytes;
 };
@@ -987,6 +992,9 @@ const drawPedal = (
         case 'kaleido':
         case 'mix':
             runPass(engine, kind, into(entry.output), settings, given);
+            break;
+        case 'noise':
+            runPass(engine, kind, into(entry.output), { ...settings, time: t }, given);
             break;
     }
 };

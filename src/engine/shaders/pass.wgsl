@@ -6,7 +6,7 @@ struct Settings {
     choice: i32,
     factor: i32,
     exposure: f32,
-    spare: f32,
+    time: f32,
 };
 
 @group(0) @binding(0) var<uniform> settings: Settings;

@@ -39,7 +39,6 @@ export type Signal = {
     readonly phase: number;
     readonly offset: number;
     readonly depth: number;
-    // Kept whatever the shape, so switching away from steps and back finds them as they were.
     readonly steps: readonly number[];
     readonly glide: number;
     readonly sources: Sources;

@@ -2344,7 +2344,11 @@ its title, its image inputs, its knobs (range, step, initial) and its choices;
 and `shaders/<kind>.wgsl` reads its knobs as `knob(i)` in table order and its
 choice as `settings.choice`, the choice's index, after the shared header
 `pass.wgsl`. A new pedal is one entry and one
-shader. Pedals hold a **private document** (`HOLDING`: document, private), the
+shader. **A generator is a pedal with no inputs**: Noise (`noise`, below) has
+an empty `inputs` list, and twice that met `combineLatest` of nothing, which
+completes without ever emitting: the levels graph never made its recipe and the
+window never drew its panel. Both now hand an empty list straight over
+(`of([])`). Pedals hold a **private document** (`HOLDING`: document, private), the
 first: two kaleidoscopes are two stages, so each window starts its own store,
 and `withMain` offers no Main for it. A driven knob plays the driver's value as
 it is, kept inside the knob's range (`knobAt`). Feedback keeps its last frame
@@ -2397,6 +2401,32 @@ turned by a saw, folded and fed back, and a vortex blurred by a kick drum's
 level (an Envelope on the drum machine), screened together by a mix a sine swells, graded by a colour map whose
 offset a saw cycles and whose amount a pattern gate strobes. Its plot draws the
 four signals that move it.
+
+## Noise
+
+**Noise is a picture whose brightness is a height**, made by a pedal with no
+inputs (`PEDALS.noise`, `shaders/noise.wgsl`), so it goes everywhere a picture
+goes: into particles as their field, through pedals, out to an Output, and
+into picture → level as a level. It is grey on purpose; a Colour map gives it
+a theme.
+
+- **Four functions**, the choice: Perlin (gradient noise, quintic), simplex
+  (Gustavson and McEwan's, in four dimensions), value, and Worley (the
+  nearest of the feature points in the 81 cells around).
+- **Octaves stack into fBm**, each at twice the frequency and `roughness` the
+  amplitude, and the average is widened by 1.5 before the clip, since
+  averaging four octaves narrows the range to about 0.6 and every picture was
+  a mid grey. **Fold** is one knob, not a second choice: 0 is plain clouds, a
+  half turbulence (folded at zero), 1 ridges (the fold turned over), and in
+  between a blend, so a signal can morph one into another. **Warp** feeds two
+  more fBm fields into the coordinates, which marbles it.
+- **Time goes round a circle** in the third and fourth dimensions, `speed`
+  whole turns a loop, so the last frame flows into the first (checked: one
+  level in 255 between 0 and the end of the loop) rather than jumping back.
+  The pass header's spare float carries the time (`Settings.time`), set only
+  for this pass.
+- At 256 px a frame costs 1 to 3 ms, Worley's fBm about 11; the first takes
+  over 100 ms while its pipeline compiles.
 
 ## Path tracing
 

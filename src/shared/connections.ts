@@ -120,7 +120,6 @@ export const commandOf = (a: End, b: End | null): StateCommand | null => {
         : null;
 };
 
-// Level out of an output and into an input, always: the direction of a wire reads from its ends.
 export const WIRE_STYLES = ['curves', 'traces'] as const;
 export type WireStyle = (typeof WIRE_STYLES)[number];
 export const isWireStyle = (value: unknown): value is WireStyle =>

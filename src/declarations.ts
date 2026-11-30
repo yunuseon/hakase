@@ -179,6 +179,7 @@ export const declarations = {
     feedback: pedalDeclaration('feedback'),
     mix: pedalDeclaration('mix'),
     blur: pedalDeclaration('blur'),
+    noise: pedalDeclaration('noise'),
     nand: gateDeclaration('nand'),
     delay: gateDeclaration('delay'),
     switch: gateDeclaration('switch'),

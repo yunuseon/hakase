@@ -1,5 +1,5 @@
 import { pedalDeclaration } from '../declarations.ts';
-import { combineLatest, merge } from 'rxjs';
+import { combineLatest, merge, of } from 'rxjs';
 import { distinctUntilChanged, ignoreElements, map, mergeMap, shareReplay } from 'rxjs/operators';
 import { pedalChangeOf, pedalSections, type PedalView } from '../components/pedal/pedal.ts';
 import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
@@ -51,11 +51,15 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                             ),
                         ),
                     );
-                    const inputs$ = combineLatest(
-                        spec.inputs.map(name =>
-                            linkedName$(name).pipe(map(from => ({ name, from }))),
-                        ),
-                    );
+                    // A generator has no inputs, and combineLatest of none never emits, so its panel would never draw.
+                    const inputs$ =
+                        spec.inputs.length === 0
+                            ? of([])
+                            : combineLatest(
+                                  spec.inputs.map(name =>
+                                      linkedName$(name).pipe(map(from => ({ name, from }))),
+                                  ),
+                              );
                     const pedalView$ = combineLatest([pedal$, driven$, inputs$, chains$]).pipe(
                         map(([document, driven, inputs, chains]): PedalView => ({
                             summary: spec.summary,

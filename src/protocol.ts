@@ -53,6 +53,7 @@ export const PROGRAM_IDS = [
     'feedback',
     'mix',
     'blur',
+    'noise',
     'nand',
     'delay',
     'switch',

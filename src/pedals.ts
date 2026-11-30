@@ -1,6 +1,6 @@
 import { themes } from './model/sketch/themes/registry.ts';
 
-export const PEDAL_KINDS = ['colourmap', 'kaleido', 'feedback', 'mix', 'blur'] as const;
+export const PEDAL_KINDS = ['colourmap', 'kaleido', 'feedback', 'mix', 'blur', 'noise'] as const;
 export type PedalKind = (typeof PEDAL_KINDS)[number];
 
 export const isPedalKind = (value: string): value is PedalKind =>
@@ -32,6 +32,8 @@ const knob = (name: string, min: number, max: number, initial: number, step = 0.
 });
 
 export const MIX_MODES = ['over', 'add', 'screen', 'multiply', 'difference'] as const;
+
+export const NOISES = ['perlin', 'simplex', 'value', 'worley'] as const;
 
 // The index of a choice is what its shader reads, so the order of each list is load-bearing.
 export const PEDALS = {
@@ -85,6 +87,23 @@ export const PEDALS = {
         knobs: [knob('radius', 0, 1, 0.2)],
         choices: [],
         icon: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',
+    },
+    noise: {
+        title: 'Noise',
+        summary:
+            'Makes a picture of noise, its brightness the height: fold turns clouds into turbulence and then ridges, warp marbles it.',
+        inputs: [],
+        knobs: [
+            knob('scale', 0.5, 16, 3),
+            knob('octaves', 1, 8, 4, 1),
+            knob('roughness', 0.2, 0.8, 0.5),
+            knob('fold', 0, 1, 0),
+            knob('warp', 0, 2, 0),
+            knob('speed', 0, 8, 1, 1),
+            knob('seed', 0, 99, 0, 1),
+        ],
+        choices: NOISES,
+        icon: 'M3 14c2-4 3 2 5-2s3-6 5-2 2 5 4 1 2-3 4-1M3 19c3-2 4 1 7-1s4-3 7 0 3 1 4 0',
     },
 } satisfies Record<PedalKind, PedalSpec>;
 

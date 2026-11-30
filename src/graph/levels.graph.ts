@@ -83,6 +83,7 @@ const PEDAL_DEFAULTS: Readonly<Record<PedalKind, Pedal>> = {
     feedback: defaultPedal('feedback'),
     mix: defaultPedal('mix'),
     blur: defaultPedal('blur'),
+    noise: defaultPedal('noise'),
 };
 
 type Reads = Pick<
@@ -853,17 +854,21 @@ export const levelsOf = ({
                     PEDALS[kind].knobs.map(({ name }) => [name, driverIn(store, name, pace$)]),
                 ),
             ),
-            inputs: combineLatest(
-                PEDALS[kind].inputs.map(input =>
-                    linkIn(store, input).pipe(
-                        switchMap(binding =>
-                            binding !== null && isImageKind(binding.kind)
-                                ? imageIn(binding.store, pace$, seen)
-                                : of(NONE),
-                        ),
-                    ),
-                ),
-            ),
+            // A generator has no inputs, and combineLatest of none completes without a value.
+            inputs:
+                PEDALS[kind].inputs.length === 0
+                    ? of([])
+                    : combineLatest(
+                          PEDALS[kind].inputs.map(input =>
+                              linkIn(store, input).pipe(
+                                  switchMap(binding =>
+                                      binding !== null && isImageKind(binding.kind)
+                                          ? imageIn(binding.store, pace$, seen)
+                                          : of(NONE),
+                                  ),
+                              ),
+                          ),
+                      ),
         }).pipe(map((parts): Image => ({ kind: 'pedal', store, ...parts })));
     };
 

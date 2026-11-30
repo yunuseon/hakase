@@ -57,6 +57,7 @@ export const programs = {
     feedback: pedalProgram('feedback'),
     mix: pedalProgram('mix'),
     blur: pedalProgram('blur'),
+    noise: pedalProgram('noise'),
     nand: gateProgram('nand'),
     delay: gateProgram('delay'),
     switch: gateProgram('switch'),

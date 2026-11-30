@@ -32,6 +32,7 @@ export const HOLDING: Readonly<Record<ProgramId, Holding | null>> = {
     feedback: stage,
     mix: stage,
     blur: stage,
+    noise: stage,
     nand: stage,
     delay: stage,
     switch: stage,
