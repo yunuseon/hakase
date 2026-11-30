@@ -6,6 +6,12 @@ import { type Driver } from './shared/curve.ts';
 import { driverAt, sameDriver } from './shared/signal.ts';
 import type { Sheet } from './shared/stroke.ts';
 import { SCENE_KNOBS, type Scene, type SceneKnob } from './model/scene.ts';
+import {
+    fittedParticle,
+    PARTICLE_DRIVES,
+    type ParticleDrive,
+    type Particles,
+} from './model/particles.ts';
 
 export type PointsImage = {
     readonly kind: 'points';
@@ -35,7 +41,16 @@ export type TracedImage = {
     readonly drivers: Readonly<Record<SceneKnob, Driver | null>>;
 };
 
-export type Stage = PointsImage | PedalImage | TracedImage;
+export type ParticlesImage = {
+    readonly kind: 'particles';
+    readonly store: string;
+    readonly particles: Particles;
+    readonly theme: Theme;
+    readonly drivers: Readonly<Record<ParticleDrive | 'burst', Driver | null>>;
+    readonly input: Image;
+};
+
+export type Stage = PointsImage | PedalImage | TracedImage | ParticlesImage;
 
 export type Image = { readonly kind: 'none' } | Stage;
 
@@ -68,6 +83,17 @@ export const sameImage = (a: Image, b: Image): boolean => {
                 sameTheme(a.theme, b.theme) &&
                 SCENE_KNOBS.every(knob => sameDriver(a.drivers[knob], b.drivers[knob]))
             );
+        case 'particles':
+            return (
+                b.kind === 'particles' &&
+                a.store === b.store &&
+                a.particles === b.particles &&
+                sameTheme(a.theme, b.theme) &&
+                [...PARTICLE_DRIVES, 'burst' as const].every(drive =>
+                    sameDriver(a.drivers[drive], b.drivers[drive]),
+                ) &&
+                sameImage(a.input, b.input)
+            );
         case 'pedal':
             return (
                 b.kind === 'pedal' &&
@@ -95,9 +121,11 @@ export const stagesOf = (image: Image): readonly Stage[] => {
             return stages;
         }
 
-        return node.kind !== 'pedal'
-            ? [...stages, node]
-            : [...node.inputs.reduce(visit, stages), node];
+        return node.kind === 'pedal'
+            ? [...node.inputs.reduce(visit, stages), node]
+            : node.kind === 'particles'
+              ? [...visit(stages, node.input), node]
+              : [...stages, node];
     };
 
     return visit([], image);
@@ -129,6 +157,8 @@ export const stillOf = (image: Image): Image => {
             };
         case 'pedal':
             return { ...image, inputs: image.inputs.map(stillOf) };
+        case 'particles':
+            return { ...image, input: stillOf(image.input) };
     }
 };
 
@@ -138,6 +168,12 @@ export const hasHistory = (image: Image): boolean =>
             ? stage.pedal.kind === 'feedback'
             : stage.kind === 'points' && (stage.panel.trails > 0 || stage.drivers.trails !== null),
     );
+
+export const particleAt = (image: ParticlesImage, drive: ParticleDrive, t: number): number => {
+    const driver = image.drivers[drive];
+
+    return driver === null ? image.particles[drive] : fittedParticle(drive, driverAt(driver, t));
+};
 
 export const sceneKnobAt = (image: TracedImage, knob: SceneKnob, t: number): number => {
     const driver = image.drivers[knob];

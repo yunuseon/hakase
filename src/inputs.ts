@@ -24,6 +24,7 @@ export type VoiceBinding = { readonly kind: 'voice'; readonly store: StoreId };
 export type DrumsBinding = { readonly kind: 'drums'; readonly store: StoreId };
 export type SketchBinding = { readonly kind: 'sketch'; readonly store: StoreId };
 export type SceneBinding = { readonly kind: 'scene'; readonly store: StoreId };
+export type ParticlesBinding = { readonly kind: 'particles'; readonly store: StoreId };
 export type PedalBinding = { readonly kind: PedalKind; readonly store: StoreId };
 export type GateBinding = { readonly kind: GateKind; readonly store: StoreId };
 export type ConverterBinding = { readonly kind: ConverterKind; readonly store: StoreId };
@@ -41,6 +42,7 @@ export type Follow =
     | DrumsBinding
     | SketchBinding
     | SceneBinding
+    | ParticlesBinding
     | PedalBinding
     | GateBinding
     | ConverterBinding
@@ -169,12 +171,21 @@ const sceneSource = {
     access: 'read',
 } as const;
 
+const particlesSource = {
+    kind: 'particles',
+    makes: 'picture',
+    program: 'particles',
+    title: 'Particles',
+    access: 'read',
+} as const;
+
 const pedalSource = <K extends PedalKind>(kind: K) =>
     ({ kind, makes: 'picture', program: kind, title: PEDALS[kind].title, access: 'read' }) as const;
 
 export const IMAGE_SOURCES = [
     sketchSource,
     sceneSource,
+    particlesSource,
     pedalSource('colourmap'),
     pedalSource('kaleido'),
     pedalSource('feedback'),
@@ -504,6 +515,15 @@ const bitInput = (param: string) =>
         initial: null,
     }) satisfies StoreInput;
 
+export const particlesInputs = {
+    in: { ...imageStoreInput('in'), title: 'picture' },
+    force: driveInput('force', 'force', 'Motion', [0, 4]),
+    life: driveInput('life', 'life', 'Motion', [0.02, 1]),
+    fall: driveInput('fall', 'fall', 'Motion', [-2, 2]),
+    size: driveInput('size', 'size', 'Motion', [0.5, 12]),
+    burst: bitInput('burst'),
+};
+
 export const gateInputs = (kind: GateKind): Readonly<Record<string, StoreInput>> => {
     const entries: readonly (readonly [string, StoreInput])[] = [
         ...GATES[kind].bits.map(param => [param, bitInput(param)] as const),
@@ -627,6 +647,8 @@ export const sourceProgram = (kind: Follow['kind']) => {
             return sketchSource.program;
         case 'scene':
             return sceneSource.program;
+        case 'particles':
+            return particlesSource.program;
         case 'colourmap':
         case 'kaleido':
         case 'feedback':
@@ -693,6 +715,8 @@ export const progressBinding = (kind: string, store: StoreId) => {
         case 'sketch':
             return { kind, store };
         case 'scene':
+            return { kind, store };
+        case 'particles':
             return { kind, store };
         case 'colourmap':
         case 'kaleido':

@@ -16,7 +16,9 @@ done:
   GPU (see "Path tracing"). What compute could still do: picture readings
   reduced on the GPU instead of read back (64 moments x 5 numbers instead of a
   256 KB atlas), which only pays once a reading wants more moments or a region
-  of the picture. Particles have an item of their own below.
+  of the picture. Particles that react to each other (flocks) need a replayed
+  simulation stepped from each birth, like `evolve`; see "Particles" in
+  AGENTS.md for why the field-following kind came first.
 
 ## Pictures: one exporter, any window headless
 
@@ -36,46 +38,6 @@ picture window can drop its picture to be a module with controls only.
   a picture (orbit, shift-paint, the pointer) stay on the source's own picture,
   since an Output cannot know which stage of a chain a drag means. Done when a
   Light show can be laid out with every stage headless and one Output.
-
-## Particles: a picture stage that follows a field
-
-Decided: particles that move freely through a field, as a stage like Scene
-(`particles`, Make, a private stage document, makes a `picture`), so they go
-into pedals, Output, the strip and an export with no wiring of their own.
-Smoke drifting through swirling noise, sand settling into a picture's dark
-parts, sparks on a beat.
-
-**Time is still replayed, never accumulated.** A particle has a hashed seed,
-a birth time inside the loop and a lifetime, and births repeat every loop, so
-the loop wraps seamlessly. Where it is at a moment is a pure function: a
-compute pass integrates its path from its birth up to the moment, in fixed
-steps through the field, every frame. Nothing is kept between frames, so a
-scrub lands exactly and an export draws what the window showed. The cost grows
-with count x steps per lifetime, which is what the GPU is for; measure it at
-100k and 1M before settling the limits.
-
-- **The field** is one of: analytic noise (curl noise, its scale and speed, a
-  function of t), or a **picture input** read as a height (downhill, uphill or
-  along its contours). A picture's field over the loop is the picture at 64
-  moments, cooked once per recipe or loop-length change the way picture →
-  level is (`pictureFrames$`), kept as a texture array and read between
-  moments, so a path integrated from birth reads the field as it was then, not
-  as it is now.
-- **The emitter**: everywhere, the centre, a line, a ring, or the bright parts
-  of the picture input. Rate, force, drag, gravity and lifetime are store
-  inputs that take levels; emission can take a bit, so `sound → bit` on a drum
-  machine bursts sparks on its hits.
-- **Drawing**: dots tinted from the theme ramp by age or speed, and **streaks**
-  drawn from the same pure path a few steps back, never from kept frames, so a
-  trail needs no history and a thumbnail shows it too.
-- **Not yet**: particles that react to each other (flocks). They need a
-  replayed simulation like `evolve`, stepped from each birth, and wait until
-  the field-following kind exists and is measured.
-
-Done looks like a starter with smoke through curl noise and sand settling into
-a sketch's dark parts, both scrubbing exactly, looping seamlessly and
-exporting the same twice, and sparks struck by a drum machine through
-`sound → bit`.
 
 ## Tooling
 

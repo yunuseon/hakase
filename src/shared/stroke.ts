@@ -1,6 +1,5 @@
 import type { Picture } from './picture.ts';
 
-// x, y, radius and flow per dab, then where in the loop it is laid: x, y and radius as fractions of the square.
 export const DAB = 5;
 export const INK_SIDE = 512;
 

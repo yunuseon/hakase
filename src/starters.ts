@@ -4,6 +4,7 @@ import { defaultVoice, type Voice } from './model/voice.ts';
 import { ACCENT, defaultDrums, NORMAL, PRESETS } from './model/drums.ts';
 import { defaultPanel } from './model/sketch/params.ts';
 import { defaultScene, sceneObject } from './model/scene.ts';
+import { defaultParticles, PARTICLE_EXAMPLES, type Particles } from './model/particles.ts';
 import { unlinkedSketch } from './model/sketch/links.ts';
 import { defaultPedal, type Pedal, type PedalKind } from './pedals.ts';
 import { GATE_DEFAULTS, GATES, type Bit, type Gate, type GateKind } from './gates.ts';
@@ -36,6 +37,7 @@ const held = {
     paintings: [],
     pens: [],
     scenes: [],
+    particles: [],
     voices: [],
     drums: [],
     pedals: [],
@@ -121,6 +123,17 @@ const SHOW = { playback: { kind: 'playback', store: 'show' } } as const;
 const BAND = { playback: { kind: 'playback', store: 'band' } } as const;
 
 const STUDIO = { playback: { kind: 'playback', store: 'studio' } } as const;
+
+const DRIFT = { playback: { kind: 'playback', store: 'drift' } } as const;
+
+const swarm = (
+    example: (typeof PARTICLE_EXAMPLES)[number]['id'],
+    sources: Partial<Particles['sources']>,
+): Particles => ({
+    ...defaultParticles,
+    ...(PARTICLE_EXAMPLES.find(({ id }) => id === example)?.particles ?? defaultParticles),
+    sources: { ...defaultParticles.sources, ...sources },
+});
 
 const ORB = `fn orb() -> vec3f {
     let a = k1 * 6.2832;
@@ -633,6 +646,84 @@ export const STARTERS: readonly Starter[] = [
             { a: 'studio', b: 'still' },
             { a: 'still', b: 'print' },
         ],
+    },
+    {
+        id: 'starter-particles',
+        name: 'Particles',
+        summary:
+            'Three swarms, each path worked out from its birth every frame, so they scrub and loop exactly: smoke rising through swirling noise, sand settling downhill on a sketch, and sparks thrown at every kick of a drum machine.',
+        size: { width: 1672, height: 1012 },
+        windows: [
+            opened('drift', 'timeline', 'drift', { x: 24, y: 48, width: 360, height: 120 }),
+            opened(
+                'ground',
+                'sketch',
+                'ground',
+                { x: 24, y: 168, width: 360, height: 452 },
+                DRIFT,
+                {
+                    ...defaultSketch,
+                    formula: 'ripple',
+                    theme: 'paper',
+                    panel: { ...defaultPanel, dimension: 48 },
+                },
+            ),
+            opened(
+                'smoke',
+                'particles',
+                'smoke',
+                { x: 384, y: 48, width: 420, height: 620 },
+                DRIFT,
+            ),
+            opened('sand', 'particles', 'sand', { x: 804, y: 48, width: 420, height: 620 }, DRIFT),
+            opened(
+                'sparks',
+                'particles',
+                'sparks',
+                { x: 1224, y: 48, width: 420, height: 620 },
+                DRIFT,
+            ),
+            opened('kit', 'drums', 'kit', { x: 804, y: 688, width: 440, height: 300 }, DRIFT),
+            opened(
+                'hits',
+                'sound-bit',
+                'hits',
+                { x: 1264, y: 688, width: 320, height: 324 },
+                DRIFT,
+            ),
+        ],
+        stores: [
+            { ...own('drift', 'timeline', 'Particles'), clock: { duration: 8, looping: true } },
+            own('ground', 'sketch', 'Ground'),
+            own('smoke', 'particles', 'Smoke'),
+            own('sand', 'particles', 'Sand'),
+            own('sparks', 'particles', 'Sparks'),
+            own('kit', 'drums', 'Kit'),
+            own('hits', 'sound-bit', 'Hits'),
+        ],
+        held: {
+            ...held,
+            particles: [
+                ['smoke', swarm('smoke', {})],
+                ['sand', swarm('sand', { in: 'ground' })],
+                ['sparks', swarm('sparks', { burst: 'hits' })],
+            ],
+            drums: [
+                ['kit', { ...defaultDrums, volume: 0.6, pattern: PRESETS['four on the floor'] }],
+            ],
+            converters: [
+                [
+                    'hits',
+                    {
+                        ...CONVERTER_DEFAULTS['sound-bit'],
+                        choice: 'hit',
+                        sources: { in: 'kit', time: null },
+                    },
+                ],
+            ],
+        },
+        formulas: [],
+        links: [],
     },
     {
         id: 'starter-light-show',

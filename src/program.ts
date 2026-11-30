@@ -26,6 +26,7 @@ import type { Sounding } from './model/voice.ts';
 import type { Kit } from './model/drums.ts';
 import type { Pedal } from './pedals.ts';
 import type { Scene } from './model/scene.ts';
+import type { Particles } from './model/particles.ts';
 import type { Gate } from './gates.ts';
 import type { Conversion } from './converters.ts';
 import type { BoxReading } from './boxes.ts';
@@ -98,6 +99,7 @@ export type AppState = {
     readonly kit$: Observable<Kit>;
     readonly pedal$: Observable<Pedal>;
     readonly scene$: Observable<Scene>;
+    readonly particles$: Observable<Particles>;
     readonly gate$: Observable<Gate>;
     readonly conversion$: Observable<Conversion>;
     readonly bits$: Observable<Uint8Array>;

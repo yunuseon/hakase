@@ -27,6 +27,7 @@ const scene = (): Documents => ({
     paintings: new Map(),
     pens: new Map(),
     scenes: new Map(),
+    particles: new Map(),
     voices: new Map(),
     drums: new Map(),
     focusLinks: new Map(),

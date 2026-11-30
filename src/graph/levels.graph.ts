@@ -7,6 +7,7 @@ import { focusView, initialFocus } from '../model/focus.ts';
 import { emptyHabits } from '../model/habits.ts';
 import { defaultPen, sameDrawing, strokeOf, type Drawing } from '../model/pen.ts';
 import { defaultScene, type SceneKnob } from '../model/scene.ts';
+import { defaultParticles, type ParticleDrive } from '../model/particles.ts';
 import {
     defaultVoice,
     pitchCurve,
@@ -94,6 +95,7 @@ type Reads = Pick<
     | 'waves$'
     | 'pens$'
     | 'scenes$'
+    | 'particles$'
     | 'voices$'
     | 'drums$'
     | 'gates$'
@@ -120,6 +122,7 @@ export const levelsOf = ({
     waves$,
     pens$,
     scenes$,
+    particles$,
     voices$,
     drums$,
     gates$,
@@ -144,6 +147,7 @@ export const levelsOf = ({
     const signalIn = inStore(waves$, defaultSignal);
     const penIn = inStore(pens$, defaultPen);
     const sceneIn = inStore(scenes$, defaultScene);
+    const particlesIn = inStore(particles$, defaultParticles);
     const voiceIn = inStore(voices$, defaultVoice);
     const drumsIn = inStore(drums$, defaultDrums);
     const waveIn = (store: StoreId, pace$: Observable<Pace>, seen: Seen = NONE_SEEN) =>
@@ -765,6 +769,35 @@ export const levelsOf = ({
         }).pipe(map((parts): Image => ({ kind: 'traced', store, ...parts })));
     };
 
+    const flowIn = (store: StoreId, pace$: Observable<Pace>, seen: Seen): Observable<Image> => {
+        const particles$ = particlesIn(store);
+        const drive = (param: ParticleDrive | 'burst') => drivenIn(store, param, pace$, seen);
+
+        return combineLatest({
+            particles: particles$,
+            theme: particles$.pipe(
+                map(({ theme }) => theme),
+                distinctUntilChanged(),
+                switchMap(name => palettes$.pipe(map(all => all.get(name)?.value ?? themes[name]))),
+                distinctUntilChanged(),
+            ),
+            drivers: combineLatest({
+                force: drive('force'),
+                life: drive('life'),
+                size: drive('size'),
+                fall: drive('fall'),
+                burst: drive('burst'),
+            }),
+            input: linkIn(store, 'in').pipe(
+                switchMap(binding =>
+                    binding !== null && isImageKind(binding.kind)
+                        ? imageIn(binding.store, pace$, seen)
+                        : of(NONE),
+                ),
+            ),
+        }).pipe(map((parts): Image => ({ kind: 'particles', store, ...parts })));
+    };
+
     const imageIn = (
         store: StoreId,
         pace$: Observable<Pace>,
@@ -780,9 +813,11 @@ export const levelsOf = ({
                           ? pointsIn(store, pace$, new Set([...seen, store]))
                           : owner === 'scene'
                             ? tracedIn(store, pace$, new Set([...seen, store]))
-                            : owner !== null && isPedalKind(owner)
-                              ? stageIn(store, owner, pace$, new Set([...seen, store]))
-                              : of(NONE),
+                            : owner === 'particles'
+                              ? flowIn(store, pace$, new Set([...seen, store]))
+                              : owner !== null && isPedalKind(owner)
+                                ? stageIn(store, owner, pace$, new Set([...seen, store]))
+                                : of(NONE),
                   ),
                   distinctUntilChanged(sameImage),
               );
@@ -841,6 +876,7 @@ export const levelsOf = ({
         signalIn,
         penIn,
         sceneIn,
+        particlesIn,
         voiceIn,
         drumsIn,
         timerIn,

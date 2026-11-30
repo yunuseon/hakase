@@ -2,6 +2,7 @@ import { DEFAULT_ASPECT, isAspect, type Aspect } from './model/sketch/export.ts'
 import { DEFAULT_WIRE_STYLE, isWireStyle, type WireStyle } from './shared/connections.ts';
 import { parsePen, type Pen } from './model/pen.ts';
 import { parseScene, type Scene } from './model/scene.ts';
+import { parseParticles, type Particles } from './model/particles.ts';
 import { parseVoice, type Voice } from './model/voice.ts';
 import { parseDrums, type Drums } from './model/drums.ts';
 import { parsePicture, type Picture } from './shared/picture.ts';
@@ -75,6 +76,7 @@ export type Snapshot = {
     readonly paint: ReadonlyMap<StoreId, Picture>;
     readonly pens: ReadonlyMap<StoreId, Pen>;
     readonly scenes: ReadonlyMap<StoreId, Scene>;
+    readonly particles: ReadonlyMap<StoreId, Particles>;
     readonly voices: ReadonlyMap<StoreId, Voice>;
     readonly drums: ReadonlyMap<StoreId, Drums>;
     readonly pedals: ReadonlyMap<StoreId, Pedal>;
@@ -208,6 +210,7 @@ const fresh: Restored = {
     paint: new Map(),
     pens: new Map(),
     scenes: new Map(),
+    particles: new Map(),
     voices: new Map(),
     drums: new Map(),
     focusLinks: new Map(),
@@ -366,6 +369,7 @@ const parsedSnapshot = (stored: unknown, inputsFor: InputsFor): Restored => {
         paint: byStore(field(stored, 'paint'), 'paint', parsePicture),
         pens: byStore(field(stored, 'pens'), 'pen', parsePen),
         scenes: byStore(field(stored, 'scenes'), 'scene', parseScene),
+        particles: byStore(field(stored, 'particles'), 'particles', parseParticles),
         voices: byStore(field(stored, 'voices'), 'voice', parseVoice),
         drums: byStore(field(stored, 'drums'), 'drums', parseDrums),
         gates: new Map([
@@ -438,6 +442,7 @@ export const serialised = (snapshot: Snapshot): unknown => {
         paint: saved(snapshot.paint),
         pens: saved(snapshot.pens),
         scenes: saved(snapshot.scenes),
+        particles: saved(snapshot.particles),
         voices: saved(snapshot.voices),
         drums: saved(snapshot.drums),
         focusLinks: saved(snapshot.focusLinks),

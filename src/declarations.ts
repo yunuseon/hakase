@@ -16,6 +16,7 @@ import {
     plotInputs,
     progressInput,
     sceneInputs,
+    particlesInputs,
     signalInputs,
     sourceInput,
     voiceInputs,
@@ -137,6 +138,13 @@ export const declarations = {
         category: 'make',
         icon: 'M12 3a5 5 0 1 0 0 10a5 5 0 1 0 0-10M3 20h18M7 20l2-5M17 20l-2-5',
         inputs: { playback: playbackInput, ...knobInputs },
+    },
+    particles: {
+        id: 'particles',
+        title: 'particles',
+        category: 'make',
+        icon: 'M5 18a1 1 0 1 0 0.01 0M9 13a1 1 0 1 0 0.01 0M14 15a1 1 0 1 0 0.01 0M12 8a1 1 0 1 0 0.01 0M18 10a1 1 0 1 0 0.01 0M17 4a1 1 0 1 0 0.01 0M4 20c4-2 7-6 9-11s4-6 7-6',
+        inputs: { playback: playbackInput, ...particlesInputs },
     },
     voice: {
         id: 'voice',

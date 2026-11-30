@@ -17,6 +17,7 @@ import type { SignalCommand } from './shared/signal.ts';
 import type { PaintCommand } from './model/paint.ts';
 import type { PenCommand } from './model/pen.ts';
 import type { SceneCommand } from './model/scene.ts';
+import type { ParticlesCommand } from './model/particles.ts';
 import type { VoiceCommand } from './model/voice.ts';
 import type { DrumsCommand } from './model/drums.ts';
 import type { PedalCommand } from './pedals.ts';
@@ -42,6 +43,7 @@ export const PROGRAM_IDS = [
     'paint',
     'pen',
     'scene',
+    'particles',
     'voice',
     'drums',
     'mixer',
@@ -131,6 +133,7 @@ export type AppInput =
     | { readonly kind: 'paint'; readonly command: PaintCommand }
     | { readonly kind: 'pen'; readonly command: PenCommand }
     | { readonly kind: 'scene'; readonly command: SceneCommand }
+    | { readonly kind: 'particles'; readonly command: ParticlesCommand }
     | { readonly kind: 'voice'; readonly command: VoiceCommand }
     | { readonly kind: 'drums'; readonly command: DrumsCommand }
     | {

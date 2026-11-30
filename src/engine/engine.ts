@@ -18,14 +18,16 @@ import {
     type Sketch,
     type SketchLayouts,
 } from '../components/sketch/gpu/sketch-program.ts';
-import { panelParams, samePointer, type Pointer } from '../model/sketch/params.ts';
+import { centre, panelParams, samePointer, type Pointer } from '../model/sketch/params.ts';
 import { buildRamp, RAMP_SIZE, type Theme } from '../model/sketch/theme.ts';
 import { themes } from '../model/sketch/themes/registry.ts';
 import {
     knobAt,
     sameImage,
     stagesOf,
+    stillOf,
     type Image,
+    type ParticlesImage,
     type PedalImage,
     type PointsImage,
     type Stage,
@@ -64,6 +66,15 @@ import {
     type Tracing,
 } from './trace.ts';
 import { passesTo, partsOf } from './pacing.ts';
+import {
+    createParticlePass,
+    FIELD_LAYERS,
+    FIELD_SIDE,
+    releaseParticlePass,
+    swarmed,
+    swarmFor,
+    type ParticlePass,
+} from './particles.ts';
 import {
     createFloatTarget,
     createMultisampled,
@@ -151,8 +162,19 @@ type Trace = { code: string | null; tracer: Tracer | null; pending: Promise<void
 
 type Palette = { readonly texture: GPUTexture; readonly view: GPUTextureView; theme: Theme | null };
 
+type Field = {
+    readonly texture: GPUTexture;
+    readonly view: GPUTextureView;
+    readonly input: Image;
+    readonly seconds: number;
+    readonly width: number;
+    readonly height: number;
+};
+
 type Entry = {
     output: Target;
+    swarm: GPUBuffer | null;
+    field: Field | null;
     accumulation: Accumulation | null;
     readonly samples: Multisampled | null;
     spare: Target | null;
@@ -195,6 +217,7 @@ export type Engine = {
     readonly layouts: SketchLayouts;
     readonly passes: Passes;
     readonly tracing: Tracing;
+    readonly particles: ParticlePass;
     readonly blank: Target;
     readonly ink: InkPass;
     readonly sheets: Map<string, Sheet>;
@@ -327,6 +350,7 @@ export const createEngine = async (): Promise<Engine> => {
         layouts: createSketchLayouts(device),
         passes: createPasses(device),
         tracing: createTracing(device),
+        particles: createParticlePass(device),
         blank,
         ink: createInkPass(device, FORMAT),
         sheets: new Map(),
@@ -342,6 +366,7 @@ export const createEngine = async (): Promise<Engine> => {
 export const releaseEngine = (engine: Engine): void => {
     releaseInkPass(engine.ink);
     releaseTracing(engine.tracing);
+    releaseParticlePass(engine.particles);
     engine.device.destroy();
 };
 
@@ -385,6 +410,8 @@ const keyOf = (store: string, lane: string): string => (lane === '' ? store : `$
 const recompiled = (engine: Engine): void => {
     engine.entries.forEach(entry => {
         entry.cooked = null;
+        entry.field?.texture.destroy();
+        entry.field = null;
     });
     engine.events.dispatchEvent(new Event(COMPILED));
 };
@@ -446,6 +473,8 @@ const entryOf = (engine: Engine, stage: Stage, moment: Moment): Entry => {
         stage.kind === 'points' ? createMultisampled(device, moment.width, moment.height) : null;
     const made: Entry = {
         output: samples ?? createTarget(device, moment.width, moment.height),
+        swarm: null,
+        field: null,
         accumulation: null,
         samples,
         spare:
@@ -751,6 +780,10 @@ export const readyFor = (engine: Engine, image: Image, lane: string): Promise<vo
                 return engine.traces.get(key)?.pending ?? Promise.resolve();
             }
 
+            if (stage.kind === 'particles') {
+                return readyFor(engine, stage.input, FIELD_LANE);
+            }
+
             return Promise.resolve();
         }),
     ).then(() => undefined);
@@ -958,6 +991,117 @@ const drawPedal = (
     }
 };
 
+const FIELD_LANE = 'field';
+
+const fieldSize = ({ width, height }: Moment) =>
+    width >= height
+        ? { width: FIELD_SIDE, height: Math.max(1, Math.round((FIELD_SIDE * height) / width)) }
+        : { width: Math.max(1, Math.round((FIELD_SIDE * width) / height)), height: FIELD_SIDE };
+
+const fieldOf = (
+    engine: Engine,
+    entry: Entry,
+    image: ParticlesImage,
+    moment: Moment,
+    now: number,
+): Field | null => {
+    const wanted =
+        image.input.kind !== 'none' &&
+        (image.particles.field === 'picture' || image.particles.emitter === 'bright');
+    const size = fieldSize(moment);
+    const known = entry.field;
+
+    if (!wanted) {
+        return null;
+    }
+
+    if (
+        known !== null &&
+        sameImage(known.input, image.input) &&
+        known.seconds === moment.seconds &&
+        known.width === size.width &&
+        known.height === size.height
+    ) {
+        return known;
+    }
+
+    known?.texture.destroy();
+    const texture = engine.device.createTexture({
+        size: { ...size, depthOrArrayLayers: FIELD_LAYERS },
+        format: FORMAT,
+        usage: TEXTURE.TEXTURE_BINDING | TEXTURE.COPY_DST,
+    });
+    const input = stillOf(image.input);
+
+    Array.from({ length: FIELD_LAYERS }, (_, layer) => layer).forEach(layer => {
+        const picture = cook(
+            engine,
+            input,
+            {
+                ...moment,
+                ...size,
+                t: layer / FIELD_LAYERS,
+                lane: FIELD_LANE,
+                pass: 0,
+                pointer: centre,
+                frame: null,
+                dotScale: 1,
+                samples: 2,
+                traceSide: null,
+            },
+            now,
+        );
+
+        if (picture !== null) {
+            // A copy per layer, submitted before the next cook draws over the same entry.
+            const encoder = engine.device.createCommandEncoder();
+            encoder.copyTextureToTexture(
+                { texture: picture.texture },
+                { texture, origin: { x: 0, y: 0, z: layer } },
+                size,
+            );
+            engine.device.queue.submit([encoder.finish()]);
+        }
+    });
+
+    const made: Field = {
+        texture,
+        view: texture.createView({ dimension: '2d-array' }),
+        input: image.input,
+        seconds: moment.seconds,
+        ...size,
+    };
+    entry.field = made;
+
+    return made;
+};
+
+const drawParticles = (
+    engine: Engine,
+    entry: Entry,
+    image: ParticlesImage,
+    moment: Moment,
+    now: number,
+): void => {
+    const field = fieldOf(engine, entry, image, moment, now);
+    const swarm = swarmFor(engine.device, entry.swarm, image.particles.count);
+    entry.swarm = swarm;
+
+    swarmed(engine.device, engine.particles, {
+        image,
+        swarm,
+        into: into(entry.output),
+        width: moment.width,
+        height: moment.height,
+        t: moment.t,
+        palette: paletteOf(engine, entry, image.theme),
+        sampler: engine.samplers.nearest,
+        bilinear: engine.samplers.bilinear,
+        field: field === null ? null : { view: field.view, layers: FIELD_LAYERS },
+        backdrop: backdropOf(image),
+    });
+};
+
 const forget = (engine: Engine, now: number): void => {
     engine.entries.forEach((entry, key) => {
         if (now - entry.used > FORGET_MS) {
@@ -966,6 +1110,8 @@ const forget = (engine: Engine, now: number): void => {
                 releaseTarget(entry.spare);
             }
             entry.palette?.texture.destroy();
+            entry.swarm?.destroy();
+            entry.field?.texture.destroy();
             if (entry.accumulation !== null) {
                 releaseAccumulation(entry.accumulation);
             }
@@ -1049,6 +1195,8 @@ export const cook = (engine: Engine, image: Image, moment: Moment, now: number):
     const { pictures: drawn, draws } = stagesOf(image).reduce(
         ({ pictures, draws: before }, stage) => {
             const entry = entryOf(engine, stage, moment);
+            // Before drawing: a particle field's own cooks forget whatever looks unused, this entry included.
+            entry.used = now;
             // A picture is its inputs' too: one that refined or recompiled leaves the same recipe and the same moment.
             const why =
                 whyCooked(entry.cooked, stage, moment, entry.accumulation?.parts ?? 0) ??
@@ -1067,6 +1215,8 @@ export const cook = (engine: Engine, image: Image, moment: Moment, now: number):
             if (why !== null) {
                 if (stage.kind === 'traced') {
                     drawTraced(engine, entry, stage, moment, !same);
+                } else if (stage.kind === 'particles') {
+                    drawParticles(engine, entry, stage, moment, now);
                 } else if (stage.kind === 'points') {
                     drawPoints(engine, entry, stage, moment);
                 } else {
@@ -1091,8 +1241,6 @@ export const cook = (engine: Engine, image: Image, moment: Moment, now: number):
                     dotScale: moment.dotScale,
                 };
             }
-
-            entry.used = now;
 
             return {
                 pictures: new Map(pictures).set(stage.store, {
@@ -1254,7 +1402,7 @@ const canvasView = (engine: Engine, width: number, height: number): Into => {
 };
 
 export const backdropOf = (image: Image): readonly [number, number, number] => {
-    if (image.kind !== 'points' && image.kind !== 'traced') {
+    if (image.kind !== 'points' && image.kind !== 'traced' && image.kind !== 'particles') {
         return [0, 0, 0];
     }
 

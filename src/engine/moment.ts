@@ -48,6 +48,7 @@ export const previewSideOf = (workspace: Workspace, viewport: Extent, ratio: num
             process =>
                 process.program === 'output' ||
                 process.program === 'scene' ||
+                process.program === 'particles' ||
                 isPedalKind(process.program),
         )
         .map(boxOf)

@@ -74,6 +74,7 @@ type StoreKey =
     | 'kit$'
     | 'pedal$'
     | 'scene$'
+    | 'particles$'
     | 'gate$'
     | 'conversion$'
     | 'bits$'
@@ -132,6 +133,7 @@ export const scopedOf = ({
     signalIn,
     penIn,
     sceneIn,
+    particlesIn,
     voiceIn,
     drumsIn,
     timerIn,
@@ -314,6 +316,7 @@ export const scopedOf = ({
         paint: pictureIn,
         pen: penIn,
         scene: sceneIn,
+        particles: particlesIn,
         voice: voiceIn,
         drums: drumsIn,
         colourmap: pedalIn,
@@ -479,6 +482,7 @@ export const scopedOf = ({
             kit$: named('kit', store$.pipe(switchMap(store => kitIn(store, pace$)))),
             pedal$: named('pedal', narrowed(pedalIn)),
             scene$: named('scene', narrowed(sceneIn)),
+            particles$: named('particles', narrowed(particlesIn)),
             gate$: named('gate', narrowed(gateIn)),
             conversion$: named(
                 'conversion',

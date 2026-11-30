@@ -250,7 +250,6 @@ export const controlsView = ({
             sampling: groupChanged(panel, 'sampling'),
             space: groupChanged(panel, 'space'),
             drawing: groupChanged(panel, 'drawing'),
-            // The view is part of the camera, so a turned camera is something to reset too.
             camera: groupChanged(panel, 'camera') || turned,
         },
     };

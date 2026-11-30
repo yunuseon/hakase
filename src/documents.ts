@@ -23,6 +23,13 @@ import {
     type Scene,
     type SceneCommand,
 } from './model/scene.ts';
+import {
+    defaultParticles,
+    isParticleSource,
+    reduceParticles,
+    type Particles,
+    type ParticlesCommand,
+} from './model/particles.ts';
 import { defaultDrums, reduceDrums, type Drums, type DrumsCommand } from './model/drums.ts';
 import type { FocusLink } from './model/focus.ts';
 import { defaultPedal, isPedalKind, reducePedal, type Pedal, type PedalCommand } from './pedals.ts';
@@ -141,6 +148,7 @@ export type Documents = {
     readonly paintings: ReadonlyMap<StoreId, Picture>;
     readonly pens: ReadonlyMap<StoreId, Pen>;
     readonly scenes: ReadonlyMap<StoreId, Scene>;
+    readonly particles: ReadonlyMap<StoreId, Particles>;
     readonly voices: ReadonlyMap<StoreId, Voice>;
     readonly drums: ReadonlyMap<StoreId, Drums>;
     readonly pedals: ReadonlyMap<StoreId, Pedal>;
@@ -170,6 +178,7 @@ type StoreCommands = {
     readonly paintings: PaintCommand;
     readonly pens: PenCommand;
     readonly scenes: SceneCommand;
+    readonly particles: ParticlesCommand;
     readonly voices: VoiceCommand;
     readonly drums: DrumsCommand;
     readonly pedals: PedalCommand;
@@ -260,6 +269,7 @@ const withEvent = (documents: Documents, event: StoreEvent): Documents => ({
     paintings: storeEvent(documents.paintings, event),
     pens: storeEvent(documents.pens, event),
     scenes: storeEvent(documents.scenes, event),
+    particles: storeEvent(documents.particles, event),
     voices: storeEvent(documents.voices, event),
     drums: storeEvent(documents.drums, event),
     pedals: storeEvent(documents.pedals, event),
@@ -274,6 +284,7 @@ export const linkedOf = ({
     signals,
     pens,
     scenes,
+    particles,
     voices,
     drums,
     pedals,
@@ -287,6 +298,7 @@ export const linkedOf = ({
     | 'signals'
     | 'pens'
     | 'scenes'
+    | 'particles'
     | 'voices'
     | 'drums'
     | 'pedals'
@@ -300,6 +312,7 @@ export const linkedOf = ({
         ...signals,
         ...pens,
         ...scenes,
+        ...particles,
         ...voices,
         ...drums,
         ...pedals,
@@ -432,6 +445,14 @@ const linked = (
                 ? reduce(
                       documents,
                       { kind: 'scenes', store, command: { kind: 'source', param, source } },
+                      seq,
+                  )
+                : documents;
+        case 'particles':
+            return isParticleSource(param)
+                ? reduce(
+                      documents,
+                      { kind: 'particles', store, command: { kind: 'source', param, source } },
                       seq,
                   )
                 : documents;
@@ -793,6 +814,18 @@ export const reduceDocuments =
                         seq,
                     ),
                 };
+            case 'particles':
+                return {
+                    ...documents,
+                    particles: commanded(
+                        documents.particles,
+                        action.store,
+                        defaultParticles,
+                        reduceParticles,
+                        action.command,
+                        seq,
+                    ),
+                };
             case 'voices':
                 return {
                     ...documents,
@@ -1004,6 +1037,7 @@ const JOINING: Readonly<Record<StoreDocument, readonly string[]>> = {
     paintings: ['shift'],
     pens: ['weight'],
     scenes: ['object', 'set', 'knob', 'code', 'orbit'],
+    particles: ['set'],
     voices: ['decay', 'glide', 'volume'],
     drums: ['swing', 'volume'],
     pedals: ['value'],
@@ -1088,6 +1122,7 @@ const TITLES: Readonly<Record<StoreDocument, string>> = {
     paintings: 'painting',
     pens: 'pen',
     scenes: 'scene',
+    particles: 'particles',
     voices: 'voice',
     drums: 'drum machine',
     pedals: 'pedal',

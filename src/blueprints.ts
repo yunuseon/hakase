@@ -6,6 +6,7 @@ import { parseHabits } from './model/habits.ts';
 import { parseNotes } from './model/note.ts';
 import { parsePen, type Pen } from './model/pen.ts';
 import { parseScene, type Scene } from './model/scene.ts';
+import { parseParticles, type Particles } from './model/particles.ts';
 import { formulas as registry } from './model/sketch/formulas/registry.ts';
 import { parseTickets } from './shared/tickets.ts';
 import { parseVoice, type Voice } from './model/voice.ts';
@@ -65,6 +66,7 @@ type HeldKind =
     | 'paintings'
     | 'pens'
     | 'scenes'
+    | 'particles'
     | 'voices'
     | 'drums'
     | 'pedals'
@@ -141,6 +143,7 @@ const linkedOf = ({
     signals,
     pens,
     scenes,
+    particles,
     voices,
     drums,
     pedals,
@@ -155,6 +158,7 @@ const linkedOf = ({
         ...signals,
         ...pens,
         ...scenes,
+        ...particles,
         ...voices,
         ...drums,
         ...pedals,
@@ -268,6 +272,7 @@ export const blueprintOf = (
             paintings: picked(documents.paintings, stores),
             pens: picked(documents.pens, stores),
             scenes: picked(documents.scenes, stores),
+            particles: picked(documents.particles, stores),
             voices: picked(documents.voices, stores),
             drums: picked(documents.drums, stores),
             pedals: picked(documents.pedals, stores),
@@ -439,6 +444,17 @@ export const placed = (
                 k4: sourceOf(scene.sources.k4),
             },
         })),
+        particles: into(documents.particles, held.particles, (particles): Particles => ({
+            ...particles,
+            sources: {
+                in: sourceOf(particles.sources.in),
+                force: sourceOf(particles.sources.force),
+                life: sourceOf(particles.sources.life),
+                size: sourceOf(particles.sources.size),
+                fall: sourceOf(particles.sources.fall),
+                burst: sourceOf(particles.sources.burst),
+            },
+        })),
         voices: into(documents.voices, held.voices, (voice): Voice => ({
             ...voice,
             sources: {
@@ -590,6 +606,7 @@ const blueprintFrom = (value: unknown, inputsFor: InputsFor): Blueprint[] => {
                 paintings: entriesOf(heldOf('paintings'), parsePicture),
                 pens: entriesOf(heldOf('pens'), parsePen),
                 scenes: entriesOf(heldOf('scenes'), parseScene),
+                particles: entriesOf(heldOf('particles'), parseParticles),
                 voices: entriesOf(heldOf('voices'), parseVoice),
                 drums: entriesOf(heldOf('drums'), parseDrums),
                 gates: entriesOf(heldOf('gates'), parseGate).flatMap(

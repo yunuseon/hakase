@@ -4,7 +4,6 @@ export const isSide = (value: number): value is Side => SIZES.some(size => size 
 
 export const MAX_FRAMES = 12;
 
-// Ink per pixel, 0 to 255, row by row from the top: bytes, so a frame uploads as it is.
 export type Frame = readonly number[];
 
 export type Picture = {

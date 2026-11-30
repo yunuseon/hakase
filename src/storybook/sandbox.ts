@@ -17,6 +17,7 @@ import { defaultPicture } from '../shared/picture.ts';
 import { reducePicture } from '../model/paint.ts';
 import { defaultPen, reducePen } from '../model/pen.ts';
 import { defaultScene, reduceScene } from '../model/scene.ts';
+import { defaultParticles, reduceParticles } from '../model/particles.ts';
 import { initialClock, reduceTransport } from '../shared/playhead.ts';
 import type { Appearance } from '../appearance.ts';
 import type { Theme } from '../model/sketch/theme.ts';
@@ -85,6 +86,7 @@ export const sandboxSeed = (settings: Settings | undefined, empty = false) => ({
     picture: defaultPicture,
     pen: defaultPen,
     scene: defaultScene,
+    particles: defaultParticles,
     clock: initialClock,
     library: emptyLibrary,
     look: defaultLook,
@@ -147,6 +149,8 @@ export const reduceSandbox = (state: Sandbox, input: SandboxInput): Sandbox => {
             return { ...state, pen: reducePen(state.pen, input.command) };
         case 'scene':
             return { ...state, scene: reduceScene(state.scene, input.command) };
+        case 'particles':
+            return { ...state, particles: reduceParticles(state.particles, input.command) };
         case 'library':
             return { ...state, library: reduceLibrary(state.library, input.command) };
         case 'look':

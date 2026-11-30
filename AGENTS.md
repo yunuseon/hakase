@@ -2623,6 +2623,71 @@ ball, a metal ring, a matte floor) with a `code` object whose `custom()` is a
 glowing orb carried round by `k1`, bounded by `bounds()`, a saw signal on
 `k1`, and an Output.
 
+## Particles
+
+**Particles are a picture stage that follows a field.** `particles` (Make) is
+a private stage document like a Scene's (`Particles` in `model/particles.ts`,
+folded by `reduceParticles`), and it makes a `picture`, so it goes into
+pedals, an Output, the strip, an export and picture → level with no wiring of
+its own. Its recipe is `ParticlesImage` (`image.ts`), assembled by `flowIn` in
+the levels graph with its picture input and a driver for force, life, size,
+fall and burst; the engine draws it in `drawParticles` (`engine/particles.ts`,
+`particle-paths.wgsl` and `particle-draw.wgsl` after the shared
+`particles.wgsl`).
+
+**Time is replayed, never accumulated, for particles too.** A particle has a
+hashed seed and a birth time inside the loop, and is alive while its age
+(`fract(t - birth)`) is under its life, so births repeat every loop and the
+loop wraps seamlessly: the picture at 0.999 of the loop is the one at 0. A
+compute pass integrates its whole path from its birth up to the moment, in
+fixed steps through the field, on every frame, and nothing is kept between
+frames, so a scrub lands exactly and two engines draw the same bytes at the
+same moment (checked). A driven force, life, size or fall applies to the
+whole path at once, since the path is worked out afresh each frame.
+
+- **The field** is curl noise, periodic in time (the noise's third axis goes
+  round a circle `turns` times a loop), or a **picture input** read as a height:
+  downhill, uphill or along its contour lines. Its gradient is normalised to at
+  most 1, so steep and gentle pictures move alike.
+- **A picture field is the picture over the whole loop**: the engine cooks the
+  input at 32 moments in a lane of its own (`'field'`), 96 pixels on the longer
+  side, into a texture array the paths read between moments, so a path reads
+  the field as it was when it passed, not as it is now. It is rebuilt only when
+  the input's recipe, the loop length or the size changes, or a program
+  compiles. `readyFor` waits for that lane too: it compiles the input's
+  programs again, and a field cooked before them was blank, so every grain of
+  sand sat still at its birth. The field's own cooks forget whatever looks
+  unused, so `cook` marks an entry used **before** it draws, not after: the
+  particles entry was being released by its own field's cooks.
+- **Emitters**: everywhere, the centre, a ring, the top or bottom edge, or the
+  bright parts of the picture (a particle is kept where the brightness at its
+  birth beats a hash). A **burst** bit input keeps only the particles born
+  while it is on, read from the bit's curve sampled into 256 slots, so
+  `sound → bit` on a drum machine's hits throws sparks on the beat.
+- **Drawing**: each particle keeps eight points of its path, a stride apart
+  set by `streak`, and every gap between two is a soft capsule, one instance
+  per segment, tinted from the theme by age or speed and blended
+  premultiplied. The tint is lifted into 0.3 to 1, because the ramp's first
+  colour is the backdrop: Sand coloured by speed came out invisible, every
+  settled grain painted the backdrop's own colour. Size is in pixels of a 512
+  picture, so an export scales its dots with it.
+
+**What it costs, measured** (512 px, one cook to the GPU's completion, the
+pane hidden): curl from finite differences took 14 ms for 60k particles at 64
+steps; gradient noise with its own derivatives, two evaluations a step instead
+of eight, took it to 8.4. With streaks: 60k 8.8 ms, 100k 16.5, 1M 129. At 1M
+the cost is vertices, seven segments of six for every particle, dead or alive:
+loading only the fields a vertex needs changed nothing. Compacting the live
+ones with an atomic counter would fix it, but would make the draw order, and
+so the blended picture, differ from run to run, so the count stops at 200,000
+instead (`PARTICLE_FIELDS.count`).
+
+**A window starts from an example** in its ⋯ (Smoke, Sand, Sparks, Contours,
+`PARTICLE_EXAMPLES`), one `load` that carries the whole document and keeps
+what it follows, like a Scene's. The **Particles** starter is the worked
+example: a ripple sketch, smoke through noise, sand settling into the sketch,
+and sparks gated by a drum machine's hits through `sound → bit`.
+
 ## Logic
 
 Gates are the smallest programs there are: each is a window over a one-bit
