@@ -155,6 +155,12 @@ export const RHYTHM = '10100101001001001001010010100100';
 
 const GROOVE = '11011010'.repeat(4);
 
+const PLUCKS = '10101001'.repeat(4);
+
+const DOWNBEATS = '10001000'.repeat(4);
+
+const TUNE = { playback: { kind: 'playback', store: 'tune' } } as const;
+
 const reading = (picture: StoreId, choice: string, shape: Partial<Shape>): Converter => ({
     ...CONVERTER_DEFAULTS['picture-level'],
     choice,
@@ -883,6 +889,132 @@ export const STARTERS: readonly Starter[] = [
                         'ember',
                     ),
                 ],
+            ],
+        },
+        formulas: [],
+        links: [],
+    },
+    {
+        id: 'starter-noise-song',
+        name: 'Noise song',
+        summary:
+            "A Perlin noise plays a song. Its brightness picks the marimba's notes on a pentatonic scale, eight to a bar; how fast it is changing picks the bass, one note a beat; the drums keep time. The noise loops seamlessly, so the song does too. Press play, then Listen on the two voices and the drums.",
+        size: { width: 1816, height: 1100 },
+        windows: [
+            opened('tune', 'timeline', 'tune', { x: 24, y: 48, width: 360, height: 120 }),
+            opened(
+                'scope',
+                'plot',
+                'scope',
+                { x: 400, y: 48, width: 616, height: 236 },
+                {
+                    ...TUNE,
+                    a: { kind: 'picture-level', store: 'melody' },
+                    b: { kind: 'picture-level', store: 'bassline' },
+                },
+                { ...defaultPlot, layout: 'lanes' },
+            ),
+            opened('field', 'noise', 'field', { x: 24, y: 184, width: 360, height: 452 }, TUNE),
+            opened('tint', 'colourmap', 'tint', { x: 24, y: 636, width: 360, height: 452 }, TUNE),
+            opened(
+                'melody',
+                'picture-level',
+                'melody',
+                { x: 400, y: 300, width: 300, height: 340 },
+                TUNE,
+            ),
+            opened(
+                'bassline',
+                'picture-level',
+                'bassline',
+                { x: 716, y: 300, width: 300, height: 340 },
+                TUNE,
+            ),
+            opened('plucks', 'pattern', 'plucks', { x: 1032, y: 300, ...GATES.pattern.size }, TUNE),
+            opened(
+                'downbeats',
+                'pattern',
+                'downbeats',
+                { x: 1032, y: 380, ...GATES.pattern.size },
+                TUNE,
+            ),
+            opened('lead', 'voice', 'lead', { x: 400, y: 656, width: 400, height: 360 }, TUNE),
+            opened('bass', 'voice', 'bass', { x: 816, y: 656, width: 400, height: 360 }, TUNE),
+            opened('kit', 'drums', 'kit', { x: 1232, y: 656, width: 560, height: 400 }, TUNE),
+        ],
+        stores: [
+            {
+                ...own('tune', 'timeline', 'Noise song'),
+                clock: { duration: 8, looping: true, ticks: 32 },
+            },
+            own('field', 'noise', 'Field'),
+            own('tint', 'colourmap', 'Tint'),
+            own('melody', 'picture-level', 'Melody'),
+            own('bassline', 'picture-level', 'Bass line'),
+            own('plucks', 'pattern', 'Plucks'),
+            own('downbeats', 'pattern', 'Downbeats'),
+            own('lead', 'voice', 'Marimba'),
+            own('bass', 'voice', 'Bass'),
+            own('kit', 'drums', 'Kit'),
+        ],
+        held: {
+            ...held,
+            pedals: [
+                [
+                    'field',
+                    pedal(
+                        'noise',
+                        { scale: 1.2, octaves: 3, warp: 0.4, speed: 1, seed: 7 },
+                        {},
+                        'perlin',
+                    ),
+                ],
+                ['tint', pedal('colourmap', {}, { in: 'field' }, 'ember')],
+            ],
+            converters: [
+                [
+                    'melody',
+                    reading('field', 'brightness', { low: 0, high: 1.5, fit: true, grid: 32 }),
+                ],
+                [
+                    'bassline',
+                    reading('field', 'motion', {
+                        low: 0,
+                        high: 0.75,
+                        fit: true,
+                        smooth: 0.2,
+                        grid: 8,
+                    }),
+                ],
+            ],
+            gates: [
+                ['plucks', gate('pattern', {}, { steps: bits(PLUCKS) })],
+                ['downbeats', gate('pattern', {}, { steps: bits(DOWNBEATS) })],
+            ],
+            voices: [
+                [
+                    'lead',
+                    voice({
+                        instrument: 'marimba',
+                        scale: 'pentatonic',
+                        root: 60,
+                        volume: 0.55,
+                        sources: sources({ pitch: 'melody', volume: 'plucks' }),
+                    }),
+                ],
+                [
+                    'bass',
+                    voice({
+                        instrument: 'bass',
+                        scale: 'pentatonic',
+                        root: 36,
+                        volume: 0.7,
+                        sources: sources({ pitch: 'bassline', volume: 'downbeats' }),
+                    }),
+                ],
+            ],
+            drums: [
+                ['kit', { ...defaultDrums, repeat: 4, volume: 0.5, pattern: PRESETS.backbeat }],
             ],
         },
         formulas: [],

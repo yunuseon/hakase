@@ -3121,6 +3121,18 @@ on _dusk_ moved the brightness 0.17 to 0.23; a surface on _ember_ moves it
 0.16 to 0.36). `starters.test.ts` checks that the marimba strikes exactly its
 rhythm's hits and that the bass plays the four roots three times a bar.
 
+**Noise song is the starter where a noise function writes the song.** A Perlin
+noise (warped a little, one turn of its circle a loop) is read twice through
+picture → level: its **brightness**, fitted into an octave and a half and
+gridded to the 32 eighth notes of four bars at 120 bpm, is the marimba's pitch
+on a pentatonic scale, re-struck by a pattern gate; how fast it is **changing**
+(motion), fitted into three quarters of an octave, smoothed and gridded to the
+eight beats, is the bass line, struck on the downbeats. The drums keep a
+backbeat, a Colour map shows the noise in Ember and a plot draws both
+readings. Because the noise loops seamlessly the song does too, and a new
+seed, scale or warp is a new song. Its notes come from the GPU, so no test in
+Node can check them; they were checked in the browser, by the voices' rolls and the plot.
+
 **A starter may work on the main stores instead of copies.** A window on a
 store the blueprint does not list keeps that id when placed, so Today shows
 your todo list rather than an empty one; only what should start fresh (the
