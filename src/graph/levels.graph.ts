@@ -7,7 +7,7 @@ import { focusView, initialFocus } from '../model/focus.ts';
 import { emptyHabits } from '../model/habits.ts';
 import { defaultPen, sameDrawing, strokeOf, type Drawing } from '../model/pen.ts';
 import { defaultScene, type SceneKnob } from '../model/scene.ts';
-import { defaultParticles, type ParticleDrive } from '../model/particles.ts';
+import { defaultParticles, type ParticleDrive, type ParticleMode } from '../model/particles.ts';
 import {
     defaultVoice,
     pitchCurve,
@@ -771,7 +771,8 @@ export const levelsOf = ({
 
     const flowIn = (store: StoreId, pace$: Observable<Pace>, seen: Seen): Observable<Image> => {
         const particles$ = particlesIn(store);
-        const drive = (param: ParticleDrive | 'burst') => drivenIn(store, param, pace$, seen);
+        const drive = (param: ParticleDrive | ParticleMode | 'burst') =>
+            drivenIn(store, param, pace$, seen);
 
         return combineLatest({
             particles: particles$,
@@ -786,6 +787,8 @@ export const levelsOf = ({
                 life: drive('life'),
                 size: drive('size'),
                 fall: drive('fall'),
+                m: drive('m'),
+                n: drive('n'),
                 burst: drive('burst'),
             }),
             input: linkIn(store, 'in').pipe(

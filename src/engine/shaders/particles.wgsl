@@ -22,7 +22,8 @@ struct Settings {
     layers: u32,
     samples: u32,
     spray: f32,
-    spare: vec2f,
+    shake: f32,
+    spare: f32,
 };
 
 struct Particle {

@@ -521,6 +521,8 @@ export const particlesInputs = {
     life: driveInput('life', 'life', 'Motion', [0.02, 1]),
     fall: driveInput('fall', 'fall', 'Motion', [-2, 2]),
     size: driveInput('size', 'size', 'Motion', [0.5, 12]),
+    m: driveInput('m', 'm', 'Plate', [1, 9]),
+    n: driveInput('n', 'n', 'Plate', [1, 9]),
     burst: bitInput('burst'),
 };
 

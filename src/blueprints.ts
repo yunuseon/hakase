@@ -452,6 +452,8 @@ export const placed = (
                 life: sourceOf(particles.sources.life),
                 size: sourceOf(particles.sources.size),
                 fall: sourceOf(particles.sources.fall),
+                m: sourceOf(particles.sources.m),
+                n: sourceOf(particles.sources.n),
                 burst: sourceOf(particles.sources.burst),
             },
         })),

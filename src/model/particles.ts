@@ -1,7 +1,7 @@
 import { clamp } from '../lib/math.ts';
 import { isThemeName, type ThemeName } from './sketch/themes/registry.ts';
 
-export const FIELDS = ['noise', 'picture'] as const;
+export const FIELDS = ['noise', 'picture', 'plate'] as const;
 export type Field = (typeof FIELDS)[number];
 
 export const FLOWS = ['downhill', 'uphill', 'along'] as const;
@@ -42,6 +42,9 @@ export const PARTICLE_FIELDS = {
     fall: range(-2, 2, 0.01),
     spread: range(0, 1, 0.01),
     spray: range(0, 4, 0.01),
+    m: range(1, 9, 1),
+    n: range(1, 9, 1),
+    shake: range(0, 2, 0.01),
     size: range(0.5, 12, 0.1),
     opacity: range(0.02, 1, 0.01),
     streak: range(0, 1, 0.01),
@@ -57,6 +60,9 @@ export const PARTICLE_FIELD_NAMES = [
     'fall',
     'spread',
     'spray',
+    'm',
+    'n',
+    'shake',
     'size',
     'opacity',
     'streak',
@@ -68,7 +74,10 @@ export const isParticleField = (value: string): value is ParticleField =>
 export const PARTICLE_DRIVES = ['force', 'life', 'size', 'fall'] as const;
 export type ParticleDrive = (typeof PARTICLE_DRIVES)[number];
 
-export const PARTICLE_SOURCES = ['in', ...PARTICLE_DRIVES, 'burst'] as const;
+export const PARTICLE_MODES = ['m', 'n'] as const;
+export type ParticleMode = (typeof PARTICLE_MODES)[number];
+
+export const PARTICLE_SOURCES = ['in', ...PARTICLE_DRIVES, ...PARTICLE_MODES, 'burst'] as const;
 export type ParticleSource = (typeof PARTICLE_SOURCES)[number];
 export const isParticleSource = (value: string): value is ParticleSource =>
     PARTICLE_SOURCES.some(name => name === value);
@@ -88,6 +97,8 @@ const NO_SOURCES = {
     life: null,
     size: null,
     fall: null,
+    m: null,
+    n: null,
     burst: null,
 } as const satisfies Record<ParticleSource, null>;
 
@@ -105,6 +116,9 @@ export const defaultParticles: Particles = {
     fall: -0.5,
     spread: 0.4,
     spray: 0,
+    m: 3,
+    n: 5,
+    shake: 0.6,
     size: 1.6,
     opacity: 0.35,
     streak: 0.2,
@@ -167,6 +181,26 @@ export const PARTICLE_EXAMPLES = [
         streak: 0.4,
         steps: 32,
     }),
+    example(
+        'plate',
+        'Plate',
+        'Sand on a vibrating plate, thrown off what moves and gathered on the lines that stay still; m and n pick the figure.',
+        {
+            field: 'plate',
+            emitter: 'everywhere',
+            colouring: 'age',
+            theme: 'ice',
+            shake: 0.4,
+            count: 120_000,
+            life: 1,
+            force: 1,
+            fall: 0,
+            size: 1.6,
+            opacity: 0.8,
+            streak: 0,
+            steps: 64,
+        },
+    ),
     example('contours', 'Contours', 'Flowing along the contour lines of a picture.', {
         field: 'picture',
         flow: 'along',
@@ -284,6 +318,9 @@ export const parseParticles = (value: unknown): Particles => {
         fall: number('fall'),
         spread: number('spread'),
         spray: number('spray'),
+        m: number('m'),
+        n: number('n'),
+        shake: number('shake'),
         size: number('size'),
         opacity: number('opacity'),
         streak: number('streak'),
@@ -294,6 +331,8 @@ export const parseParticles = (value: unknown): Particles => {
             life: source('life'),
             size: source('size'),
             fall: source('fall'),
+            m: source('m'),
+            n: source('n'),
             burst: source('burst'),
         },
     };

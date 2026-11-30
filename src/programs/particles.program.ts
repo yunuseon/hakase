@@ -10,7 +10,7 @@ import {
 } from '../components/particles/particle-sections.ts';
 import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
 import { view$ } from '../engine/view.ts';
-import { PARTICLE_DRIVES } from '../model/particles.ts';
+import { PARTICLE_DRIVES, PARTICLE_MODES } from '../model/particles.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { chainLine } from '../why.ts';
@@ -46,7 +46,7 @@ export const particlesProgram = {
                 previewSide$,
             }) => {
                 const driven$ = combineLatest(
-                    PARTICLE_DRIVES.map(drive =>
+                    [...PARTICLE_DRIVES, ...PARTICLE_MODES].map(drive =>
                         linkedDriver$(drive).pipe(
                             map(driver => driver !== null),
                             distinctUntilChanged(),
@@ -61,6 +61,8 @@ export const particlesProgram = {
                             life: driven[1] === true ? chainLine('life', chains) : null,
                             size: driven[2] === true ? chainLine('size', chains) : null,
                             fall: driven[3] === true ? chainLine('fall', chains) : null,
+                            m: driven[4] === true ? chainLine('m', chains) : null,
+                            n: driven[5] === true ? chainLine('n', chains) : null,
                         },
                     })),
                     shareReplay({ bufferSize: 1, refCount: true }),

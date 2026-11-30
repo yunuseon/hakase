@@ -15,7 +15,6 @@ export const isStroke = (sheet: Sheet): sheet is Stroke => 'dabs' in sheet;
 
 export const dabCount = ({ dabs }: Stroke) => dabs.length / DAB;
 
-// Dabs are laid in loop order, so those down by t are a prefix, found by halving.
 export const dabsAt = (stroke: Stroke, t: number) => {
     const count = dabCount(stroke);
 

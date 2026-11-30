@@ -2659,6 +2659,18 @@ whole path at once, since the path is worked out afresh each frame.
   sand sat still at its birth. The field's own cooks forget whatever looks
   unused, so `cook` marks an entry used **before** it draws, not after: the
   particles entry was being released by its own field's cooks.
+- **A Chladni plate** is the third field: `cos(nπx)cos(mπy) − cos(mπx)cos(nπy)`,
+  the plate the `canon` formula draws as a surface, read the way sand reads
+  it. Grains slide downhill on the vibration's square, towards the lines that
+  stay still, and every step gives each a hashed kick in proportion to how
+  hard its spot moves (`shake`), so what lands on a moving part is thrown off
+  and what lands on a still line stays. **The modes are curves over the loop,
+  not values now**: m and n, like the burst bit, are sampled into 256 slots
+  (`curvesOf`, one buffer for the three) and a path reads the mode at each of
+  its steps, so a new note moves the sand from one figure to the next rather
+  than every grain jumping at once, and a scrub still lands exactly. m and n
+  are store inputs that take levels, rounded and kept in 1 to 9; m equal to n
+  is a plate with no figure at all.
 - **Emitters**: everywhere, the centre, a ring, the top or bottom edge, or the
   bright parts of the picture (a particle is kept where the brightness at its
   birth beats a hash). A **burst** bit input keeps only the particles born
@@ -2688,11 +2700,15 @@ ones with an atomic counter would fix it, but would make the draw order, and
 so the blended picture, differ from run to run, so the count stops at 200,000
 instead (`PARTICLE_FIELDS.count`).
 
-**A window starts from an example** in its ⋯ (Smoke, Sand, Sparks, Contours,
+**A window starts from an example** in its ⋯ (Smoke, Sand, Sparks, Plate, Contours,
 `PARTICLE_EXAMPLES`), one `load` that carries the whole document and keeps
 what it follows, like a Scene's. The **Particles** starter is the worked
 example: a ripple sketch, smoke through noise, sand settling into the sketch,
-and sparks gated by a drum machine's hits through `sound → bit`.
+and sparks gated by a drum machine's hits through `sound → bit`. **Canon in D**
+has a plate too, its m following violin I and its n violin II, each through a
+Shape converter that fits the line into its own range (1 to 4 and 5 to 8, so
+they never meet): the canon's two voices pick the figure together, each note
+settling before the next at force 3. Canon still plays at 60 fps with it.
 
 ## Logic
 

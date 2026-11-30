@@ -216,7 +216,15 @@ export const programDemo = (
                           store: 'storybook-particles',
                           particles,
                           theme: themes[particles.theme],
-                          drivers: { force: null, life: null, size: null, fall: null, burst: null },
+                          drivers: {
+                              force: null,
+                              life: null,
+                              size: null,
+                              fall: null,
+                              m: null,
+                              n: null,
+                              burst: null,
+                          },
                           input: NONE,
                       })),
                   )

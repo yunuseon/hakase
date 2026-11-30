@@ -9,7 +9,9 @@ import { SCENE_KNOBS, type Scene, type SceneKnob } from './model/scene.ts';
 import {
     fittedParticle,
     PARTICLE_DRIVES,
+    PARTICLE_MODES,
     type ParticleDrive,
+    type ParticleMode,
     type Particles,
 } from './model/particles.ts';
 
@@ -46,7 +48,7 @@ export type ParticlesImage = {
     readonly store: string;
     readonly particles: Particles;
     readonly theme: Theme;
-    readonly drivers: Readonly<Record<ParticleDrive | 'burst', Driver | null>>;
+    readonly drivers: Readonly<Record<ParticleDrive | ParticleMode | 'burst', Driver | null>>;
     readonly input: Image;
 };
 
@@ -89,7 +91,7 @@ export const sameImage = (a: Image, b: Image): boolean => {
                 a.store === b.store &&
                 a.particles === b.particles &&
                 sameTheme(a.theme, b.theme) &&
-                [...PARTICLE_DRIVES, 'burst' as const].every(drive =>
+                [...PARTICLE_DRIVES, ...PARTICLE_MODES, 'burst' as const].every(drive =>
                     sameDriver(a.drivers[drive], b.drivers[drive]),
                 ) &&
                 sameImage(a.input, b.input)

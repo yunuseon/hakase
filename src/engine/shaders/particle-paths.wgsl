@@ -1,11 +1,13 @@
 @group(0) @binding(1) var field: texture_2d_array<f32>;
 @group(0) @binding(2) var bilinear: sampler;
-@group(0) @binding(3) var<storage, read> burst: array<f32>;
+@group(0) @binding(3) var<storage, read> curves: array<f32>;
 @group(0) @binding(4) var<storage, read_write> particles: array<Particle>;
 
 const TAU = 6.28318530718;
 const SPEED = 3.0;
-const FIELD_NOISE = 0u;
+const FIELD_PICTURE = 1u;
+const FIELD_PLATE = 2u;
+const PI = 3.14159265359;
 const FLOW_DOWNHILL = 0u;
 const FLOW_UPHILL = 1u;
 const EMIT_EVERYWHERE = 0u;
@@ -117,8 +119,19 @@ fn slope(p: vec2f, time: f32) -> vec2f {
     return vec2f(-steep.y, steep.x);
 }
 
-fn velocity(p: vec2f, time: f32, push: vec2f) -> vec2f {
-    let pushed = select(slope(p, time), curl(p, time), settings.field == FIELD_NOISE || settings.pictured == 0u);
+fn pushedBy(p: vec2f, time: f32, kick: vec2f) -> vec2f {
+    if settings.field == FIELD_PLATE {
+        return plate(p, time, kick);
+    }
+    if settings.field == FIELD_PICTURE && settings.pictured == 1u {
+        return slope(p, time);
+    }
+
+    return curl(p, time);
+}
+
+fn velocity(p: vec2f, time: f32, push: vec2f, kick: vec2f) -> vec2f {
+    let pushed = pushedBy(p, time, kick);
 
     return (settings.force * pushed + vec2f(0.0, -settings.fall) + push) * SPEED;
 }
@@ -149,10 +162,26 @@ fn emitted(index: u32) -> vec2f {
     }
 }
 
-fn burstAt(time: f32) -> f32 {
-    let at = u32(floor(fract(time) * f32(settings.samples))) % settings.samples;
+fn slotOf(time: f32) -> u32 {
+    return u32(floor(fract(time) * f32(settings.samples))) % settings.samples;
+}
 
-    return burst[at];
+fn plate(p: vec2f, time: f32, kick: vec2f) -> vec2f {
+    let at = slotOf(time);
+    let m = curves[settings.samples + at];
+    let n = curves[2u * settings.samples + at];
+    let a = PI * p;
+    let figure = cos(n * a.x) * cos(m * a.y) - cos(m * a.x) * cos(n * a.y);
+    let gradient = PI * vec2f(
+        -n * sin(n * a.x) * cos(m * a.y) + m * sin(m * a.x) * cos(n * a.y),
+        -m * cos(n * a.x) * sin(m * a.y) + n * cos(m * a.x) * sin(n * a.y),
+    );
+
+    return -figure * gradient / (PI * (m + n)) + kick * settings.shake * abs(figure);
+}
+
+fn burstAt(time: f32) -> f32 {
+    return curves[slotOf(time)];
 }
 
 @compute @workgroup_size(64)
@@ -192,14 +221,15 @@ fn advance(@builtin(global_invocation_id) id: vec3u) {
     var p = start;
     for (var k = 0u; k < whole; k++) {
         let fading = 1.0 - f32(k) / f32(settings.steps);
-        p += velocity(p, birth + f32(k) * dt, thrown * fading * fading) * dt;
+        let shaken = TAU * random(index ^ (k * 2654435761u), 6u);
+        p += velocity(p, birth + f32(k) * dt, thrown * fading * fading, vec2f(cos(shaken), sin(shaken))) * dt;
         let back = whole - (k + 1u);
         if back % stride == 0u && back / stride + 1u < TRAIL {
             trail[back / stride + 1u] = p;
         }
     }
     let left = 1.0 - through;
-    let moving = velocity(p, birth + f32(whole) * dt, thrown * left * left);
+    let moving = velocity(p, birth + f32(whole) * dt, thrown * left * left, vec2f(0.0));
     p += moving * dt * (total - f32(whole));
     trail[0] = p;
 

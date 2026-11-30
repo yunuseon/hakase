@@ -9,6 +9,7 @@ import {
     PARTICLE_FIELDS,
     particleExampleOf,
     type ParticleDrive,
+    type ParticleMode,
     type ParticleField,
     type Particles,
     type ParticlesCommand,
@@ -24,7 +25,7 @@ import {
 
 export type ParticlesView = {
     readonly particles: Particles;
-    readonly driven: Readonly<Record<ParticleDrive, string | null>>;
+    readonly driven: Readonly<Record<ParticleDrive | ParticleMode, string | null>>;
 };
 
 const choice = (id: string, value: string, options: readonly string[]): Property => ({
@@ -60,6 +61,7 @@ const ranged = (
 export const particleSections = (view: ParticlesView): readonly Section[] => {
     const { particles } = view;
     const pictured = particles.field === 'picture';
+    const plated = particles.field === 'plate';
     const placed = particles.emitter !== 'everywhere' && particles.emitter !== 'bright';
 
     return [
@@ -67,7 +69,9 @@ export const particleSections = (view: ParticlesView): readonly Section[] => {
             choice('field', particles.field, FIELDS),
             ...(pictured
                 ? [choice('flow', particles.flow, FLOWS)]
-                : [ranged(view, 'scale'), ranged(view, 'turns', 'swirls')]),
+                : plated
+                  ? [ranged(view, 'm'), ranged(view, 'n'), ranged(view, 'shake')]
+                  : [ranged(view, 'scale'), ranged(view, 'turns', 'swirls')]),
             ranged(view, 'force'),
             ranged(view, 'fall'),
         ]),

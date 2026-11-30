@@ -78,7 +78,6 @@ const own = (id: StoreId, program: ProgramId, name: string): StoreEntry => ({
     clock: null,
 });
 
-// Pitch is octaves above the voice's root and a steps signal swings offset ± depth, so a table spanning low..high semitones is this.
 const tune = (
     semitones: readonly number[],
     rate: Signal['rate'],
@@ -161,6 +160,12 @@ const reading = (picture: StoreId, choice: string, shape: Partial<Shape>): Conve
     choice,
     shape: { ...UNSHAPED, ...shape },
     sources: { in: picture, time: null },
+});
+
+const mode = (line: StoreId, low: number, high: number): Converter => ({
+    ...CONVERTER_DEFAULTS['level-level'],
+    shape: { ...UNSHAPED, low, high, fit: true },
+    sources: { in: line, time: null },
 });
 
 const bits = (marks: string): readonly Bit[] => [...marks].map(mark => (mark === '1' ? 1 : 0));
@@ -335,7 +340,7 @@ export const STARTERS: readonly Starter[] = [
         name: 'Canon in D',
         summary:
             "Pachelbel's Canon on a loop: the ground bass, a harp arpeggio that follows it, two violins a turn apart, drums, and a sketch that plays along. Press play, then Listen on each instrument.",
-        size: { width: 1832, height: 1360 },
+        size: { width: 1832, height: 1680 },
         windows: [
             opened('timeline', 'timeline', 'song', { x: 24, y: 48, width: 520, height: 120 }),
             opened('sketch', 'sketch', 'canon', { x: 24, y: 184, width: 520, height: 776 }, SONG, {
@@ -413,9 +418,33 @@ export const STARTERS: readonly Starter[] = [
                 },
                 { ...defaultPlot, layout: 'lanes' },
             ),
+            opened(
+                'plate',
+                'particles',
+                'plate',
+                { x: 972, y: 976, width: 420, height: 620 },
+                SONG,
+            ),
+            opened(
+                'mode-m',
+                'level-level',
+                'mode-m',
+                { x: 1408, y: 976, width: 300, height: 340 },
+                SONG,
+            ),
+            opened(
+                'mode-n',
+                'level-level',
+                'mode-n',
+                { x: 1408, y: 1316, width: 300, height: 340 },
+                SONG,
+            ),
         ],
         stores: [
             { ...own('song', 'timeline', 'Canon'), clock: { duration: 12, looping: true } },
+            own('plate', 'particles', 'Plate'),
+            own('mode-m', 'level-level', 'Mode m'),
+            own('mode-n', 'level-level', 'Mode n'),
             own('canon', 'sketch', 'Canon'),
             own('bass', 'voice', 'Bass'),
             own('harp', 'voice', 'Harp'),
@@ -451,6 +480,15 @@ export const STARTERS: readonly Starter[] = [
                 ['bass-level', envelope('bass')],
                 ['harp-level', envelope('harp')],
                 ['beat-level', envelope('beat')],
+                // Apart, never meeting: with m equal to n the plate's figure is zero everywhere.
+                ['mode-m', mode('line-1', 1, 4)],
+                ['mode-n', mode('line-2', 5, 8)],
+            ],
+            particles: [
+                [
+                    'plate',
+                    { ...swarm('plate', { m: 'mode-m', n: 'mode-n' }), force: 3, shake: 0.5 },
+                ],
             ],
             signals: [
                 ['ground', tune(GROUND, 2)],

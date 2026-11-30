@@ -1,5 +1,6 @@
 import { BUFFER, STAGE, TEXTURE } from '../lib/gpu.ts';
-import { COLOURINGS, EMITTERS, FIELDS, FLOWS } from '../model/particles.ts';
+import { COLOURINGS, EMITTERS, FIELDS, fittedParticle, FLOWS } from '../model/particles.ts';
+import type { Driver } from '../shared/curve.ts';
 import { particleAt, type ParticlesImage } from '../image.ts';
 import { driverAt } from '../shared/signal.ts';
 import header from './shaders/particles.wgsl?raw';
@@ -8,7 +9,8 @@ import draw from './shaders/particle-draw.wgsl?raw';
 
 export const FIELD_LAYERS = 32;
 export const FIELD_SIDE = 96;
-const BURST_SAMPLES = 256;
+const SAMPLES = 256;
+const CURVES = 3;
 const SETTINGS_BYTES = 112;
 const PARTICLE_BYTES = 80;
 const SEGMENTS = 7;
@@ -20,7 +22,7 @@ export type ParticlePass = {
     readonly drawing: GPUBindGroupLayout;
     readonly draws: (format: GPUTextureFormat) => GPURenderPipeline;
     readonly settings: GPUBuffer;
-    readonly burst: GPUBuffer;
+    readonly curves: GPUBuffer;
     readonly still: GPUTextureView;
 };
 
@@ -98,17 +100,17 @@ export const createParticlePass = (device: GPUDevice): ParticlePass => {
             size: SETTINGS_BYTES,
             usage: BUFFER.UNIFORM | BUFFER.COPY_DST,
         }),
-        burst: device.createBuffer({
-            size: BURST_SAMPLES * 4,
+        curves: device.createBuffer({
+            size: SAMPLES * CURVES * 4,
             usage: BUFFER.STORAGE | BUFFER.COPY_DST,
         }),
         still: still.createView({ dimension: '2d-array' }),
     };
 };
 
-export const releaseParticlePass = ({ settings, burst }: ParticlePass): void => {
+export const releaseParticlePass = ({ settings, curves }: ParticlePass): void => {
     settings.destroy();
-    burst.destroy();
+    curves.destroy();
 };
 
 export const swarmFor = (device: GPUDevice, held: GPUBuffer | null, count: number): GPUBuffer =>
@@ -161,22 +163,27 @@ const settingsOf = (
             layers > 0 ? 1 : 0,
             image.drivers.burst === null ? 0 : 1,
             Math.max(1, layers),
-            BURST_SAMPLES,
+            SAMPLES,
         ],
         16,
     );
-    floats[24] = particles.spray;
+    floats.set([particles.spray, particles.shake], 24);
 
     return bytes;
 };
 
-const burstOf = (image: ParticlesImage): Float32Array => {
-    const { burst } = image.drivers;
-
-    return Float32Array.from({ length: BURST_SAMPLES }, (_, index) =>
-        burst === null ? 1 : driverAt(burst, (index + 0.5) / BURST_SAMPLES),
+const curveOf = (driver: Driver | null, fallback: number, read: (value: number) => number) =>
+    Array.from({ length: SAMPLES }, (_, index) =>
+        driver === null ? fallback : read(driverAt(driver, (index + 0.5) / SAMPLES)),
     );
-};
+
+// Over the whole loop, not now: a grain's path reads the mode at each of its steps, so a new note moves the sand.
+const curvesOf = ({ drivers, particles }: ParticlesImage): Float32Array =>
+    Float32Array.from([
+        ...curveOf(drivers.burst, 1, value => value),
+        ...curveOf(drivers.m, particles.m, value => fittedParticle('m', value)),
+        ...curveOf(drivers.n, particles.n, value => fittedParticle('n', value)),
+    ]);
 
 export type Swarming = {
     readonly image: ParticlesImage;
@@ -203,7 +210,7 @@ export const swarmed = (
         0,
         settingsOf(image, t, width, height, field?.layers ?? 0),
     );
-    device.queue.writeBuffer(pass.burst, 0, burstOf(image));
+    device.queue.writeBuffer(pass.curves, 0, curvesOf(image));
 
     const encoder = device.createCommandEncoder();
     const compute = encoder.beginComputePass();
@@ -216,7 +223,7 @@ export const swarmed = (
                 { binding: 0, resource: { buffer: pass.settings } },
                 { binding: 1, resource: field?.view ?? pass.still },
                 { binding: 2, resource: bilinear },
-                { binding: 3, resource: { buffer: pass.burst } },
+                { binding: 3, resource: { buffer: pass.curves } },
                 { binding: 4, resource: { buffer: swarm } },
             ],
         }),
