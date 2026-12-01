@@ -1,20 +1,27 @@
 const LOUDNESS = 0.3;
 
-export type StringTone = { readonly sustain: number; readonly brightness: number };
+export type StringTone = {
+    readonly sustain: number;
+    readonly brightness: number;
+    readonly position?: number;
+};
 
 // A hashed burst, not Math.random: the same note sounds the same each loop, and a test can measure it.
-const burstOf = (length: number, brightness: number, seed: number) => {
+const burstOf = (length: number, brightness: number, seed: number, position: number) => {
     const white = Array.from({ length }, (_, index) => {
         const hashed = Math.sin((index + 1) * 12.9898 + seed * 78.233) * 43758.5453;
 
         return 2 * (hashed - Math.floor(hashed)) - 1;
     });
     const smoothed = new Float32Array(length);
+    const comb = Math.round(position * length);
 
     for (let index = 0; index < length; index += 1) {
         const before = index > 0 ? (smoothed[index - 1] ?? 0) : 0;
+        const plucked =
+            (white[index] ?? 0) - (comb > 0 ? (white[(index - comb + length) % length] ?? 0) : 0);
 
-        smoothed[index] = before + brightness * ((white[index] ?? 0) - before);
+        smoothed[index] = before + brightness * (plucked - before);
     }
 
     const mean = smoothed.reduce((sum, value) => sum + value, 0) / Math.max(1, length);
@@ -27,7 +34,7 @@ export const plucked = (
     sampleRate: number,
     frequency: number,
     seconds: number,
-    { sustain, brightness }: StringTone,
+    { sustain, brightness, position = 0 }: StringTone,
     seed = 1,
 ) => {
     const samples = new Float32Array(Math.max(1, Math.round(seconds * sampleRate)));
@@ -39,7 +46,7 @@ export const plucked = (
     );
     // Half a sample less: the two-point average delays by half a sample itself, and the period must come out whole.
     const delay = period - 0.5;
-    const burst = burstOf(Math.min(samples.length, Math.ceil(period)), brightness, seed);
+    const burst = burstOf(Math.min(samples.length, Math.ceil(period)), brightness, seed, position);
     const read = (position: number) => {
         const index = Math.floor(position);
         const into = position - index;

@@ -2153,8 +2153,36 @@ closed set of parts: oscillator **partials** with ratios and their own fades
 (Chowning's: a modulator at ratio × the note bends the carrier by index × its
 own frequency, the index falling away; piano and bell), a **string**, and a
 band-passed **noise** burst (the marimba's knock, the flute's breath), under a
-volume envelope, an optional sweeping lowpass (pad, bass) and vibrato on every
-oscillator's `detune`. A new instrument is one entry. With an instrument
+volume envelope, an optional sweeping lowpass (pad, bass), vibrato on every
+oscillator's `detune`, a **tremolo** on the whole note (the vibraphone's
+fans) and a **body**, peaking resonances in hertz it rings through (the
+guitar's air and top plate near 100, 200 and 400 Hz). A new instrument is one
+entry.
+
+**Most of the realism is data, not code.** A partial already carries its own
+ratio, level, detune and decay, so a modal instrument is its modes:
+the marimba's tuned bar at 1, 3.99 and 9.9 with the higher dying first, the
+**vibraphone**'s 1, 4 and 10 ringing for seconds under a 5.2 Hz tremolo, the
+**glockenspiel**'s free bar at 1, 2.76, 5.40 and 8.93, inharmonic, which is
+why it sounds like glass and metal rather than a note. The **piano** is ten
+partials stretched sharp of whole multiples, `n·√(1 + B·n²)` with B = 0.0008,
+each decaying faster the higher it is (`stretched`), as **two strings** 1.2
+cents either side (`strings`) so the note beats as it fades, over a hammer's
+noise; it was an FM pair before. A plucked **string** has a **position**: its
+excitation, one period of a loop, less a copy of itself that fraction round
+the loop, which cancels the harmonics with a node at the pluck, as on a real
+string (plucked in the middle, its second harmonic falls to under a third of
+an ordinary pluck's: a test). The comb must wrap round the burst: a delayed
+copy that simply began late left half of it uncancelled and the second
+harmonic came out stronger. **A softer mallet reaches the higher modes less**:
+each partial above the fundamental is scaled by the touch's hardness (0.55 to
+1 with velocity) raised to log₂ of its ratio, the mallet's noise by its square,
+so a soft strike keeps most of a marimba's second mode and little of its tenth.
+**Loudness is re-measured** for every preset it changed, through the real
+`strike` at C4 with humanise off, to the RMS the untouched presets sit at
+(0.30 to 0.31): the eleven now span 0.296 to 0.314, the pad's slow attack aside.
+
+With an instrument
 chosen, the window's own oscillator is shut (`drive`) and its bus carries only
 volume, filter and pan; `voiceSections` leaves the synth's own controls out.
 
@@ -2216,7 +2244,7 @@ the room leaves a tail 25 to 29 dB down, 0.3 to 0.6 s after it ends.
 **velocity** is the volume at its onset (`Note.velocity`, kept from 0 to 1),
 and it shapes the sound, not its loudness, which the volume already sets on
 the bus. Harder is brighter: a tone lowpass at 8 to 64 times the note, the
-partials above the fundamental and the mallet's noise from 0.3 to full, the
+partials above the fundamental and the mallet's noise by the mallet's hardness (below), the
 FM depth from 0.35 to full, and a quicker attack. Filtering alone was tried
 first and changed almost nothing on the marimba and piano, whose energy sits
 below the softest cutoff; exciting the upper partials is what a harder mallet

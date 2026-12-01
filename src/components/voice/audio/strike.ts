@@ -54,11 +54,9 @@ const sourceInto = (
                 oscillator.type = shape;
                 oscillator.frequency.value = frequency * ratio;
                 oscillator.detune.value = detune + touch.cents;
-                oscillator
-                    .connect(
-                        faded(context, ratio > 1.5 ? level * touch.overtones : level, start, fade),
-                    )
-                    .connect(into);
+                const struck = ratio > 1 ? level * touch.overtones ** Math.log2(ratio) : level;
+
+                oscillator.connect(faded(context, struck, start, fade)).connect(into);
 
                 return oscillator;
             });
@@ -107,7 +105,7 @@ const sourceInto = (
             band.Q.value = source.q;
             noise
                 .connect(band)
-                .connect(faded(context, source.level * touch.overtones, start, source.fade))
+                .connect(faded(context, source.level * touch.overtones ** 2, start, source.fade))
                 .connect(into);
 
             return { sources: [noise], tuned: [] };
@@ -148,11 +146,23 @@ export const strike = (
     }
 
     const tone = context.createBiquadFilter();
+    const body = instrument.body.map(({ frequency: centre, q, gain: boost }) => {
+        const peak = context.createBiquadFilter();
+
+        peak.type = 'peaking';
+        peak.frequency.value = centre;
+        peak.Q.value = q;
+        peak.gain.value = boost;
+
+        return peak;
+    });
+    const trembling = context.createGain();
 
     tone.type = 'lowpass';
     tone.Q.value = 0.5;
     tone.frequency.value = Math.min(18000, frequency * touch.tone);
-    tone.connect(bus);
+    [...body, trembling].reduce<AudioNode>((from, to) => from.connect(to), tone);
+    trembling.connect(bus);
 
     if (instrument.filter === null) {
         envelope.connect(tone);
@@ -173,6 +183,19 @@ export const strike = (
         sourceInto(context, source, frequency, start, length, envelope, touch),
     );
     const sources = sounded.flatMap(({ sources: made }) => made);
+
+    if (instrument.tremolo !== null) {
+        const lfo = context.createOscillator();
+        const depth = context.createGain();
+        const { rate, depth: swing } = instrument.tremolo;
+
+        trembling.gain.value = 1 - swing / 2;
+        lfo.frequency.value = rate * touch.vibrato;
+        depth.gain.value = swing / 2;
+        lfo.connect(depth).connect(trembling.gain);
+        lfo.start(start);
+        lfo.stop(end);
+    }
 
     if (instrument.vibrato !== null) {
         const lfo = context.createOscillator();
@@ -205,6 +228,10 @@ export const strike = (
         first.onended = () => {
             envelope.disconnect();
             tone.disconnect();
+            body.forEach(peak => {
+                peak.disconnect();
+            });
+            trembling.disconnect();
         };
     }
 };

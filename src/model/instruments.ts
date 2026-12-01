@@ -26,6 +26,7 @@ export type Source =
           readonly kind: 'string';
           readonly sustain: number;
           readonly brightness: number;
+          readonly position: number;
           readonly level: number;
       }
     | {
@@ -52,7 +53,11 @@ export type Instrument = {
         readonly cents: number;
         readonly delay: number;
     } | null;
+    readonly tremolo: { readonly rate: number; readonly depth: number } | null;
+    readonly body: readonly Resonance[];
 };
+
+export type Resonance = { readonly frequency: number; readonly q: number; readonly gain: number };
 
 const partial = (
     ratio: number,
@@ -62,44 +67,126 @@ const partial = (
     detune = 0,
 ): Partial => ({ shape, ratio, level, detune, fade });
 
+const stretched = (
+    count: number,
+    stiffness: number,
+    tilt: number,
+    ring: number,
+): readonly Partial[] =>
+    Array.from({ length: count }, (_, index) => {
+        const n = index + 1;
+
+        return partial(
+            n * Math.sqrt(1 + stiffness * n * n),
+            1 / n ** tilt,
+            'sine',
+            ring / (1 + 0.35 * n),
+        );
+    });
+
+const strings = (partials: readonly Partial[], cents: number): readonly Partial[] =>
+    [-cents, cents].flatMap(detune =>
+        partials.map(each => ({ ...each, level: each.level / 2, detune: each.detune + detune })),
+    );
+
 export const INSTRUMENTS = {
     piano: {
         label: 'piano',
-        gain: 0.69,
+        gain: 0.6,
         sources: [
-            { kind: 'fm', ratio: 1, index: 1.6, fade: 0.9, level: 0.9 },
-            { kind: 'partials', partials: [partial(14, 0.05, 'sine', 0.04)] },
+            { kind: 'partials', partials: strings(stretched(10, 0.0008, 1.2, 3.2), 1.2) },
+            { kind: 'noise', band: 6, q: 0.8, fade: 0.02, level: 0.1 },
         ],
-        amp: { attack: 0.004, decay: 2.2, sustain: 0, release: 0.35 },
+        amp: { attack: 0.003, decay: 3.2, sustain: 0, release: 0.3 },
         filter: null,
         vibrato: null,
+        tremolo: null,
+        body: [],
     },
     guitar: {
         label: 'guitar',
-        gain: 1.81,
-        sources: [{ kind: 'string', sustain: 3, brightness: 0.7, level: 1 }],
+        gain: 1.42,
+        sources: [{ kind: 'string', sustain: 3, brightness: 0.7, position: 0.2, level: 1 }],
         amp: { attack: 0, decay: 2.5, sustain: 0, release: 0.08 },
         filter: null,
         vibrato: null,
+        tremolo: null,
+        body: [
+            { frequency: 102, q: 3, gain: 6 },
+            { frequency: 210, q: 2.5, gain: 4 },
+            { frequency: 420, q: 2, gain: 3 },
+        ],
     },
     harp: {
         label: 'harp',
-        gain: 1.58,
-        sources: [{ kind: 'string', sustain: 6, brightness: 0.35, level: 1 }],
+        gain: 1.36,
+        sources: [{ kind: 'string', sustain: 6, brightness: 0.35, position: 0.35, level: 1 }],
         amp: { attack: 0, decay: 4, sustain: 0, release: 0.4 },
         filter: null,
         vibrato: null,
+        tremolo: null,
+        body: [{ frequency: 150, q: 2, gain: 4 }],
     },
     marimba: {
         label: 'marimba',
-        gain: 0.95,
+        gain: 0.99,
         sources: [
-            { kind: 'partials', partials: [partial(1, 1), partial(3.93, 0.35, 'sine', 0.08)] },
-            { kind: 'noise', band: 4, q: 1.5, fade: 0.01, level: 0.15 },
+            {
+                kind: 'partials',
+                partials: [
+                    partial(1, 1, 'sine', 1.1),
+                    partial(3.99, 0.45, 'sine', 0.3),
+                    partial(9.9, 0.22, 'sine', 0.08),
+                ],
+            },
+            { kind: 'noise', band: 4, q: 1.5, fade: 0.01, level: 0.12 },
         ],
-        amp: { attack: 0.002, decay: 0.8, sustain: 0, release: 0.12 },
+        amp: { attack: 0.002, decay: 1.2, sustain: 0, release: 0.15 },
         filter: null,
         vibrato: null,
+        tremolo: null,
+        body: [],
+    },
+    vibraphone: {
+        label: 'vibraphone',
+        gain: 0.66,
+        sources: [
+            {
+                kind: 'partials',
+                partials: [
+                    partial(1, 1, 'sine', 4),
+                    partial(4, 0.3, 'sine', 1),
+                    partial(10, 0.1, 'sine', 0.25),
+                ],
+            },
+            { kind: 'noise', band: 5, q: 2, fade: 0.008, level: 0.06 },
+        ],
+        amp: { attack: 0.002, decay: 4.5, sustain: 0, release: 0.6 },
+        filter: null,
+        vibrato: null,
+        tremolo: { rate: 5.2, depth: 0.35 },
+        body: [],
+    },
+    glockenspiel: {
+        label: 'glockenspiel',
+        gain: 0.66,
+        sources: [
+            {
+                kind: 'partials',
+                partials: [
+                    partial(1, 1, 'sine', 2.2),
+                    partial(2.76, 0.4, 'sine', 0.9),
+                    partial(5.4, 0.2, 'sine', 0.4),
+                    partial(8.93, 0.1, 'sine', 0.2),
+                ],
+            },
+            { kind: 'noise', band: 8, q: 1.2, fade: 0.005, level: 0.08 },
+        ],
+        amp: { attack: 0.001, decay: 2.4, sustain: 0, release: 0.5 },
+        filter: null,
+        vibrato: null,
+        tremolo: null,
+        body: [],
     },
     bell: {
         label: 'bell',
@@ -114,6 +201,8 @@ export const INSTRUMENTS = {
         amp: { attack: 0.002, decay: 5, sustain: 0, release: 1.2 },
         filter: null,
         vibrato: null,
+        tremolo: null,
+        body: [],
     },
     organ: {
         label: 'organ',
@@ -135,6 +224,8 @@ export const INSTRUMENTS = {
         amp: { attack: 0.012, decay: 0.1, sustain: 0.9, release: 0.07 },
         filter: null,
         vibrato: { rate: 6.2, cents: 6, delay: 0 },
+        tremolo: null,
+        body: [],
     },
     pad: {
         label: 'pad',
@@ -152,6 +243,8 @@ export const INSTRUMENTS = {
         amp: { attack: 0.45, decay: 0.6, sustain: 0.8, release: 1.1 },
         filter: { cutoff: 2.5, sweep: 1.5, fade: 1.2 },
         vibrato: null,
+        tremolo: null,
+        body: [],
     },
     bass: {
         label: 'bass',
@@ -165,6 +258,8 @@ export const INSTRUMENTS = {
         amp: { attack: 0.004, decay: 0.35, sustain: 0.6, release: 0.08 },
         filter: { cutoff: 1.5, sweep: 3, fade: 0.25 },
         vibrato: null,
+        tremolo: null,
+        body: [],
     },
     flute: {
         label: 'flute',
@@ -176,6 +271,8 @@ export const INSTRUMENTS = {
         amp: { attack: 0.07, decay: 0.15, sustain: 0.85, release: 0.12 },
         filter: null,
         vibrato: { rate: 5, cents: 12, delay: 0.25 },
+        tremolo: null,
+        body: [],
     },
 } as const satisfies Readonly<Record<string, Instrument>>;
 
@@ -243,7 +340,7 @@ export const touchOf = (velocity: number, seed: number, dynamics = 1, humanise =
         attack: 1.5 - 0.5 * hard,
         decay: 1 + 0.08 * unit(5),
         index: (0.35 + 0.65 * hard) * (1 + 0.06 * unit(6)),
-        overtones: 0.3 + 0.7 * hard,
+        overtones: 0.55 + 0.45 * hard,
         vibrato: 1 + 0.05 * unit(7),
     };
 };

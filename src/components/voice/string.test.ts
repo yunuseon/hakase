@@ -51,3 +51,31 @@ describe('a plucked string', () => {
         expect(plucked(RATE, 220, 2, tone)).toEqual(samples);
     });
 });
+
+describe('where a string is plucked', () => {
+    const RATE = 44100;
+    const strength = (samples: Float32Array, frequency: number) => {
+        const from = Math.round(0.05 * RATE);
+        const length = Math.round(0.2 * RATE);
+        const [re, im] = [Math.cos, Math.sin].map(wave =>
+            samples
+                .subarray(from, from + length)
+                .reduce(
+                    (sum, value, index) =>
+                        sum + value * wave((2 * Math.PI * frequency * index) / RATE),
+                    0,
+                ),
+        );
+
+        return Math.hypot(re ?? 0, im ?? 0);
+    };
+
+    it('in the middle, loses the harmonics that would need it to move', () => {
+        const tone = { sustain: 3, brightness: 0.9 };
+        const plain = plucked(RATE, 220, 0.4, tone);
+        const middle = plucked(RATE, 220, 0.4, { ...tone, position: 0.5 });
+        const second = (samples: Float32Array) => strength(samples, 440) / strength(samples, 220);
+
+        expect(second(middle)).toBeLessThan(second(plain) * 0.3);
+    });
+});

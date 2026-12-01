@@ -47,7 +47,9 @@ describe('a touch', () => {
         expect(hard.tone).toBeGreaterThan(soft.tone * 2);
         expect(hard.attack).toBeLessThan(soft.attack);
         expect(hard.index).toBeGreaterThan(soft.index);
-        expect(hard.overtones).toBeGreaterThan(soft.overtones * 2);
+        expect(hard.overtones ** Math.log2(10)).toBeGreaterThan(
+            soft.overtones ** Math.log2(10) * 2,
+        );
     });
 
     it('varies a little from note to note, the same note the same way every time', () => {
