@@ -1,6 +1,7 @@
 import { combineLatest, EMPTY, merge, type Observable } from 'rxjs';
 import {
     distinctUntilChanged,
+    debounceTime,
     filter,
     ignoreElements,
     map,
@@ -12,12 +13,26 @@ import {
     switchMap,
     takeUntil,
     tap,
+    withLatestFrom,
 } from 'rxjs/operators';
-import { applyVolume, drumBus$, type DrumBus } from './components/drums/audio/bus.ts';
+import {
+    applyDrumSend,
+    applyVolume,
+    drumBus$,
+    type DrumBus,
+} from './components/drums/audio/bus.ts';
 import { hit } from './components/drums/audio/hit.ts';
-import { applyLevel, voiceGraph$, type VoiceGraph } from './components/voice/audio/graph.ts';
+import {
+    applyLevel,
+    applySend,
+    voiceGraph$,
+    type VoiceGraph,
+} from './components/voice/audio/graph.ts';
 import { strike } from './components/voice/audio/strike.ts';
 import type { Mix } from './graph/mix.graph.ts';
+import type { Projections } from './graph/projections.graph.ts';
+import type { Room } from './model/room.ts';
+import { applyAmount, applyImpulse, hall$ } from './shared/audio.ts';
 import { audible, sameStrip, type Strip } from './mix.ts';
 import { DRUMS, swellOf, type Hit, type Kit } from './model/drums.ts';
 import { seedOf, touchOf } from './model/instruments.ts';
@@ -42,6 +57,13 @@ const voice$ = (frames$: Observable<readonly [Heard, Clock]>) =>
                     }),
                 ),
                 frames$.pipe(
+                    map(([{ sounding }]) => sounding.voice.send),
+                    distinctUntilChanged(),
+                    tap(send => {
+                        applySend(graph, send);
+                    }),
+                ),
+                frames$.pipe(
                     // Stamped before the fold, so the fold reads nothing but its arguments.
                     map(([heard, clock]) => ({
                         heard,
@@ -53,11 +75,14 @@ const voice$ = (frames$: Observable<readonly [Heard, Clock]>) =>
                         unplanned,
                     ),
                     mergeMap(({ strikes }) => strikes),
-                    map(planned => ({
+                    withLatestFrom(frames$),
+                    map(([planned, [{ sounding }]]) => ({
                         ...planned,
                         touch: touchOf(
                             planned.span.velocity,
                             seedOf(planned.span.from, planned.span.semitones),
+                            sounding.voice.dynamics,
+                            sounding.voice.humanise,
                         ),
                     })),
                     tap(({ instrument, frequency, at, held, touch }) => {
@@ -80,6 +105,13 @@ const drums$ = (frames$: Observable<readonly [{ kit: Kit; hits: readonly Hit[] }
                     }),
                 ),
                 frames$.pipe(
+                    map(([{ kit }]) => kit.drums.send),
+                    distinctUntilChanged(),
+                    tap(send => {
+                        applyDrumSend(bus, send);
+                    }),
+                ),
+                frames$.pipe(
                     map(([{ hits }, clock]) => ({
                         hits,
                         frame: frameOf(clock, bus.context.currentTime),
@@ -90,9 +122,15 @@ const drums$ = (frames$: Observable<readonly [{ kit: Kit; hits: readonly Hit[] }
                         { schedule: unscheduled, strikes: [] },
                     ),
                     mergeMap(({ strikes }) => strikes),
-                    map(({ at, span }) => ({
+                    withLatestFrom(frames$),
+                    map(([{ at, span }, [{ kit }]]) => ({
                         span,
-                        touch: touchOf(span.velocity, seedOf(span.from, DRUMS.indexOf(span.drum))),
+                        touch: touchOf(
+                            span.velocity,
+                            seedOf(span.from, DRUMS.indexOf(span.drum)),
+                            1,
+                            kit.drums.humanise,
+                        ),
                         at,
                     })),
                     tap(({ at, span, touch }) => {
@@ -109,11 +147,36 @@ const drums$ = (frames$: Observable<readonly [{ kit: Kit; hits: readonly Hit[] }
         ),
     );
 
-type Reads = Pick<Mix, 'strips$' | 'playedIn' | 'clockIn' | 'mutedIn'>;
+type Reads = Pick<Mix, 'strips$' | 'playedIn' | 'clockIn' | 'mutedIn'> & Pick<Projections, 'room$'>;
+
+// A new size or brightness rebuilds the impulse, so it waits for a drag to settle; the amount glides at once.
+const roomed$ = (room$: Observable<Room>) =>
+    hall$.pipe(
+        switchMap(hall =>
+            merge(
+                room$.pipe(
+                    map(({ amount }) => amount),
+                    distinctUntilChanged(),
+                    tap(amount => {
+                        applyAmount(hall, amount);
+                    }),
+                ),
+                room$.pipe(
+                    distinctUntilChanged(
+                        (a, b) => a.size === b.size && a.brightness === b.brightness,
+                    ),
+                    debounceTime(150),
+                    tap(({ size, brightness }) => {
+                        applyImpulse(hall, size, brightness);
+                    }),
+                ),
+            ),
+        ),
+    );
 
 // Every sound store plays, window or not: what a store sounds like is the core's, the speakers are this effect's.
 export const sound$ = (
-    { strips$, playedIn, clockIn, mutedIn }: Reads,
+    { strips$, playedIn, clockIn, mutedIn, room$ }: Reads,
     listening$: Observable<boolean>,
     soloed$: Observable<ReadonlySet<StoreId>>,
 ): Observable<never> => {
@@ -168,7 +231,7 @@ export const sound$ = (
 
     return listening$.pipe(
         distinctUntilChanged(),
-        switchMap(on => (on ? each$ : EMPTY)),
+        switchMap(on => (on ? merge(each$, roomed$(room$)) : EMPTY)),
         ignoreElements(),
     );
 };

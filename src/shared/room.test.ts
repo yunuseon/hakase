@@ -25,6 +25,20 @@ describe('a room', () => {
         expect(energy(left, 0, 10)).toBeCloseTo(1, 5);
     });
 
+    it('keeps its highs longer the brighter it is', () => {
+        const highs = (samples: Float32Array) =>
+            samples
+                .slice(Math.round(0.6 * RATE), Math.round(1.2 * RATE))
+                .reduce(
+                    (sum, value, index, all) => sum + (value - (all[index - 1] ?? value)) ** 2,
+                    0,
+                ) / energy(samples, 0.6, 1.2);
+
+        expect(highs(roomImpulse(RATE, RT60, 1)[0])).toBeGreaterThan(
+            highs(roomImpulse(RATE, RT60, 0)[0]) * 2,
+        );
+    });
+
     it('waits for its pre-delay before anything arrives', () => {
         expect(left.slice(0, Math.round(0.01 * RATE)).every(value => value === 0)).toBe(true);
     });

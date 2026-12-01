@@ -11,6 +11,7 @@ import { notesOf, soundingOf } from './model/voice.ts';
 import { shaped } from './converters.ts';
 import { curveAt, curveOf } from './shared/curve.ts';
 import { waveOf } from './shared/signal.ts';
+import { DEFAULT_ROOM } from './model/room.ts';
 
 const tickets = parseTickets({ items: [{ id: 'todo-1', text: 'Mine', done: false }], made: 1 });
 
@@ -44,6 +45,7 @@ const scene = (): Documents => ({
     look: 'paper',
     aspect: '1:1',
     wires: 'curves',
+    room: DEFAULT_ROOM,
 });
 
 const view = { x: 0, y: 0, width: 1400, height: 900 };

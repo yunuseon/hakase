@@ -36,6 +36,8 @@ export type Drums = {
     readonly steps: StepCount;
     readonly repeat: Repeat;
     readonly swing: number;
+    readonly humanise: number;
+    readonly send: number;
     readonly volume: number;
     readonly muted: boolean;
     readonly pattern: Pattern;
@@ -96,6 +98,8 @@ export const defaultDrums: Drums = {
     steps: 16,
     repeat: 1,
     swing: 0,
+    humanise: 1,
+    send: 0.3,
     volume: 0.8,
     muted: false,
     pattern: PRESETS.backbeat,
@@ -113,6 +117,8 @@ export type DrumsCommand =
     | { readonly kind: 'steps'; readonly steps: StepCount }
     | { readonly kind: 'repeat'; readonly repeat: Repeat }
     | { readonly kind: 'swing'; readonly swing: number }
+    | { readonly kind: 'humanise'; readonly humanise: number }
+    | { readonly kind: 'send'; readonly send: number }
     | { readonly kind: 'volume'; readonly volume: number }
     | { readonly kind: 'mute'; readonly muted: boolean }
     | { readonly kind: 'preset'; readonly preset: PresetName }
@@ -192,6 +198,18 @@ export const reduceDrums = (drums: Drums, command: DrumsCommand): Drums => {
                   };
         case 'repeat':
             return command.repeat === drums.repeat ? drums : { ...drums, repeat: command.repeat };
+        case 'humanise': {
+            const humanise = within(command.humanise, 0, 2);
+
+            return humanise === null || humanise === drums.humanise
+                ? drums
+                : { ...drums, humanise };
+        }
+        case 'send': {
+            const send = within(command.send, 0, 1);
+
+            return send === null || send === drums.send ? drums : { ...drums, send };
+        }
         case 'swing': {
             const swing = within(command.swing, 0, MAX_SWING);
 
@@ -316,6 +334,9 @@ const rowFrom = (value: unknown, steps: number) =>
             : 0;
     });
 
+const numberOr = (value: unknown, low: number, high: number, fallback: number) =>
+    typeof value === 'number' ? (within(value, low, high) ?? fallback) : fallback;
+
 export const parseDrums = (value: unknown): Drums => {
     if (typeof value !== 'object' || value === null) {
         return defaultDrums;
@@ -340,6 +361,8 @@ export const parseDrums = (value: unknown): Drums => {
         steps: count,
         repeat: typeof repeat === 'number' && isRepeat(repeat) ? repeat : defaultDrums.repeat,
         swing: typeof swing === 'number' ? (within(swing, 0, MAX_SWING) ?? 0) : 0,
+        humanise: numberOr(field(value, 'humanise'), 0, 2, defaultDrums.humanise),
+        send: numberOr(field(value, 'send'), 0, 1, defaultDrums.send),
         volume:
             typeof volume === 'number'
                 ? (within(volume, 0, 1) ?? defaultDrums.volume)

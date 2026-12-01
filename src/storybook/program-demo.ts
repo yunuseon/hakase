@@ -166,6 +166,7 @@ export const programDemo = (
         look$: select(state => state.look),
         aspect$: select(state => state.aspect),
         wires$: select(state => state.wires),
+        room$: select(state => state.room),
         previewSide$: of(512),
         library$: select(state => state.library),
         blueprints$: of({ items: [] }),

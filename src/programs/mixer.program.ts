@@ -8,7 +8,7 @@ import {
     switchMap,
     withLatestFrom,
 } from 'rxjs/operators';
-import { mixerView } from '../components/mixer/mixer.ts';
+import { mixerView, roomChangeOf, roomSections } from '../components/mixer/mixer.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 
@@ -17,15 +17,23 @@ export const mixerProgram = {
     size: { width: 420, height: 320 },
     minimum: { width: 220, height: 180 },
     launch: async () => {
-        const { HksMixer } = await import('../components/mixer/mixer.component.ts');
+        const [{ HksMixer }, { HksProperties }] = await Promise.all([
+            import('../components/mixer/mixer.component.ts'),
+            import('../shared/ui/properties.component.ts'),
+        ]);
         const mixer = new HksMixer();
+        const room = new HksProperties();
+        room.slot = 'room';
+        mixer.append(room);
 
         return {
             element: mixer,
-            run$: ({ mix$, listening$, soloed$, meter$ }) => {
+            run$: ({ mix$, listening$, soloed$, meter$, room$ }) => {
                 const strips$ = mix$.pipe(shareReplay({ bufferSize: 1, refCount: true }));
 
                 return merge(
+                    room.connect$(room$.pipe(map(roomSections))).pipe(ignoreElements()),
+                    room.changes$.pipe(mergeMap(roomChangeOf)),
                     mixer
                         .connect$(
                             combineLatest([strips$, listening$, soloed$]).pipe(

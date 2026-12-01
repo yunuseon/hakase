@@ -19,6 +19,7 @@ import { inputsFor } from './declarations.ts';
 import { emptyLibrary } from './library.ts';
 import { startTimeline } from './timeline.ts';
 import { defaultWorkspace } from './workspace.ts';
+import { DEFAULT_ROOM } from './model/room.ts';
 
 const viewport = { width: 1400, height: 900 };
 
@@ -52,6 +53,7 @@ const started = (): Documents => ({
     look: 'paper',
     aspect: '1:1',
     wires: 'curves',
+    room: DEFAULT_ROOM,
 });
 
 const reduce = reduceHistory(documentsKit(inputsFor));

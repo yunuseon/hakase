@@ -17,35 +17,35 @@ export const context$ = new Observable<AudioContext>(subscriber => {
     };
 }).pipe(shareReplay({ bufferSize: 1, refCount: true }));
 
-export type Room = { readonly context: AudioContext; readonly input: AudioNode };
+export type Hall = {
+    readonly context: AudioContext;
+    readonly dry: AudioNode;
+    readonly wet: AudioNode;
+    readonly amount: GainNode;
+    readonly convolver: ConvolverNode;
+};
 
-const WET = 0.22;
-
-export const room$ = context$.pipe(
+export const hall$ = context$.pipe(
     switchMap(
         context =>
-            new Observable<Room>(subscriber => {
-                const input = context.createGain();
+            new Observable<Hall>(subscriber => {
+                const dry = context.createGain();
                 const wet = context.createGain();
+                const amount = context.createGain();
                 const convolver = context.createConvolver();
                 const compressor = context.createDynamicsCompressor();
-                const [left, right] = roomImpulse(context.sampleRate);
-                const impulse = context.createBuffer(2, left.length, context.sampleRate);
 
-                impulse.copyToChannel(left, 0);
-                impulse.copyToChannel(right, 1);
                 convolver.normalize = false;
-                convolver.buffer = impulse;
-                wet.gain.value = WET;
+                amount.gain.value = 0;
                 compressor.threshold.value = -16;
                 compressor.knee.value = 10;
                 compressor.ratio.value = 2.5;
                 compressor.attack.value = 0.008;
                 compressor.release.value = 0.25;
-                input.connect(compressor);
-                input.connect(convolver).connect(wet).connect(compressor);
+                dry.connect(compressor);
+                wet.connect(convolver).connect(amount).connect(compressor);
                 compressor.connect(context.destination);
-                subscriber.next({ context, input });
+                subscriber.next({ context, dry, wet, amount, convolver });
 
                 return () => {
                     setTimeout(() => {
@@ -56,3 +56,20 @@ export const room$ = context$.pipe(
     ),
     shareReplay({ bufferSize: 1, refCount: true }),
 );
+
+export const applyAmount = ({ context, amount }: Hall, level: number): void => {
+    amount.gain.setTargetAtTime(level, context.currentTime, 0.05);
+};
+
+export const applyImpulse = (
+    { context, convolver }: Hall,
+    size: number,
+    brightness: number,
+): void => {
+    const [left, right] = roomImpulse(context.sampleRate, size, brightness);
+    const impulse = context.createBuffer(2, left.length, context.sampleRate);
+
+    impulse.copyToChannel(left, 0);
+    impulse.copyToChannel(right, 1);
+    convolver.buffer = impulse;
+};

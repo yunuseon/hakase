@@ -1,4 +1,3 @@
-export const ROOM_SECONDS = 2.4;
 export const RT60 = 1.7;
 const PREDELAY = 0.012;
 const EARLY = 0.08;
@@ -12,10 +11,12 @@ const hashed = (index: number, salt: number) => {
 
 export const roomImpulse = (
     sampleRate: number,
-    seconds = ROOM_SECONDS,
     rt60 = RT60,
+    brightness = 0.5,
 ): readonly [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] => {
-    const length = Math.max(1, Math.round(sampleRate * seconds));
+    const length = Math.max(1, Math.round(sampleRate * (rt60 * 1.4 + PREDELAY + 0.1)));
+    const closing = 0.4 + 1.2 * (1 - brightness);
+    const darkest = 0.55 + 0.4 * (1 - brightness);
     const channel = (side: number) => {
         const samples = new Float32Array(length);
         const start = Math.round(PREDELAY * sampleRate);
@@ -23,7 +24,7 @@ export const roomImpulse = (
 
         for (let index = start; index < length; index++) {
             const t = (index - start) / sampleRate;
-            const damping = Math.min(0.92, (t / rt60) * 0.9);
+            const damping = Math.min(darkest, (t / rt60) * closing);
             low = low * damping + hashed(index, side + 1) * (1 - damping);
             samples[index] = low * 10 ** ((-3 * t) / rt60);
         }

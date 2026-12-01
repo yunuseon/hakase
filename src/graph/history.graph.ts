@@ -50,6 +50,7 @@ export const begunFrom = (stored: Restored): History => {
         look: stored.look,
         aspect: stored.aspect,
         wires: stored.wires,
+        room: stored.room,
     };
 
     return startTimeline(started, Math.max(stored.seq, seqFloor(started)));

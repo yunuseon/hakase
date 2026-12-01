@@ -59,4 +59,11 @@ describe('a touch', () => {
         expect(touches.every(({ delay }) => delay >= 0 && delay <= 0.006)).toBe(true);
         expect(touchOf(1, seeds[7] ?? 0)).toEqual(touches[7]);
     });
+
+    it('takes its dynamics and humanise from the voice', () => {
+        expect(touchOf(0.2, 5, 0).tone).toBe(touchOf(1, 5, 0).tone);
+        expect(touchOf(1, 5, 1, 0).cents).toBe(0);
+        expect(touchOf(1, 5, 1, 0).delay).toBe(0);
+        expect(Math.abs(touchOf(1, 5, 1, 2).cents)).toBeCloseTo(2 * Math.abs(touchOf(1, 5).cents));
+    });
 });

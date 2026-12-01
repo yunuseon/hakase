@@ -23,6 +23,7 @@ import {
     type Scene,
     type SceneCommand,
 } from './model/scene.ts';
+import { reduceRoom, type Room, type RoomField } from './model/room.ts';
 import {
     defaultParticles,
     isParticleSource,
@@ -165,6 +166,7 @@ export type Documents = {
     readonly look: AppearanceName;
     readonly aspect: Aspect;
     readonly wires: WireStyle;
+    readonly room: Room;
 };
 
 type StoreCommands = {
@@ -238,6 +240,7 @@ export type DocumentAction =
     | { readonly kind: 'look'; readonly name: AppearanceName }
     | { readonly kind: 'aspect'; readonly aspect: Aspect }
     | { readonly kind: 'wires'; readonly wires: WireStyle }
+    | { readonly kind: 'room'; readonly field: RoomField; readonly value: number }
     | Convert;
 
 type Convert = Extract<StateCommand, { readonly kind: 'convert' }>;
@@ -1014,6 +1017,11 @@ export const reduceDocuments =
                 return action.wires === documents.wires
                     ? documents
                     : { ...documents, wires: action.wires };
+            case 'room': {
+                const room = reduceRoom(documents.room, action.field, action.value);
+
+                return room === documents.room ? documents : { ...documents, room };
+            }
         }
     };
 
@@ -1075,6 +1083,8 @@ export const stepOfDocument = (action: DocumentAction, before: Documents): StepK
             return { key: `link:${action.store}:${action.param}`, joins: false };
         case 'convert':
             return { key: action.kind, joins: false };
+        case 'room':
+            return { key: `room:${action.field}`, joins: true };
         case 'settings':
             return viewOnly(before.settings.get(action.key), action.settings)
                 ? { key: null, breaks: false }
@@ -1195,6 +1205,8 @@ export const labelOfDocument = (action: DocumentAction, before: Documents): stri
             return `Made pictures ${action.aspect}`;
         case 'wires':
             return `Drew wires as ${action.wires}`;
+        case 'room':
+            return `Set the room's ${action.field}`;
         default:
             return `Edited ${TITLES[action.kind]} ${storeName(before.registry, action.store)}`;
     }

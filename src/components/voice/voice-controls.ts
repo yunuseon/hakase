@@ -5,6 +5,7 @@ import {
     isArticulation,
     isScale,
     isShape,
+    isTouchField,
     isVoiceInstrument,
     noteName,
     ROOTS,
@@ -12,6 +13,7 @@ import {
     SHAPES,
     VOICE_INSTRUMENTS,
     type Shape,
+    type TouchField,
     type Voice,
     type VoiceCommand,
 } from '../../model/voice.ts';
@@ -33,6 +35,19 @@ const GLYPHS: Readonly<Record<Shape, string>> = {
 const named = (values: readonly string[]) => values.map(value => ({ value, label: value }));
 
 const seconds = (value: number) => `${value.toFixed(2)} s`;
+
+const percent = (id: TouchField, label: string, value: number, max: number, hint: string) =>
+    ({
+        kind: 'range',
+        id,
+        label,
+        value,
+        min: 0,
+        max,
+        step: 0.01,
+        text: `${Math.round(value * 100)}%`,
+        hint,
+    }) as const;
 
 export const voiceSections = (voice: Voice): readonly Section[] => {
     const synth = voice.instrument === 'synth';
@@ -114,6 +129,27 @@ export const voiceSections = (voice: Voice): readonly Section[] => {
                   ]),
               ]
             : []),
+        section('touch', 'Touch', [
+            ...(synth
+                ? []
+                : [
+                      percent(
+                          'dynamics',
+                          'dynamics',
+                          voice.dynamics,
+                          1,
+                          'how much a harder note brightens: none, or as a real mallet or hammer',
+                      ),
+                      percent(
+                          'humanise',
+                          'humanise',
+                          voice.humanise,
+                          2,
+                          'how much each strike varies in pitch, time and level: exact to loose',
+                      ),
+                  ]),
+            percent('send', 'room', voice.send, 1, 'how much of this voice is heard in the room'),
+        ]),
         section('pitch', 'Pitch', [
             {
                 kind: 'choice',
@@ -160,6 +196,8 @@ export const voiceCommandOf = (change: PropertyChange): VoiceCommand[] => {
         case 'volume':
             return value === null ? [] : [{ kind: 'volume', volume: value }];
         default:
-            return [];
+            return value !== null && isTouchField(change.id)
+                ? [{ kind: 'touch', field: change.id, value }]
+                : [];
     }
 };

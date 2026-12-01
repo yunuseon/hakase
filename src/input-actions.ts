@@ -82,6 +82,8 @@ export const documentActionsOf = ({
             return [{ kind: 'aspect', aspect: input.aspect }];
         case 'wires':
             return [{ kind: 'wires', wires: input.wires }];
+        case 'room':
+            return [{ kind: 'room', field: input.field, value: input.value }];
         case 'prune':
             return [{ kind: 'prune' }];
         case 'convert':

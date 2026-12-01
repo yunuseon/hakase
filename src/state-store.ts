@@ -3,6 +3,7 @@ import { DEFAULT_WIRE_STYLE, isWireStyle, type WireStyle } from './shared/connec
 import { parsePen, type Pen } from './model/pen.ts';
 import { parseScene, type Scene } from './model/scene.ts';
 import { parseParticles, type Particles } from './model/particles.ts';
+import { DEFAULT_ROOM, parseRoom, type Room } from './model/room.ts';
 import { parseVoice, type Voice } from './model/voice.ts';
 import { parseDrums, type Drums } from './model/drums.ts';
 import { parsePicture, type Picture } from './shared/picture.ts';
@@ -60,6 +61,7 @@ export type Snapshot = {
     readonly look: AppearanceName;
     readonly aspect: Aspect;
     readonly wires: WireStyle;
+    readonly room: Room;
     readonly looks: ReadonlyMap<AppearanceName, Appearance>;
     readonly formulas: ReadonlyMap<FormulaId, string>;
     readonly themes: ReadonlyMap<ThemeName, Theme>;
@@ -194,6 +196,7 @@ const fresh: Restored = {
     look: defaultLook,
     aspect: DEFAULT_ASPECT,
     wires: DEFAULT_WIRE_STYLE,
+    room: DEFAULT_ROOM,
     looks: new Map(),
     formulas: new Map(),
     themes: new Map(),
@@ -337,6 +340,7 @@ const parsedSnapshot = (stored: unknown, inputsFor: InputsFor): Restored => {
         look: lookFrom(field(stored, 'look')),
         aspect: aspectFrom(field(stored, 'aspect')),
         wires: wiresFrom(field(stored, 'wires')),
+        room: parseRoom(field(stored, 'room')),
         looks: looksFrom(field(stored, 'looks')),
         formulas: formulasFrom(field(stored, 'formulas')),
         themes: themesFrom(field(stored, 'themes')),
@@ -426,6 +430,7 @@ export const serialised = (snapshot: Snapshot): unknown => {
         look: snapshot.look,
         aspect: snapshot.aspect,
         wires: snapshot.wires,
+        room: snapshot.room,
         looks: Object.fromEntries(snapshot.looks),
         formulas: Object.fromEntries(snapshot.formulas),
         themes: Object.fromEntries(snapshot.themes),

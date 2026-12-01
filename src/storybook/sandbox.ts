@@ -18,6 +18,7 @@ import { reducePicture } from '../model/paint.ts';
 import { defaultPen, reducePen } from '../model/pen.ts';
 import { defaultScene, reduceScene } from '../model/scene.ts';
 import { defaultParticles, reduceParticles } from '../model/particles.ts';
+import { DEFAULT_ROOM, reduceRoom } from '../model/room.ts';
 import { initialClock, reduceTransport } from '../shared/playhead.ts';
 import type { Appearance } from '../appearance.ts';
 import type { Theme } from '../model/sketch/theme.ts';
@@ -92,6 +93,7 @@ export const sandboxSeed = (settings: Settings | undefined, empty = false) => ({
     look: defaultLook,
     aspect: DEFAULT_ASPECT,
     wires: DEFAULT_WIRE_STYLE,
+    room: DEFAULT_ROOM,
     appearances: new Map<AppearanceName, Appearance>(
         Object.keys(appearances)
             .filter(isAppearanceName)
@@ -159,6 +161,8 @@ export const reduceSandbox = (state: Sandbox, input: SandboxInput): Sandbox => {
             return { ...state, aspect: input.aspect };
         case 'wires':
             return { ...state, wires: input.wires };
+        case 'room':
+            return { ...state, room: reduceRoom(state.room, input.field, input.value) };
         case 'appearance':
             return {
                 ...state,

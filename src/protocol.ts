@@ -18,6 +18,7 @@ import type { PaintCommand } from './model/paint.ts';
 import type { PenCommand } from './model/pen.ts';
 import type { SceneCommand } from './model/scene.ts';
 import type { ParticlesCommand } from './model/particles.ts';
+import type { RoomField } from './model/room.ts';
 import type { VoiceCommand } from './model/voice.ts';
 import type { DrumsCommand } from './model/drums.ts';
 import type { PedalCommand } from './pedals.ts';
@@ -114,6 +115,7 @@ export type AppInput =
     | { readonly kind: 'look'; readonly name: AppearanceName }
     | { readonly kind: 'aspect'; readonly aspect: Aspect }
     | { readonly kind: 'wires'; readonly wires: WireStyle }
+    | { readonly kind: 'room'; readonly field: RoomField; readonly value: number }
     | { readonly kind: 'task'; readonly command: TaskCommand; readonly id: ProcessId }
     | { readonly kind: 'locate'; readonly id: ProcessId }
     | { readonly kind: 'close-others' }

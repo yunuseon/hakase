@@ -66,6 +66,30 @@ export const drumsSections = (drums: Drums): readonly Section[] => [
         ],
         false,
     ),
+    section('touch', 'Touch', [
+        {
+            kind: 'range',
+            id: 'humanise',
+            label: 'humanise',
+            value: drums.humanise,
+            min: 0,
+            max: 2,
+            step: 0.01,
+            text: percent(drums.humanise),
+            hint: 'how much each hit varies in time and level: exact to loose',
+        },
+        {
+            kind: 'range',
+            id: 'send',
+            label: 'room',
+            value: drums.send,
+            min: 0,
+            max: 1,
+            step: 0.01,
+            text: percent(drums.send),
+            hint: 'how much of the kit is heard in the room',
+        },
+    ]),
 ];
 
 export const drumsCommandOf = (change: PropertyChange): DrumsCommand[] => {
@@ -81,6 +105,10 @@ export const drumsCommandOf = (change: PropertyChange): DrumsCommand[] => {
             return value === null ? [] : [{ kind: 'swing', swing: value }];
         case 'volume':
             return value === null ? [] : [{ kind: 'volume', volume: value }];
+        case 'humanise':
+            return value === null ? [] : [{ kind: 'humanise', humanise: value }];
+        case 'send':
+            return value === null ? [] : [{ kind: 'send', send: value }];
         default:
             return [];
     }

@@ -113,7 +113,6 @@ export const flight = (from: Camera, to: Camera, viewport: Extent): Flight => {
 
         return { zoom, x: centre.x - x * zoom, y: centre.y - y * zoom };
     };
-    // By the root of the path's length: linear, a hop was a blink and a long way a wait.
     const duration = (s: number): number =>
         Math.min(BASE_FLIGHT_MS + MS_PER_ROOT_UNIT * Math.sqrt(s), MAX_FLIGHT_MS);
 

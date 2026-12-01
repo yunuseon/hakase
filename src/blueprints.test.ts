@@ -21,6 +21,7 @@ import { defaultSketch } from './settings.ts';
 import { defaultSignal } from './shared/signal.ts';
 import { startTimeline } from './timeline.ts';
 import { defaultWorkspace, type Process } from './workspace.ts';
+import { DEFAULT_ROOM } from './model/room.ts';
 
 const frame = (x: number, y: number) => ({ x, y, z: 0, width: 300, height: 300 });
 const measured = { width: 300, height: 300 };
@@ -143,6 +144,7 @@ const scene = (extra: readonly Process[] = []): Documents => {
         look: 'paper',
         aspect: '1:1',
         wires: 'curves',
+        room: DEFAULT_ROOM,
     };
 };
 

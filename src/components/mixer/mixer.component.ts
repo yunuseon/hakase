@@ -95,7 +95,8 @@ const TEMPLATE = ({ listening, strips }: MixerView) =>
                 : html`<div class="strips" data-scrolls>
                       ${repeat(strips, ({ store }) => store, Strip)}
                   </div>`
-        }`;
+        }
+        <slot name="room" data-detail></slot>`;
 
 const dataOf = (target: EventTarget | null, name: string): string | null =>
     target instanceof Element

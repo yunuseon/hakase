@@ -2199,9 +2199,17 @@ dry signal beside a convolution of a procedural hall, `roomImpulse` in
 `shared/room.ts`: hashed noise per ear, a 12 ms pre-delay and nine early
 reflections, falling 60 dB over an RT60 of 1.7 s and darkening as it falls (a
 one-pole lowpass that closes with time, since a real room loses its highs
-first), scaled to unit energy and mixed in at 0.22; then a gentle compressor
-(−16 dB, 2.5:1). No impulse file is fetched: the room is code like everything
-else. Measured offline through the real `strike`: where a dry note is silent,
+first), scaled to unit energy; then a gentle compressor (−16 dB, 2.5:1). No
+impulse file is fetched: the room is code like everything else. **The room is a
+document**, global like the wire style (`Documents.room`, `model/room.ts`:
+size as its RT60 from 0.2 to 6 s, amount, and brightness, how long it keeps its
+highs), saved, undoable, labelled ("Set the room's size") and set in the
+Mixer's Room section. `hall$` is only the nodes, a dry input and a wet one into
+the convolver; the document reaches it from `sound$` as two pipes, the amount
+gliding at once and a new size or brightness rebuilding the impulse once a drag
+has settled (150 ms). **Each voice and drum machine has a room send**, its own
+gain from its bus into the wet input (a voice 0.55, a kit 0.3 by default), so
+the drums can stay drier than a pad. Measured offline through the real `strike`: where a dry note is silent,
 the room leaves a tail 25 to 29 dB down, 0.3 to 0.6 s after it ends.
 
 **A note is struck with a touch** (`touchOf` in `model/instruments.ts`): its
@@ -2213,8 +2221,12 @@ FM depth from 0.35 to full, and a quicker attack. Filtering alone was tried
 first and changed almost nothing on the marimba and piano, whose energy sits
 below the softest cutoff; exciting the upper partials is what a harder mallet
 does. Measured, hard against soft, in high-frequency energy: bell ×2.6,
-guitar ×2, piano +19%, marimba +6% (it is nearly all fundamental). **Every
-strike also varies a little**, hashed from where the note is
+guitar ×2, piano +19%, marimba +6% (it is nearly all fundamental). A voice's
+**dynamics** scales how far a soft note falls short of hard (0 strikes every
+note hard), and its **humanise**, from 0 (exact) to 2, scales every variation
+below, delay included; a drum machine has humanise too. All three are fields
+on the document, in the window's Touch section; they do not follow levels yet.
+**Every strike also varies a little**, hashed from where the note is
 (`seedOf(from, semitones)`), never random, so the same moment of a loop
 always sounds the same while repeated notes do not: ±4 cents (a string by
 its playback rate), 0 to 6 ms late (never early), ±6% level, ±8% decay, ±5%

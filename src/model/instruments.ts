@@ -224,26 +224,27 @@ export type Touch = {
     readonly vibrato: number;
 };
 
-const unit = (seed: number, salt: number) => {
+const varied = (seed: number, salt: number) => {
     const value = Math.sin(seed * 12.9898 + salt * 78.233) * 43758.5453;
 
     return 2 * (value - Math.floor(value)) - 1;
 };
 
 // Hashed from where the note is, never random: the same moment of a loop always sounds the same.
-export const touchOf = (velocity: number, seed: number): Touch => {
-    const hard = Math.min(1, Math.max(0, velocity));
+export const touchOf = (velocity: number, seed: number, dynamics = 1, humanise = 1): Touch => {
+    const hard = 1 - dynamics * (1 - Math.min(1, Math.max(0, velocity)));
+    const unit = (salt: number) => humanise * varied(seed, salt);
 
     return {
-        cents: 4 * unit(seed, 1),
-        delay: 0.003 * (unit(seed, 2) + 1),
-        level: 1 + 0.06 * unit(seed, 3),
-        tone: 2 ** (3 + 3 * hard) * (1 + 0.1 * unit(seed, 4)),
+        cents: 4 * unit(1),
+        delay: 0.003 * (unit(2) + humanise),
+        level: 1 + 0.06 * unit(3),
+        tone: 2 ** (3 + 3 * hard) * (1 + 0.1 * unit(4)),
         attack: 1.5 - 0.5 * hard,
-        decay: 1 + 0.08 * unit(seed, 5),
-        index: (0.35 + 0.65 * hard) * (1 + 0.06 * unit(seed, 6)),
+        decay: 1 + 0.08 * unit(5),
+        index: (0.35 + 0.65 * hard) * (1 + 0.06 * unit(6)),
         overtones: 0.3 + 0.7 * hard,
-        vibrato: 1 + 0.05 * unit(seed, 7),
+        vibrato: 1 + 0.05 * unit(7),
     };
 };
 

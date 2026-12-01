@@ -13,6 +13,7 @@ type Saved = Pick<
     | 'look$'
     | 'aspect$'
     | 'wires$'
+    | 'room$'
     | 'looks$'
     | 'edits$'
     | 'palettes$'
@@ -47,6 +48,7 @@ export const snapshotOf = ({
     look$,
     aspect$,
     wires$,
+    room$,
     looks$,
     edits$,
     palettes$,
@@ -80,6 +82,7 @@ export const snapshotOf = ({
         look: look$,
         aspect: aspect$,
         wires: wires$,
+        room: room$,
         looks: looks$.pipe(map(valuesOf)),
         formulas: edits$.pipe(map(valuesOf)),
         themes: palettes$.pipe(map(valuesOf)),

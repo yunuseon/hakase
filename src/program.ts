@@ -27,6 +27,7 @@ import type { Kit } from './model/drums.ts';
 import type { Pedal } from './pedals.ts';
 import type { Scene } from './model/scene.ts';
 import type { Particles } from './model/particles.ts';
+import type { Room } from './model/room.ts';
 import type { Gate } from './gates.ts';
 import type { Conversion } from './converters.ts';
 import type { BoxReading } from './boxes.ts';
@@ -81,6 +82,7 @@ export type AppState = {
     readonly look$: Observable<AppearanceName>;
     readonly aspect$: Observable<Aspect>;
     readonly wires$: Observable<WireStyle>;
+    readonly room$: Observable<Room>;
     readonly previewSide$: Observable<number>;
     readonly library$: Observable<Library>;
     readonly blueprints$: Observable<Blueprints>;

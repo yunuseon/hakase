@@ -1,3 +1,6 @@
+import { isRoomField, ROOM_FIELD_NAMES, ROOM_FIELDS, type Room } from '../../model/room.ts';
+import type { AppInput } from '../../protocol.ts';
+import { section, type PropertyChange, type Section } from '../../shared/properties.ts';
 import { audible } from '../../mix.ts';
 import type { MixStrip } from '../../program.ts';
 
@@ -35,3 +38,33 @@ export const mixerView = (
 // What a meter shows: nothing from a strip nobody hears, and never past the top.
 export const meterOf = (level: number, heard: boolean): number =>
     heard ? Math.min(1, Math.max(0, level)) : 0;
+
+const ROOM_HINTS = {
+    size: 'how long the room rings: a booth to a cathedral',
+    amount: 'how much of the room is heard; each voice also sets its own send',
+    brightness: 'how long the room keeps its highs before it darkens',
+} as const;
+
+export const roomSections = (room: Room): readonly Section[] => [
+    section(
+        'room',
+        'Room',
+        ROOM_FIELD_NAMES.map(field => ({
+            kind: 'range' as const,
+            id: field,
+            label: field,
+            value: room[field],
+            min: ROOM_FIELDS[field].min,
+            max: ROOM_FIELDS[field].max,
+            step: ROOM_FIELDS[field].step,
+            text:
+                field === 'size'
+                    ? `${room.size.toFixed(2)} s`
+                    : `${Math.round(room[field] * 100)}%`,
+            hint: ROOM_HINTS[field],
+        })),
+    ),
+];
+
+export const roomChangeOf = ({ id, value }: PropertyChange): AppInput[] =>
+    typeof value === 'number' && isRoomField(id) ? [{ kind: 'room', field: id, value }] : [];

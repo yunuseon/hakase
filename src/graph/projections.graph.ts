@@ -196,6 +196,10 @@ export const projectionsOf = (history$: Observable<History>) => {
         map(({ wires }) => wires),
         distinctUntilChanged(),
     );
+    const room$ = documents$.pipe(
+        map(({ room }) => room),
+        distinctUntilChanged(),
+    );
     const looks$ = documents$.pipe(
         map(({ looks }) => looks),
         distinctUntilChanged(),
@@ -241,6 +245,7 @@ export const projectionsOf = (history$: Observable<History>) => {
         look$,
         aspect$,
         wires$,
+        room$,
         looks$,
         appearance$,
     };

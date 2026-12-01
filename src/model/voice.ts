@@ -44,6 +44,19 @@ export const isVoiceInstrument = (value: string): value is VoiceInstrument =>
 export const ROOTS = { low: 24, high: 84 } as const;
 export const DECAY = { low: 0.05, high: 2 } as const;
 export const GLIDE = { low: 0, high: 0.5 } as const;
+export const TOUCH = {
+    dynamics: { low: 0, high: 1 },
+    humanise: { low: 0, high: 2 },
+    send: { low: 0, high: 1 },
+} as const;
+export type TouchField = keyof typeof TOUCH;
+export const TOUCH_FIELDS = [
+    'dynamics',
+    'humanise',
+    'send',
+] as const satisfies readonly TouchField[];
+export const isTouchField = (value: string): value is TouchField =>
+    TOUCH_FIELDS.some(field => field === value);
 
 export type Voice = {
     readonly instrument: VoiceInstrument;
@@ -56,7 +69,7 @@ export type Voice = {
     readonly volume: number;
     readonly muted: boolean;
     readonly sources: Readonly<Record<VoiceParam, string | null>>;
-};
+} & Readonly<Record<TouchField, number>>;
 
 export const defaultVoice: Voice = {
     instrument: 'synth',
@@ -68,6 +81,9 @@ export const defaultVoice: Voice = {
     glide: 0.02,
     volume: 0.6,
     muted: false,
+    dynamics: 1,
+    humanise: 1,
+    send: 0.55,
     sources: { pitch: null, volume: null, filter: null, pan: null },
 };
 
@@ -81,6 +97,7 @@ export type VoiceCommand =
     | { readonly kind: 'glide'; readonly glide: number }
     | { readonly kind: 'volume'; readonly volume: number }
     | { readonly kind: 'mute'; readonly muted: boolean }
+    | { readonly kind: 'touch'; readonly field: TouchField; readonly value: number }
     | { readonly kind: 'source'; readonly param: VoiceParam; readonly source: string | null };
 
 const within = (value: number, low: number, high: number) =>
@@ -125,6 +142,14 @@ export const reduceVoice = (voice: Voice, command: VoiceCommand): Voice => {
         }
         case 'mute':
             return command.muted === voice.muted ? voice : { ...voice, muted: command.muted };
+        case 'touch': {
+            const { low, high } = TOUCH[command.field];
+            const value = within(command.value, low, high);
+
+            return value === null || value === voice[command.field]
+                ? voice
+                : { ...voice, [command.field]: value };
+        }
         case 'source':
             return voice.sources[command.param] === command.source
                 ? voice
@@ -470,6 +495,9 @@ export const parseVoice = (value: unknown): Voice => {
         glide: numberIn(field(value, 'glide'), GLIDE.low, GLIDE.high, defaultVoice.glide),
         volume: numberIn(field(value, 'volume'), 0, 1, defaultVoice.volume),
         muted: field(value, 'muted') === true,
+        dynamics: numberIn(field(value, 'dynamics'), 0, 1, defaultVoice.dynamics),
+        humanise: numberIn(field(value, 'humanise'), 0, 2, defaultVoice.humanise),
+        send: numberIn(field(value, 'send'), 0, 1, defaultVoice.send),
         sources: {
             pitch: source('pitch'),
             volume: source('volume'),

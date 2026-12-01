@@ -1,6 +1,6 @@
 import { Observable } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
-import { room$ } from '../../../shared/audio.ts';
+import { hall$ } from '../../../shared/audio.ts';
 import type { Played } from '../../../model/voice.ts';
 
 export type VoiceGraph = {
@@ -11,21 +11,23 @@ export type VoiceGraph = {
     readonly filter: BiquadFilterNode;
     readonly gain: GainNode;
     readonly panner: StereoPannerNode;
+    readonly send: GainNode;
 };
 
 const HEADROOM = 0.3;
 const RELEASE = 0.02;
 
 // Subscribe inside a user's click: a context made outside a gesture starts suspended and stays silent.
-export const voiceGraph$ = room$.pipe(
+export const voiceGraph$ = hall$.pipe(
     switchMap(
-        ({ context, input: room }) =>
+        ({ context, dry, wet }) =>
             new Observable<VoiceGraph>(subscriber => {
                 const oscillator = context.createOscillator();
                 const drive = context.createGain();
                 const filter = context.createBiquadFilter();
                 const gain = context.createGain();
                 const panner = context.createStereoPanner();
+                const send = context.createGain();
 
                 filter.type = 'lowpass';
                 filter.Q.value = 0.7;
@@ -35,9 +37,10 @@ export const voiceGraph$ = room$.pipe(
                     .connect(filter)
                     .connect(gain)
                     .connect(panner)
-                    .connect(room);
+                    .connect(dry);
+                panner.connect(send).connect(wet);
                 oscillator.start();
-                subscriber.next({ context, oscillator, drive, filter, gain, panner });
+                subscriber.next({ context, oscillator, drive, filter, gain, panner, send });
 
                 return () => {
                     const now = context.currentTime;
@@ -68,4 +71,8 @@ export const applyLevel = (
     filter.frequency.setTargetAtTime(level.cutoff, now, 0.01);
     gain.gain.setTargetAtTime(level.gain * HEADROOM, now, 0.006);
     panner.pan.setTargetAtTime(level.pan, now, 0.02);
+};
+
+export const applySend = ({ context, send }: VoiceGraph, level: number): void => {
+    send.gain.setTargetAtTime(level, context.currentTime, 0.05);
 };
