@@ -1,17 +1,33 @@
 import { combineLatest, type Observable } from 'rxjs';
 import { distinctUntilChanged, map, shareReplay, withLatestFrom } from 'rxjs/operators';
-import { sameStrips, stripsOf, type Strip } from '../mix.ts';
+import {
+    effectsOf,
+    sameEffects,
+    sameStrips,
+    stripsOf,
+    type EffectStrip,
+    type Strip,
+} from '../mix.ts';
+import { routesOf, sameRoutes } from '../model/effects.ts';
+import { PEDALS, sourceOf, type Pedal } from '../pedals.ts';
+import type { Driver } from '../shared/curve.ts';
 import { hitsOf, kitCurve, type Hit, type Kit } from '../model/drums.ts';
 import { notesOf, voiceCurve, type Heard } from '../model/voice.ts';
 import { curveAt, type Curve } from '../shared/curve.ts';
 import { secondsOf, type Clock } from '../shared/playhead.ts';
 import type { Levels, Pace } from './levels.graph.ts';
+import type { StoreId } from '../stores.ts';
 import type { Projections } from './projections.graph.ts';
 import type { Timekeeping } from './timekeeping.graph.ts';
 
-type Reads = Pick<Projections, 'structure$'> &
+type Reads = Pick<Projections, 'structure$' | 'pedals$'> &
     Pick<Timekeeping, 'playbackIn'> &
-    Pick<Levels, 'soundingIn' | 'kitIn' | 'voiceIn' | 'drumsIn'>;
+    Pick<Levels, 'soundingIn' | 'kitIn' | 'voiceIn' | 'drumsIn' | 'pedalIn' | 'driverIn'>;
+
+export type Treated = {
+    readonly pedal: Pedal;
+    readonly drivers: Readonly<Record<string, Driver | null>>;
+};
 
 export type Played =
     | { readonly kind: 'voice'; readonly heard: Heard; readonly curve: Curve }
@@ -22,16 +38,48 @@ export type Played =
           readonly curve: Curve;
       };
 
-export const mixOf = ({ structure$, playbackIn, soundingIn, kitIn, voiceIn, drumsIn }: Reads) => {
+export const mixOf = ({
+    structure$,
+    pedals$,
+    playbackIn,
+    soundingIn,
+    kitIn,
+    voiceIn,
+    drumsIn,
+    pedalIn,
+    driverIn,
+}: Reads) => {
     const strips$ = structure$.pipe(
         map(stripsOf),
         distinctUntilChanged(sameStrips),
         shareReplay({ bufferSize: 1, refCount: true }),
     );
 
-    const clockIn = (strip: Strip): Observable<Clock> => playbackIn(strip.clock);
+    const effects$ = structure$.pipe(
+        map(effectsOf),
+        distinctUntilChanged(sameEffects),
+        shareReplay({ bufferSize: 1, refCount: true }),
+    );
 
-    const paceIn = (strip: Strip): Observable<Pace> =>
+    const routes$ = combineLatest([strips$, effects$, pedals$]).pipe(
+        map(([strips, effects, pedals]) =>
+            routesOf(
+                strips.map(({ store }) => store),
+                effects.map(({ store }) => {
+                    const pedal = pedals.get(store);
+
+                    return { store, input: pedal === undefined ? null : sourceOf(pedal, 'in') };
+                }),
+            ),
+        ),
+        distinctUntilChanged(sameRoutes),
+        shareReplay({ bufferSize: 1, refCount: true }),
+    );
+
+    const clockIn = (strip: { readonly clock: StoreId }): Observable<Clock> =>
+        playbackIn(strip.clock);
+
+    const paceIn = (strip: { readonly clock: StoreId }): Observable<Pace> =>
         clockIn(strip).pipe(
             map((clock): Pace => ({ seconds: secondsOf(clock), ticks: clock.ticks })),
             distinctUntilChanged((a, b) => a.seconds === b.seconds && a.ticks === b.ticks),
@@ -73,8 +121,27 @@ export const mixOf = ({ structure$, playbackIn, soundingIn, kitIn, voiceIn, drum
             distinctUntilChanged(),
         );
 
+    const effectIn = (effect: EffectStrip): Observable<Treated> => {
+        const pace$ = paceIn(effect).pipe(shareReplay({ bufferSize: 1, refCount: true }));
+
+        return combineLatest({
+            pedal: pedalIn(effect.store),
+            drivers: combineLatest(
+                Object.fromEntries(
+                    PEDALS[effect.kind].knobs.map(({ name }) => [
+                        name,
+                        driverIn(effect.store, name, pace$),
+                    ]),
+                ),
+            ),
+        });
+    };
+
     return {
         strips$,
+        effects$,
+        routes$,
+        effectIn,
         clockIn,
         playedIn,
         mutedIn,

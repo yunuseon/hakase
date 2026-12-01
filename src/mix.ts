@@ -1,4 +1,5 @@
 import { followedBy } from './inputs.ts';
+import { isSoundPedal, type SoundPedalKind } from './pedals.ts';
 import type { StoreId } from './stores.ts';
 import type { Workspace } from './workspace.ts';
 
@@ -29,6 +30,30 @@ export const stripsOf = (workspace: Workspace): readonly Strip[] =>
 
 export const sameStrip = (a: Strip, b: Strip): boolean =>
     a.store === b.store && a.program === b.program && a.name === b.name && a.clock === b.clock;
+
+export type EffectStrip = {
+    readonly store: StoreId;
+    readonly kind: SoundPedalKind;
+    readonly clock: StoreId;
+};
+
+export const effectsOf = (workspace: Workspace): readonly EffectStrip[] =>
+    workspace.stores.flatMap(({ id, program }): EffectStrip[] =>
+        isSoundPedal(program) ? [{ store: id, kind: program, clock: clockOf(workspace, id) }] : [],
+    );
+
+export const sameEffects = (a: readonly EffectStrip[], b: readonly EffectStrip[]): boolean =>
+    a.length === b.length &&
+    a.every((effect, index) => {
+        const other = b[index];
+
+        return (
+            other !== undefined &&
+            effect.store === other.store &&
+            effect.kind === other.kind &&
+            effect.clock === other.clock
+        );
+    });
 
 export const sameStrips = (a: readonly Strip[], b: readonly Strip[]): boolean =>
     a.length === b.length &&

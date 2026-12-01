@@ -899,8 +899,8 @@ export const STARTERS: readonly Starter[] = [
         id: 'starter-noise-song',
         name: 'Noise song',
         summary:
-            "A Perlin noise plays a song. Its brightness picks the marimba's notes on a pentatonic scale, eight to a bar, each struck at its own strength by an accent pattern; how fast the noise is changing picks the bass, one note a beat; the drums keep time. The noise loops seamlessly, so the song does too. Press play, then Listen on the two voices and the drums.",
-        size: { width: 1816, height: 1100 },
+            "A Perlin noise plays a song. Its brightness picks the marimba's notes on a pentatonic scale, eight to a bar, each struck at its own strength by an accent pattern, then through a filter a slow sine sweeps and a ping-pong echo three ticks late; how fast the noise is changing picks the bass, one note a beat; the drums keep time. The noise loops seamlessly, so the song does too. Press play, then Listen on the two voices and the drums.",
+        size: { width: 1816, height: 1388 },
         windows: [
             opened('tune', 'timeline', 'tune', { x: 24, y: 48, width: 360, height: 120 }),
             opened(
@@ -948,6 +948,9 @@ export const STARTERS: readonly Starter[] = [
             opened('lead', 'voice', 'lead', { x: 400, y: 656, width: 400, height: 360 }, TUNE),
             opened('bass', 'voice', 'bass', { x: 816, y: 656, width: 400, height: 360 }, TUNE),
             opened('kit', 'drums', 'kit', { x: 1232, y: 656, width: 560, height: 400 }, TUNE),
+            opened('sweep', 'signal', 'sweep', { x: 400, y: 1032, width: 300, height: 260 }, TUNE),
+            opened('tone', 'filter', 'tone', { x: 716, y: 1032, width: 300, height: 340 }, TUNE),
+            opened('space', 'echo', 'space', { x: 1032, y: 1032, width: 300, height: 340 }, TUNE),
         ],
         stores: [
             {
@@ -963,6 +966,9 @@ export const STARTERS: readonly Starter[] = [
             own('lead', 'voice', 'Marimba'),
             own('bass', 'voice', 'Bass'),
             own('kit', 'drums', 'Kit'),
+            own('sweep', 'signal', 'Sweep'),
+            own('tone', 'filter', 'Tone'),
+            own('space', 'echo', 'Space'),
         ],
         held: {
             ...held,
@@ -977,8 +983,27 @@ export const STARTERS: readonly Starter[] = [
                     ),
                 ],
                 ['tint', pedal('colourmap', {}, { in: 'field' }, 'ember')],
+                [
+                    'tone',
+                    pedal(
+                        'filter',
+                        { resonance: 0.45, mix: 1 },
+                        { in: 'lead', cutoff: 'sweep' },
+                        'lowpass',
+                    ),
+                ],
+                [
+                    'space',
+                    pedal(
+                        'echo',
+                        { ticks: 3, feedback: 0.45, tone: 0.5, mix: 0.35 },
+                        { in: 'tone' },
+                        'ping-pong',
+                    ),
+                ],
             ],
             signals: [
+                ['sweep', { ...defaultSignal, shape: 'sine', rate: 1, offset: 0.62, depth: 0.22 }],
                 [
                     'accents',
                     {

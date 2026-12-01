@@ -20,7 +20,7 @@ const RELEASE = 0.02;
 // Subscribe inside a user's click: a context made outside a gesture starts suspended and stays silent.
 export const voiceGraph$ = hall$.pipe(
     switchMap(
-        ({ context, dry, wet }) =>
+        ({ context }) =>
             new Observable<VoiceGraph>(subscriber => {
                 const oscillator = context.createOscillator();
                 const drive = context.createGain();
@@ -32,13 +32,7 @@ export const voiceGraph$ = hall$.pipe(
                 filter.type = 'lowpass';
                 filter.Q.value = 0.7;
                 gain.gain.value = 0;
-                oscillator
-                    .connect(drive)
-                    .connect(filter)
-                    .connect(gain)
-                    .connect(panner)
-                    .connect(dry);
-                panner.connect(send).connect(wet);
+                oscillator.connect(drive).connect(filter).connect(gain).connect(panner);
                 oscillator.start();
                 subscriber.next({ context, oscillator, drive, filter, gain, panner, send });
 

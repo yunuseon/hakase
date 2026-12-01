@@ -1,7 +1,26 @@
 import { themes } from './model/sketch/themes/registry.ts';
 
-export const PEDAL_KINDS = ['colourmap', 'kaleido', 'feedback', 'mix', 'blur', 'noise'] as const;
+export const PICTURE_PEDAL_KINDS = [
+    'colourmap',
+    'kaleido',
+    'feedback',
+    'mix',
+    'blur',
+    'noise',
+] as const;
+export type PicturePedalKind = (typeof PICTURE_PEDAL_KINDS)[number];
+
+export const SOUND_PEDAL_KINDS = ['filter', 'echo', 'chorus', 'drive', 'crush', 'tremolo'] as const;
+export type SoundPedalKind = (typeof SOUND_PEDAL_KINDS)[number];
+
+export const PEDAL_KINDS = [...PICTURE_PEDAL_KINDS, ...SOUND_PEDAL_KINDS] as const;
 export type PedalKind = (typeof PEDAL_KINDS)[number];
+
+export const isPicturePedal = (value: string): value is PicturePedalKind =>
+    PICTURE_PEDAL_KINDS.some(kind => kind === value);
+
+export const isSoundPedal = (value: string): value is SoundPedalKind =>
+    SOUND_PEDAL_KINDS.some(kind => kind === value);
 
 export const isPedalKind = (value: string): value is PedalKind =>
     PEDAL_KINDS.some(kind => kind === value);
@@ -15,6 +34,7 @@ export type KnobSpec = {
 };
 
 export type PedalSpec = {
+    readonly medium: 'picture' | 'sound';
     readonly title: string;
     readonly summary: string;
     readonly inputs: readonly string[];
@@ -38,6 +58,7 @@ export const NOISES = ['perlin', 'simplex', 'value', 'worley'] as const;
 // The index of a choice is what its shader reads, so the order of each list is load-bearing.
 export const PEDALS = {
     colourmap: {
+        medium: 'picture',
         title: 'Colour map',
         summary: 'Repaints the picture through a theme: its brightness picks the colour.',
         inputs: ['in'],
@@ -46,6 +67,7 @@ export const PEDALS = {
         icon: 'M4 18a8 8 0 0 1 16 0M7 18a5 5 0 0 1 10 0M10 18a2 2 0 0 1 4 0',
     },
     kaleido: {
+        medium: 'picture',
         title: 'Kaleidoscope',
         summary: 'Folds the picture into mirrored slices around a centre.',
         inputs: ['in'],
@@ -59,6 +81,7 @@ export const PEDALS = {
         icon: 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9',
     },
     feedback: {
+        medium: 'picture',
         title: 'Feedback',
         summary: 'Lays the picture over its own last frame, zoomed, turned and fading.',
         inputs: ['in'],
@@ -73,6 +96,7 @@ export const PEDALS = {
         icon: 'M12 4a8 8 0 1 0 8 8M12 8a4 4 0 1 0 4 4M20 4v4h-4',
     },
     mix: {
+        medium: 'picture',
         title: 'Mix',
         summary: 'Blends two pictures, the second over the first.',
         inputs: ['a', 'b'],
@@ -81,6 +105,7 @@ export const PEDALS = {
         icon: 'M9 12a5 5 0 1 0 0 0.01M15 12a5 5 0 1 0 0 0.01',
     },
     blur: {
+        medium: 'picture',
         title: 'Blur',
         summary: 'Softens the picture.',
         inputs: ['in'],
@@ -89,6 +114,7 @@ export const PEDALS = {
         icon: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',
     },
     noise: {
+        medium: 'picture',
         title: 'Noise',
         summary:
             'Makes a picture of noise, its brightness the height: fold turns clouds into turbulence and then ridges, warp marbles it.',
@@ -104,6 +130,68 @@ export const PEDALS = {
         ],
         choices: NOISES,
         icon: 'M3 14c2-4 3 2 5-2s3-6 5-2 2 5 4 1 2-3 4-1M3 19c3-2 4 1 7-1s4-3 7 0 3 1 4 0',
+    },
+    filter: {
+        medium: 'sound',
+        title: 'Filter',
+        summary:
+            'Lets through the lows, the highs or a band; resonance makes it sing at the cutoff.',
+        inputs: ['in'],
+        knobs: [knob('cutoff', 0, 1, 0.6), knob('resonance', 0, 1, 0.2), knob('mix', 0, 1, 1)],
+        choices: ['lowpass', 'highpass', 'bandpass'],
+        icon: 'M3 8h8c3 0 4 2 5 5s2 5 5 5',
+    },
+    echo: {
+        medium: 'sound',
+        title: 'Echo',
+        summary:
+            "Echoes the sound a number of the clock's ticks later, each echo darker and fainter.",
+        inputs: ['in'],
+        knobs: [
+            knob('ticks', 1, 16, 3, 1),
+            knob('feedback', 0, 0.95, 0.4),
+            knob('tone', 0, 1, 0.6),
+            knob('mix', 0, 1, 0.35),
+        ],
+        choices: ['mono', 'ping-pong'],
+        icon: 'M4 12h3M10 12h3M16 12h2M20 12h1M4 8v8M10 9v6M16 10v4M20 11v2',
+    },
+    chorus: {
+        medium: 'sound',
+        title: 'Chorus',
+        summary:
+            'Doubles the sound with a copy whose delay wavers, so it shimmers; flanger feeds it back.',
+        inputs: ['in'],
+        knobs: [knob('rate', 0.05, 5, 0.6), knob('depth', 0, 1, 0.5), knob('mix', 0, 1, 0.5)],
+        choices: ['chorus', 'flanger'],
+        icon: 'M3 10c3-4 6 4 9 0s6 4 9 0M3 15c3-4 6 4 9 0s6 4 9 0',
+    },
+    drive: {
+        medium: 'sound',
+        title: 'Drive',
+        summary: 'Pushes the sound into a curve that rounds, clips or folds it, for grit.',
+        inputs: ['in'],
+        knobs: [knob('amount', 0, 1, 0.4), knob('tone', 0, 1, 0.6), knob('mix', 0, 1, 1)],
+        choices: ['soft', 'hard', 'fold'],
+        icon: 'M3 16c3 0 4-8 6-8h6c2 0 3 8 6 8',
+    },
+    crush: {
+        medium: 'sound',
+        title: 'Crush',
+        summary: 'Rounds the sound to a few levels, the lo-fi grit of old samplers.',
+        inputs: ['in'],
+        knobs: [knob('bits', 1, 16, 6, 1), knob('mix', 0, 1, 1)],
+        choices: [],
+        icon: 'M3 17h4v-4h4V9h4V5h6',
+    },
+    tremolo: {
+        medium: 'sound',
+        title: 'Tremolo',
+        summary: 'Swells the sound up and down, and with pan swings it from side to side.',
+        inputs: ['in'],
+        knobs: [knob('rate', 0.1, 16, 4), knob('depth', 0, 1, 0.5), knob('pan', 0, 1, 0)],
+        choices: [],
+        icon: 'M3 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0',
     },
 } satisfies Record<PedalKind, PedalSpec>;
 

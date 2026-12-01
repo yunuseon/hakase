@@ -33,7 +33,7 @@ import {
     type Stage,
     type TracedImage,
 } from '../image.ts';
-import { PEDALS, type PedalKind } from '../pedals.ts';
+import { isPicturePedal, PEDALS, type PicturePedalKind } from '../pedals.ts';
 import type { Size } from '../layout/frame.ts';
 import type { Rgb } from '../lib/color.ts';
 import { BUFFER, MAP, STAGE, TEXTURE } from '../lib/gpu.ts';
@@ -185,7 +185,7 @@ type Entry = {
     used: number;
 };
 
-type PassKind = PedalKind | 'present' | 'sheet' | 'downsample' | 'fill';
+type PassKind = PicturePedalKind | 'present' | 'sheet' | 'downsample' | 'fill';
 
 export type Into = { readonly view: GPUTextureView; readonly format: GPUTextureFormat };
 
@@ -937,6 +937,11 @@ const drawPedal = (
     { t, width, height }: Moment,
 ): void => {
     const { kind } = image.pedal;
+
+    if (!isPicturePedal(kind)) {
+        return;
+    }
+
     const spec = PEDALS[kind];
     const knobs = Array.from({ length: KNOB_SLOTS }, (_, index) => {
         const knob = spec.knobs[index];

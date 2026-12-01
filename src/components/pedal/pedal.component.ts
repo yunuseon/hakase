@@ -21,7 +21,7 @@ const TEMPLATE = (view: PedalView) =>
                     </li>`,
             )}
         </ul>
-        <slot></slot>`;
+        <slot data-detail></slot>`;
 
 export class HksPedal extends HTMLElement {
     readonly whys$: Observable<string> = whys$(this);

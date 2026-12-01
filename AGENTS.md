@@ -2364,6 +2364,49 @@ under the pedal reading it. Saved windows and blueprints whose follows now
 belong to a store input are moved onto the store's link when read
 (`formerStoreFollows`).
 
+## Sound pedals
+
+**Effects are pedals for sound**: filter, echo, chorus, drive, crush and
+tremolo are rows of the same `PEDALS` table with `medium: 'sound'`
+(`SOUND_PEDAL_KINDS`, `isSoundPedal`; the image pedals are
+`PICTURE_PEDAL_KINDS`), so their documents are `Pedal`s, saved, forked,
+pruned, undone, copied by blueprints and checked for loops like every link.
+Their `in` takes `sound` (a voice, a drum machine or another effect,
+`soundStoreInput`) and every knob is a level store input, so a signal sweeps a
+filter's cutoff. The window is `effectProgram(kind)`: the pedal's summary and
+what it takes, over its `hks-properties`, which a glance hides.
+
+**The split that keeps it honest.** A picture cable carries a recipe drawn
+afresh at every moment; a sound effect cannot be, because an echo or a room
+rings past the moment that made it. So the **topology and the settings are
+pure data** and **the ringing lives only in Web Audio at the edge**, built by
+`sound$` from that data as the room is. A scrub does not replay an echo's
+repeats from before it: sound is heard, not drawn, and that is the price.
+
+- **Routing is derived** (`routesOf` in `model/effects.ts`): a sound or an
+  effect goes to every effect whose `in` it is, each getting a copy, and to the
+  room when none takes it. The Mixer's strips stay the sources, so a strip's
+  fader, mute and solo act before its chain.
+- **Every node announces its ends** (`Ends`: where its sound leaves, its room
+  send, and an effect's input), folded into one map; `routed` disconnects every
+  output and send and connects them again by the routes, so a pedal added or
+  removed redraws the connections and never rebuilds a voice. That is why the
+  voice graph and the drum bus no longer connect themselves to the hall.
+- **Each effect follows a clock** (its first window's, or the main one,
+  `effectsOf`), and its knobs are read at that clock's playhead every frame
+  (`settingsOf`), so a driven filter sweeps in time; an echo's time is in that
+  clock's ticks (`echoSecondsOf`, capped at four seconds). Every value glides
+  with `setTargetAtTime`; drive's and crush's wave-shaper curves are rebuilt
+  only when their shape changes, since a new curve each frame clicks.
+- **Ping-pong** feeds each side's repeat to the other, panned apart, so the
+  echoes alternate (checked offline: the first right-heavy, the second left).
+- **A sound input is not an envelope.** The migration that put an Envelope
+  between a sound and a level input relinks a pedal's knobs only
+  (`knobsOf`), or it wrapped an effect's own `in`.
+
+**Noise song** is the worked example: its marimba runs through a lowpass a slow
+sine sweeps and a ping-pong echo three ticks late.
+
 ## Image cables
 
 The render side works like a guitar rig: a sketch makes a picture, the picture

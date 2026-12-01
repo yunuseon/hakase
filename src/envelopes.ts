@@ -1,7 +1,11 @@
 import { linkedSketch, SKETCH_PARAMS, type SketchLink } from './model/sketch/links.ts';
 import { CONVERTER_DEFAULTS, type Converter } from './converters.ts';
 import type { Gate } from './gates.ts';
-import type { Pedal } from './pedals.ts';
+import { PEDALS, sourceOf, type Pedal } from './pedals.ts';
+
+// Only a pedal's knobs take levels: its inputs take pictures or sound, and a voice there is the sound itself.
+const knobsOf = (pedal: Pedal): readonly string[] =>
+    PEDALS[pedal.kind].knobs.map(({ name }) => name);
 import { MAIN, type StoreEntry, type StoreId } from './stores.ts';
 
 export type Wired = {
@@ -35,9 +39,10 @@ export const enveloped = (wired: Wired): Wired => {
         ...[...wired.sketchLinks.values()].flatMap(link =>
             SKETCH_PARAMS.map(param => link.sources[param]),
         ),
-        ...[...wired.pedals.values(), ...wired.gates.values()].flatMap(({ sources }) =>
-            Object.values(sources),
+        ...[...wired.pedals.values()].flatMap(pedal =>
+            knobsOf(pedal).map(name => sourceOf(pedal, name)),
         ),
+        ...[...wired.gates.values()].flatMap(({ sources }) => Object.values(sources)),
     ];
     const sounds = [...new Set(read.filter(source => isSound(wired.stores, source)))];
 
@@ -70,7 +75,20 @@ export const enveloped = (wired: Wired): Wired => {
                 ),
             ]),
         ),
-        pedals: new Map([...wired.pedals].map(([id, pedal]) => [id, relinked(pedal, swap)])),
+        pedals: new Map(
+            [...wired.pedals].map(([id, pedal]) => [
+                id,
+                {
+                    ...pedal,
+                    sources: Object.fromEntries(
+                        Object.entries(pedal.sources).map(([param, source]) => [
+                            param,
+                            knobsOf(pedal).includes(param) ? swap(source) : source,
+                        ]),
+                    ),
+                },
+            ]),
+        ),
         gates: new Map([...wired.gates].map(([id, gate]) => [id, relinked(gate, swap)])),
         converters: new Map([
             ...wired.converters,

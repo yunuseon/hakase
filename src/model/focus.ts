@@ -189,7 +189,6 @@ export const createTimers$ = (
     return timers$;
 };
 
-// Phases that ran out by themselves since the last reading, in any timer that already existed.
 export const finished = (before: Timers, after: Timers): number =>
     [...after].filter(([store, focus]) => {
         const was = before.get(store);

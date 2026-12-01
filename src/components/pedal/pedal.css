@@ -32,3 +32,21 @@
     font-weight: 500;
     color: var(--ink);
 }
+
+:host([staged]) {
+    block-size: 100%;
+}
+
+:host([staged]) .pedal {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    min-block-size: 0;
+}
+
+:host([staged]) slot {
+    display: block;
+    flex: 0 1 auto;
+    min-block-size: 0;
+    overflow-y: auto;
+}

@@ -327,6 +327,12 @@ export const scopedOf = ({
         mix: pedalIn,
         blur: pedalIn,
         noise: pedalIn,
+        filter: pedalIn,
+        echo: pedalIn,
+        chorus: pedalIn,
+        drive: pedalIn,
+        crush: pedalIn,
+        tremolo: pedalIn,
         timeline: playbackIn,
     };
 

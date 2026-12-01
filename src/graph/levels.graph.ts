@@ -47,7 +47,14 @@ import { sourceIn } from '../input-connections.ts';
 import { isImageKind, progressBinding, SOURCES, type Follow } from '../inputs.ts';
 import { NONE, sameImage, type Image } from '../image.ts';
 import { sourceOf } from '../library.ts';
-import { defaultPedal, isPedalKind, PEDALS, type Pedal, type PedalKind } from '../pedals.ts';
+import {
+    defaultPedal,
+    isPedalKind,
+    isPicturePedal,
+    PEDALS,
+    type Pedal,
+    type PedalKind,
+} from '../pedals.ts';
 import { asSketch } from '../settings.ts';
 import { defaultPicture } from '../shared/picture.ts';
 import { samePanel, type Drive } from '../model/sketch/params.ts';
@@ -84,6 +91,12 @@ const PEDAL_DEFAULTS: Readonly<Record<PedalKind, Pedal>> = {
     mix: defaultPedal('mix'),
     blur: defaultPedal('blur'),
     noise: defaultPedal('noise'),
+    filter: defaultPedal('filter'),
+    echo: defaultPedal('echo'),
+    chorus: defaultPedal('chorus'),
+    drive: defaultPedal('drive'),
+    crush: defaultPedal('crush'),
+    tremolo: defaultPedal('tremolo'),
 };
 
 type Reads = Pick<
@@ -819,7 +832,7 @@ export const levelsOf = ({
                             ? tracedIn(store, pace$, new Set([...seen, store]))
                             : owner === 'particles'
                               ? flowIn(store, pace$, new Set([...seen, store]))
-                              : owner !== null && isPedalKind(owner)
+                              : owner !== null && isPicturePedal(owner)
                                 ? stageIn(store, owner, pace$, new Set([...seen, store]))
                                 : of(NONE),
                   ),

@@ -45,7 +45,6 @@ export const visibleViewport = () => ({
     layoutHeight: viewportSize().height,
 });
 
-// A download the user asked for: an object URL clicked through a detached link, then released.
 export const saveFile = (blob: Blob, name: string): void => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

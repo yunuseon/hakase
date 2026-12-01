@@ -6,7 +6,7 @@ import type { Reading } from './model/reading.ts';
 import type { Tickets } from './shared/tickets.ts';
 import { dayOf, minuteOfDay } from './lib/day.ts';
 import type { ProgramId } from './protocol.ts';
-import { PEDALS, type PedalKind } from './pedals.ts';
+import { isSoundPedal, PEDALS, type PedalKind, type SoundPedalKind } from './pedals.ts';
 import { GATES, type GateKind } from './gates.ts';
 import { CONVERTERS, converterTitle, type ConverterKind } from './converters.ts';
 import { agendaReading, focusReading, ticketsReading } from './readings.ts';
@@ -182,6 +182,18 @@ const particlesSource = {
 const pedalSource = <K extends PedalKind>(kind: K) =>
     ({ kind, makes: 'picture', program: kind, title: PEDALS[kind].title, access: 'read' }) as const;
 
+const effectSource = <K extends SoundPedalKind>(kind: K) =>
+    ({ kind, makes: 'sound', program: kind, title: PEDALS[kind].title, access: 'read' }) as const;
+
+export const EFFECT_SOURCES = [
+    effectSource('filter'),
+    effectSource('echo'),
+    effectSource('chorus'),
+    effectSource('drive'),
+    effectSource('crush'),
+    effectSource('tremolo'),
+] as const;
+
 export const IMAGE_SOURCES = [
     sketchSource,
     sceneSource,
@@ -253,6 +265,7 @@ export const SOURCES = [
     voiceSource,
     drumsSource,
     ...IMAGE_SOURCES,
+    ...EFFECT_SOURCES,
     ...GATE_SOURCES,
     ...CONVERTER_SOURCES,
 ] as const;
@@ -496,9 +509,28 @@ const imageStoreInput = (param: string) =>
         initial: null,
     }) satisfies StoreInput;
 
+const soundStoreInput = (param: string) =>
+    ({
+        title: param,
+        takes: 'sound',
+        from: 'store',
+        param,
+        group: null,
+        sources: [voiceSource, drumsSource, ...EFFECT_SOURCES],
+        initial: null,
+    }) satisfies StoreInput;
+
 export const pedalInputs = (kind: PedalKind): Readonly<Record<string, StoreInput>> => {
     const entries: readonly (readonly [string, StoreInput])[] = [
-        ...PEDALS[kind].inputs.map(input => [input, imageStoreInput(input)] as const),
+        ...PEDALS[kind].inputs.map(
+            input =>
+                [
+                    input,
+                    PEDALS[kind].medium === 'sound'
+                        ? soundStoreInput(input)
+                        : imageStoreInput(input),
+                ] as const,
+        ),
         ...PEDALS[kind].knobs.map(({ name }) => [name, driveInput(name, name, 'Knobs')] as const),
     ];
 
@@ -545,7 +577,9 @@ export const converterInputs = (kind: ConverterKind): Readonly<Record<string, St
         param: 'in',
         group: null,
         // Its exact type, no implicit conversion: no converter may reach a gate, or the circuit table that reads converter bits would wait on itself.
-        sources: SOURCES.filter(({ makes }) => makes === CONVERTERS[kind].takes),
+        sources: SOURCES.filter(
+            ({ makes, kind: source }) => makes === CONVERTERS[kind].takes && !isSoundPedal(source),
+        ),
         initial: null,
     },
     time: timeInput,
@@ -658,6 +692,12 @@ export const sourceProgram = (kind: Follow['kind']) => {
         case 'mix':
         case 'blur':
         case 'noise':
+        case 'filter':
+        case 'echo':
+        case 'chorus':
+        case 'drive':
+        case 'crush':
+        case 'tremolo':
             return kind;
         case 'nand':
         case 'delay':
@@ -728,6 +768,12 @@ export const progressBinding = (kind: string, store: StoreId) => {
         case 'mix':
         case 'blur':
         case 'noise':
+        case 'filter':
+        case 'echo':
+        case 'chorus':
+        case 'drive':
+        case 'crush':
+        case 'tremolo':
             return { kind, store };
         case 'nand':
         case 'delay':

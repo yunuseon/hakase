@@ -25,6 +25,7 @@ import { progressProgram } from './programs/progress.program.ts';
 import { plotProgram } from './programs/plot.program.ts';
 import { outputProgram } from './programs/output.program.ts';
 import { pedalProgram } from './programs/pedal.program.ts';
+import { effectProgram } from './programs/effect.program.ts';
 import { gateProgram } from './programs/gate.program.ts';
 import { converterProgram } from './programs/converter.program.ts';
 import { boxProgram } from './programs/box.program.ts';
@@ -58,6 +59,12 @@ export const programs = {
     mix: pedalProgram('mix'),
     blur: pedalProgram('blur'),
     noise: pedalProgram('noise'),
+    filter: effectProgram('filter'),
+    echo: effectProgram('echo'),
+    chorus: effectProgram('chorus'),
+    drive: effectProgram('drive'),
+    crush: effectProgram('crush'),
+    tremolo: effectProgram('tremolo'),
     nand: gateProgram('nand'),
     delay: gateProgram('delay'),
     switch: gateProgram('switch'),
