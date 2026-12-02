@@ -30,6 +30,7 @@ import { heard, recordingOf, recordingSource, type Recording } from './recording
 import { serialised } from './state-store.ts';
 import type { Diagnostics } from './graph/diagnostics.graph.ts';
 import { programList } from './programs.ts';
+import { STARTERS } from './starters.ts';
 import { displayable } from './shared/plain.ts';
 
 const EVENT = 'hakase';
@@ -104,7 +105,10 @@ const apiOf = (mirror: () => Mirror) => {
     const present = () => mirror().history.present;
     const windows = () => windowsListOf(workspaceOf(present()));
     const commands = (word = '') =>
-        commandsOf(programList, workspaceOf(present()))
+        commandsOf(programList, workspaceOf(present()), [
+            ...STARTERS,
+            ...present().blueprints.items,
+        ])
             .filter(({ id, label, group }) =>
                 `${id} ${label} ${group}`.toLowerCase().includes(word.toLowerCase()),
             )

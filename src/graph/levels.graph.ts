@@ -293,8 +293,16 @@ export const levelsOf = ({
                     ),
                     found(
                         converters.map(id =>
-                            conversionIn(id, pace$).pipe(
-                                map(({ driver }) => [id, driver] as const),
+                            stores$.pipe(
+                                map(stores => ownerOf({ stores }, id)),
+                                distinctUntilChanged(),
+                                // Through boundIn, not conversionIn: a converter read on a clock of its own must be read on it here too.
+                                switchMap(owner =>
+                                    owner !== null && isConverterKind(owner)
+                                        ? boundIn({ kind: owner, store: id }, pace$, NONE_SEEN)
+                                        : of(null),
+                                ),
+                                map(driver => [id, driver] as const),
                             ),
                         ),
                     ),

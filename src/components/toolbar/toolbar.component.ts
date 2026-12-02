@@ -53,6 +53,7 @@ const template = (categories: readonly ToolbarCategory[]) =>
                     </div>
                 </details>`,
         )}
+        <slot name="end"></slot>
     </div>`;
 const menusOf = (root: ShadowRoot): readonly HTMLDetailsElement[] =>
     [...root.querySelectorAll('details')].filter(

@@ -68,7 +68,12 @@ describe('starter blueprints', () => {
     it('are blueprints a saved snapshot would parse back unchanged', () => {
         expect(
             parseBlueprints(JSON.parse(JSON.stringify({ items: STARTERS })), inputsFor).items,
-        ).toEqual(STARTERS.map(({ summary: _, ...blueprint }) => blueprint));
+        ).toEqual(
+            STARTERS.map(
+                ({ summary: _, kind: _kind, medium: _medium, featured: _featured, ...blueprint }) =>
+                    blueprint,
+            ),
+        );
         expect(new Set(STARTERS.map(({ id }) => id)).size).toBe(STARTERS.length);
     });
 
@@ -77,7 +82,7 @@ describe('starter blueprints', () => {
             const before = scene();
             const after = placed(before, blueprint, view, 40, inputsFor);
 
-            expect(added(before, after)).toHaveLength(blueprint.windows.length);
+            expect(added(before, after).length, blueprint.id).toBe(blueprint.windows.length);
             blueprint.windows.forEach(({ frame }) => {
                 expect(frame.x + frame.width).toBeLessThanOrEqual(blueprint.size.width);
                 expect(frame.y + frame.height).toBeLessThanOrEqual(blueprint.size.height);
@@ -324,5 +329,26 @@ describe('starter blueprints', () => {
         expect(box?.outputs).toEqual([id('half adder.sum'), id('half adder.carry')]);
         expect(box?.inner.every(({ store }) => store.startsWith('store-300'))).toBe(true);
         expect(after.workspace.processes.some(({ store }) => store === id('a nand b'))).toBe(false);
+    });
+
+    it('places a Flip-flop that holds: off a tick after the reset pulse, on at the set pulse', () => {
+        const before = scene();
+        const after = placed(before, starter('starter-flip-flop'), view, 400, inputsFor);
+        const id = (name: string) =>
+            after.registry.stores.find(
+                store => store.name === name && store.id.startsWith('store-400'),
+            )?.id ?? '';
+        const gates = new Map([...after.gates].filter(([store]) => store.startsWith('store-400')));
+        const row = [...(circuitTable(gates, 16).get(id('q')) ?? [])];
+
+        expect(row).toEqual([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]);
+    });
+
+    it('sorts every starter into the gallery, and keeps the welcome to a few', () => {
+        expect(new Set(STARTERS.map(({ id }) => id)).size).toBe(STARTERS.length);
+        expect(STARTERS.filter(({ featured }) => featured).length).toBeLessThanOrEqual(8);
+        expect(
+            STARTERS.every(({ kind, medium }) => (kind === 'create') === (medium !== null)),
+        ).toBe(true);
     });
 });

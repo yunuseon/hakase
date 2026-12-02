@@ -102,3 +102,7 @@
     -webkit-line-clamp: 3;
     line-clamp: 3;
 }
+
+.everything {
+    align-self: center;
+}

@@ -1,0 +1,370 @@
+import { defaultSignal } from './shared/signal.ts';
+import { defaultDrums, PRESETS } from './model/drums.ts';
+import { defaultPanel } from './model/sketch/params.ts';
+import { unlinkedSketch } from './model/sketch/links.ts';
+import { GATES } from './gates.ts';
+import { CONVERTER_DEFAULTS, UNSHAPED } from './converters.ts';
+import { defaultPicture } from './shared/picture.ts';
+import { defaultSketch } from './settings.ts';
+import {
+    bits,
+    gate,
+    held,
+    opened,
+    own,
+    pedal,
+    playing,
+    reading,
+    sources,
+    tune,
+    voice,
+} from './starter-kit.ts';
+import type { Starter } from './starters.ts';
+
+const LOOP = playing('loop');
+
+const loop = (name: string, duration = 8, ticks = 16) => ({
+    ...own('loop', 'timeline', name),
+    clock: { duration, looping: true, ticks },
+});
+
+const linked = (rest: Partial<(typeof unlinkedSketch)['sources']>) => ({
+    sources: { ...unlinkedSketch.sources, ...rest },
+});
+
+const learn = { kind: 'learn', medium: null, featured: false } as const;
+
+export const RECIPES: readonly Starter[] = [
+    {
+        ...learn,
+        id: 'starter-lfo',
+        name: 'LFO on a knob',
+        featured: true,
+        summary:
+            'A slow sine plays a sketch knob, so the vortex breathes in and out. Any level can stand where the signal is: try a gate, a converter, another signal.',
+        size: { width: 784, height: 524 },
+        windows: [
+            opened('loop', 'timeline', 'loop', { x: 24, y: 48, width: 360, height: 120 }),
+            opened('swing', 'signal', 'swing', { x: 24, y: 184, width: 360, height: 236 }, LOOP),
+            opened('swirl', 'sketch', 'swirl', { x: 400, y: 48, width: 360, height: 452 }, LOOP, {
+                ...defaultSketch,
+                formula: 'vortex',
+                theme: 'ice',
+            }),
+        ],
+        stores: [loop('LFO'), own('swing', 'signal', 'Swing'), own('swirl', 'sketch', 'Swirl')],
+        held: {
+            ...held,
+            signals: [['swing', { ...defaultSignal, offset: 0.5, depth: 0.45 }]],
+            sketchLinks: [['swirl', linked({ k1: 'swing' })]],
+        },
+        formulas: [],
+        links: [],
+    },
+    {
+        ...learn,
+        id: 'starter-strobe',
+        name: 'Strobe',
+        summary:
+            'A pattern gate switches a colour map on and off on the beat: a bit is a level of 0 or 1, so anything that takes a level takes a gate.',
+        size: { width: 1100, height: 524 },
+        windows: [
+            opened('loop', 'timeline', 'loop', { x: 24, y: 48, width: 360, height: 120 }),
+            opened('flash', 'pattern', 'flash', { x: 24, y: 184, ...GATES.pattern.size }, LOOP),
+            opened('rings', 'sketch', 'rings', { x: 400, y: 48, width: 360, height: 452 }, LOOP, {
+                ...defaultSketch,
+                formula: 'ripple',
+                theme: 'paper',
+                panel: { ...defaultPanel, dimension: 64 },
+            }),
+            opened('tint', 'colourmap', 'tint', { x: 776, y: 48, width: 300, height: 452 }, LOOP),
+        ],
+        stores: [
+            loop('Strobe', 4),
+            own('flash', 'pattern', 'Flash'),
+            own('rings', 'sketch', 'Rings'),
+            own('tint', 'colourmap', 'Tint'),
+        ],
+        held: {
+            ...held,
+            gates: [['flash', gate('pattern', {}, { steps: bits('1000100010101000') })]],
+            pedals: [['tint', pedal('colourmap', {}, { in: 'rings', amount: 'flash' }, 'ember')]],
+        },
+        formulas: [],
+        links: [],
+    },
+    {
+        ...learn,
+        id: 'starter-melody',
+        name: 'Picture to melody',
+        summary:
+            'How bright a ripple is becomes the note a marimba plays, gridded to sixteen steps so every note lands on the beat.',
+        size: { width: 1140, height: 660 },
+        windows: [
+            opened('loop', 'timeline', 'loop', { x: 24, y: 48, width: 360, height: 120 }),
+            opened('water', 'sketch', 'water', { x: 24, y: 184, width: 360, height: 452 }, LOOP, {
+                ...defaultSketch,
+                formula: 'ripple',
+                theme: 'ember',
+                panel: { ...defaultPanel, mode: 'surface', dimension: 64 },
+            }),
+            opened(
+                'bright',
+                'picture-level',
+                'bright',
+                { x: 400, y: 48, width: 300, height: 340 },
+                LOOP,
+            ),
+            opened('keys', 'voice', 'keys', { x: 716, y: 48, width: 400, height: 360 }, LOOP),
+        ],
+        stores: [
+            loop('Melody'),
+            own('water', 'sketch', 'Water'),
+            own('bright', 'picture-level', 'Brightness'),
+            own('keys', 'voice', 'Marimba'),
+        ],
+        held: {
+            ...held,
+            converters: [
+                [
+                    'bright',
+                    reading('water', 'brightness', { low: 0, high: 1.5, fit: true, grid: 16 }),
+                ],
+            ],
+            voices: [
+                [
+                    'keys',
+                    voice({
+                        instrument: 'marimba',
+                        scale: 'pentatonic',
+                        root: 60,
+                        sources: sources({ pitch: 'bright' }),
+                    }),
+                ],
+            ],
+        },
+        formulas: [],
+        links: [],
+    },
+    {
+        ...learn,
+        id: 'starter-echo',
+        name: 'Echo send',
+        summary:
+            'A bell melody through a ping-pong echo timed in the clock’s ticks: an effect is a pedal between a sound and the room.',
+        size: { width: 1140, height: 444 },
+        windows: [
+            opened('loop', 'timeline', 'loop', { x: 24, y: 48, width: 360, height: 120 }),
+            opened('notes', 'signal', 'notes', { x: 24, y: 184, width: 360, height: 236 }, LOOP),
+            opened('bell', 'voice', 'bell', { x: 400, y: 48, width: 400, height: 360 }, LOOP),
+            opened('space', 'echo', 'space', { x: 816, y: 48, width: 300, height: 340 }, LOOP),
+        ],
+        stores: [
+            loop('Echo'),
+            own('notes', 'signal', 'Notes'),
+            own('bell', 'voice', 'Bell'),
+            own('space', 'echo', 'Space'),
+        ],
+        held: {
+            ...held,
+            signals: [['notes', tune([0, 4, 7, 12, 7, 9, 4, 2], 1)]],
+            voices: [
+                [
+                    'bell',
+                    voice({ instrument: 'bell', root: 72, sources: sources({ pitch: 'notes' }) }),
+                ],
+            ],
+            pedals: [
+                [
+                    'space',
+                    pedal(
+                        'echo',
+                        { ticks: 3, feedback: 0.5, tone: 0.55, mix: 0.45 },
+                        { in: 'bell' },
+                        'ping-pong',
+                    ),
+                ],
+            ],
+        },
+        formulas: [],
+        links: [],
+    },
+    {
+        ...learn,
+        id: 'starter-day-light',
+        name: 'Day light',
+        medium: null,
+        summary:
+            'A clock that runs on the time of day, and a signal read on it that shifts a sketch’s colours from night to noon and back, whatever its own loop is doing.',
+        size: { width: 784, height: 580 },
+        windows: [
+            opened('day', 'timeline', 'day', { x: 24, y: 48, width: 360, height: 120 }),
+            opened(
+                'sun',
+                'signal',
+                'sun',
+                { x: 24, y: 184, width: 360, height: 236 },
+                playing('day'),
+            ),
+            opened('sky', 'sketch', 'sky', { x: 400, y: 48, width: 360, height: 452 }, LOOP, {
+                ...defaultSketch,
+                formula: 'interference',
+                theme: 'dusk',
+            }),
+            opened('loop', 'timeline', 'loop', { x: 24, y: 436, width: 360, height: 120 }),
+        ],
+        stores: [
+            { ...own('day', 'timeline', 'Day'), clock: { duration: 8, looping: true, day: true } },
+            loop('Sky loop'),
+            own('sun', 'signal', 'Sun'),
+            own('sky', 'sketch', 'Sky'),
+        ],
+        held: {
+            ...held,
+            signals: [
+                [
+                    'sun',
+                    {
+                        ...defaultSignal,
+                        phase: 0.75,
+                        offset: 0.4,
+                        depth: 0.4,
+                        sources: { ...defaultSignal.sources, time: 'day' },
+                    },
+                ],
+            ],
+            sketchLinks: [['sky', linked({ colour: 'sun' })]],
+        },
+        formulas: [],
+        links: [],
+    },
+    {
+        ...learn,
+        id: 'starter-paint-field',
+        name: 'Paint a field',
+        summary:
+            'Paint on the left, and the relief on the right rises where the ink is: a formula reads a painting through paint(x, y).',
+        size: { width: 884, height: 652 },
+        windows: [
+            opened(
+                'ground',
+                'paint',
+                'ground',
+                { x: 24, y: 48, width: 460, height: 580 },
+                playing('timeline'),
+            ),
+            opened(
+                'hills',
+                'sketch',
+                'hills',
+                { x: 500, y: 48, width: 360, height: 452 },
+                playing('timeline'),
+                {
+                    ...defaultSketch,
+                    formula: 'relief',
+                    theme: 'ice',
+                    panel: { ...defaultPanel, mode: 'surface', dimension: 64 },
+                },
+            ),
+        ],
+        stores: [own('ground', 'paint', 'Ground'), own('hills', 'sketch', 'Hills')],
+        held: {
+            ...held,
+            paintings: [['ground', defaultPicture]],
+            sketchLinks: [['hills', linked({ paint: 'ground' })]],
+        },
+        formulas: [],
+        links: [],
+    },
+    {
+        ...learn,
+        id: 'starter-sidechain',
+        name: 'Sidechain',
+        medium: null,
+        summary:
+            'A kick ducks a held synth: an Envelope reads the kick alone, inverted, as the synth’s volume, so it breathes out on every beat.',
+        size: { width: 1176, height: 836 },
+        windows: [
+            opened('loop', 'timeline', 'loop', { x: 24, y: 48, width: 360, height: 120 }),
+            opened('kit', 'drums', 'kit', { x: 24, y: 184, width: 560, height: 400 }, LOOP),
+            opened('duck', 'sound-level', 'duck', { x: 600, y: 48, width: 300, height: 340 }, LOOP),
+            opened('hum', 'voice', 'hum', { x: 600, y: 404, width: 400, height: 360 }, LOOP),
+        ],
+        stores: [
+            loop('Sidechain'),
+            own('kit', 'drums', 'Kit'),
+            own('duck', 'sound-level', 'Duck'),
+            own('hum', 'voice', 'Hum'),
+        ],
+        held: {
+            ...held,
+            drums: [
+                ['kit', { ...defaultDrums, volume: 0.7, pattern: PRESETS['four on the floor'] }],
+            ],
+            converters: [
+                [
+                    'duck',
+                    {
+                        ...CONVERTER_DEFAULTS['sound-level'],
+                        choice: 'kick',
+                        shape: { ...UNSHAPED, invert: true, smooth: 0.1 },
+                        sources: { in: 'kit', time: null },
+                    },
+                ],
+            ],
+            voices: [
+                [
+                    'hum',
+                    voice({
+                        shape: 'sawtooth',
+                        articulation: 'drone',
+                        root: 45,
+                        volume: 0.5,
+                        sources: sources({ volume: 'duck' }),
+                    }),
+                ],
+            ],
+        },
+        formulas: [],
+        links: [],
+    },
+    {
+        ...learn,
+        id: 'starter-flip-flop',
+        name: 'Flip-flop',
+        summary:
+            'Memory from two NANDs: a reset pulse turns the lamp off and it stays off, a set pulse turns it on and it stays on. The loop runs through a delay, a tick late, which is what lets it hold.',
+        size: { width: 720, height: 420 },
+        windows: [
+            opened('loop', 'timeline', 'loop', { x: 24, y: 48, width: 360, height: 120 }),
+            opened('reset', 'pattern', 'reset', { x: 24, y: 184, ...GATES.pattern.size }, LOOP),
+            opened('set', 'pattern', 'set', { x: 24, y: 280, ...GATES.pattern.size }, LOOP),
+            opened('q', 'nand', 'q', { x: 256, y: 280, ...GATES.nand.size }, LOOP),
+            opened('nq', 'nand', 'nq', { x: 256, y: 184, ...GATES.nand.size }, LOOP),
+            opened('held', 'delay', 'held', { x: 456, y: 184, ...GATES.delay.size }, LOOP),
+            opened('lamp', 'lamp', 'lamp', { x: 456, y: 280, ...GATES.lamp.size }, LOOP),
+        ],
+        stores: [
+            loop('Flip-flop', 4),
+            own('reset', 'pattern', 'reset (low)'),
+            own('set', 'pattern', 'set (low)'),
+            own('q', 'nand', 'q'),
+            own('nq', 'nand', 'not q'),
+            own('held', 'delay', 'not q, a tick late'),
+            own('lamp', 'lamp', 'q'),
+        ],
+        held: {
+            ...held,
+            gates: [
+                ['reset', gate('pattern', {}, { steps: bits('1111011111111111') })],
+                ['set', gate('pattern', {}, { steps: bits('1111111111110111') })],
+                ['q', gate('nand', { a: 'set', b: 'held' })],
+                ['nq', gate('nand', { a: 'reset', b: 'q' })],
+                ['held', gate('delay', { in: 'nq' })],
+                ['lamp', gate('lamp', { in: 'q' })],
+            ],
+        },
+        formulas: [],
+        links: [],
+    },
+];

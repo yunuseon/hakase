@@ -155,7 +155,6 @@ export const sketchProgram = {
                     distinctUntilChanged(),
                 );
 
-                // One cell of the strip is one exported frame, so the strip follows the export's frame rate.
                 const frames$ = combineLatest([state.duration$, exportSettings$]).pipe(
                     map(([seconds, { fps }]) => frameCount(seconds, fps)),
                     distinctUntilChanged(),

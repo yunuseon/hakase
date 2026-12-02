@@ -27,6 +27,7 @@ export type Picked =
     | { readonly kind: 'step'; readonly direction: Direction }
     | { readonly kind: 'look'; readonly name: AppearanceName }
     | { readonly kind: 'wires'; readonly wires: WireStyle }
+    | { readonly kind: 'place'; readonly blueprint: string }
     | {
           readonly kind: 'capture';
           readonly target: CaptureTarget;
@@ -84,6 +85,7 @@ const command = (
 export const commandsOf = (
     programs: readonly { readonly id: ProgramId; readonly title: string; readonly icon: string }[],
     workspace: Workspace,
+    blueprints: readonly { readonly id: string; readonly name: string }[] = [],
 ): readonly Command[] => [
     ...CAPTURES.flatMap(({ target, program, label }) =>
         captureStores(program, workspace).map(({ id, name }) => ({
@@ -115,6 +117,9 @@ export const commandsOf = (
     ...WIRE_STYLES.map(style =>
         command('Appearance', `wires:${style}`, `Draw wires as ${style}`, ICONS.wire),
     ),
+    ...blueprints.map(({ id, name }) =>
+        command('Blueprints', `place:${id}`, `Place ${name}`, ICONS.blueprint),
+    ),
     ...programs.map(({ id, title, icon }) =>
         command('Create', `launch:${id}`, `New ${title}`, icon),
     ),
@@ -142,6 +147,8 @@ export const pickedOf = (id: string, text: string | null): Picked | null => {
             return isAppearanceName(value) ? { kind, name: value } : null;
         case 'wires':
             return isWireStyle(value) ? { kind, wires: value } : null;
+        case 'place':
+            return value === '' ? null : { kind, blueprint: value };
         case 'workspace':
             return isWorkspaceCommand(value) ? { kind, action: value } : null;
         default:

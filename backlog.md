@@ -5,6 +5,15 @@ says what done looks like. When an item lands, delete it here and describe the
 result in `AGENTS.md`, which says how the app _is_; this file says what is
 next. An idea that is not decided yet belongs in a conversation, not here.
 
+## Recipes that attach to what is selected
+
+Decided with the gallery: a Learn recipe is placed today as a template with a
+window of its own at each end. Next, a recipe declares its one open end ("a
+sketch's knob", "a voice's volume"), and with a window of that kind selected,
+picking it places only the rest, wired into the selection, so a recipe acts on
+your work like a verb. Done looks like LFO on a knob placed onto a selected
+sketch of your own, its signal driving that sketch's k1, one undo step.
+
 ## Pictures: one exporter, any window headless
 
 Decided after the path tracer: every picture is already drawn once by the

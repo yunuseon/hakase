@@ -1,5 +1,5 @@
 import { ICONS } from '../shared/ui/icons.ts';
-import { combineLatest, merge, of } from 'rxjs';
+import { combineLatest, merge, of, timer } from 'rxjs';
 import { coarsePointer$, fromDocumentEvent$, remScale$ } from '../lib/rx.ts';
 import {
     filter,
@@ -28,6 +28,8 @@ import {
 } from '../components/section-drawing/section-drawing.ts';
 import { HksPlacement } from '../components/placement/placement.component.ts';
 import { HksWelcome } from '../components/welcome/welcome.component.ts';
+import { HksGallery } from '../components/gallery/gallery.component.ts';
+import { galleryView, isGalleryTab, reduceGallery, startGallery } from '../model/gallery.ts';
 import { STARTERS } from '../starters.ts';
 import { welcomeOf } from '../welcome.ts';
 import { HksStateWiring } from '../components/state-wiring/state-wiring.component.ts';
@@ -487,6 +489,52 @@ export const chromeStories: readonly Story[] = [
                 element,
                 run$: element.connect$(of(welcomeOf(variant === 'windows' ? 1 : 0, STARTERS))),
                 events$: events$.pipe(map(id => recorded('place', id))),
+            };
+        },
+    },
+    {
+        id: 'gallery',
+        title: 'Blueprint gallery',
+        group: 'Workspace',
+        description:
+            'Every blueprint behind one launcher key: tabs by what it is for, Create filtered by medium, each card with its footprint and a size read off its window count. A pick starts placing; here it is logged.',
+        elements: ['hks-gallery'],
+        variants: [
+            { id: 'create', title: 'Create' },
+            { id: 'daily', title: 'Daily' },
+            { id: 'learn', title: 'Learn' },
+            { id: 'mine', title: 'Mine, empty' },
+        ],
+        controls: [],
+        defaults,
+        height: 640,
+        action: null,
+        code: "const gallery = new HksGallery();\nconst state$ = gallery.changes$.pipe(scan(reduceGallery, startGallery), startWith(startGallery));\nconst lifetime$ = gallery.connect$({ title: 'Blueprints', icon: ICONS.blueprint }, combineLatest([state$, blueprints$]).pipe(map(([state, saved]) => galleryView(state, STARTERS, saved.items))), opens$);\nconst picks$ = gallery.changes$.pipe(filter(change => change.kind === 'pick'));",
+        create: ({ variant }) => {
+            const element = new HksGallery();
+            const tab = isGalleryTab(variant) ? variant : 'create';
+            const seed = { ...startGallery, tab };
+            const events$ = element.changes$.pipe(share());
+
+            return {
+                element,
+                run$: element.connect$(
+                    { title: 'Blueprints', icon: ICONS.blueprint },
+                    events$.pipe(
+                        scan(reduceGallery, seed),
+                        startWith(seed),
+                        map(state => galleryView(state, STARTERS, [])),
+                    ),
+                    timer(50),
+                ),
+                events$: events$.pipe(
+                    map(change =>
+                        recorded(
+                            change.kind,
+                            change.kind === 'pick' ? change.id : JSON.stringify(change),
+                        ),
+                    ),
+                ),
             };
         },
     },

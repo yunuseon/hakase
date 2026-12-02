@@ -1,0 +1,395 @@
+import { defaultSignal } from './shared/signal.ts';
+import { defaultTickets, type Ticket, type Tickets } from './shared/tickets.ts';
+import { defaultDrums, PRESETS } from './model/drums.ts';
+import { defaultPanel } from './model/sketch/params.ts';
+import { unlinkedSketch } from './model/sketch/links.ts';
+import { defaultPen } from './model/pen.ts';
+import { GATES } from './gates.ts';
+import { CONVERTER_DEFAULTS } from './converters.ts';
+import { defaultSketch } from './settings.ts';
+import {
+    bits,
+    gate,
+    held,
+    opened,
+    own,
+    pedal,
+    playing,
+    sources,
+    tune,
+    voice,
+} from './starter-kit.ts';
+import type { Starter } from './starters.ts';
+
+const ticket = (
+    number: number,
+    title: string,
+    tags: readonly string[],
+    rest: Partial<Ticket> = {},
+): Ticket => ({
+    id: `ticket-${number}`,
+    number,
+    title,
+    description: '',
+    priority: 'medium',
+    tags,
+    parent: null,
+    blockedBy: [],
+    ...rest,
+});
+
+const [open, active, done] = defaultTickets.statuses;
+
+const PROJECT: Tickets = {
+    statuses: [
+        {
+            ...(open ?? { id: 'status-1', title: 'To do', stage: 'open' }),
+            tickets: [
+                ticket(4, 'Write the launch note', ['writing'], {
+                    blockedBy: ['ticket-3'],
+                    priority: 'high',
+                }),
+                ticket(5, 'Record a demo', ['video'], { blockedBy: ['ticket-3'] }),
+                ticket(6, 'Pick a name', ['writing'], { parent: 'ticket-4' }),
+            ],
+        },
+        {
+            ...(active ?? { id: 'status-2', title: 'In progress', stage: 'active' }),
+            tickets: [
+                ticket(3, 'Build the first version', ['build'], { priority: 'high' }),
+                ticket(7, 'Sketch the icons', ['design'], { parent: 'ticket-3' }),
+            ],
+        },
+        {
+            ...(done ?? { id: 'status-3', title: 'Done', stage: 'done' }),
+            tickets: [
+                ticket(1, 'Agree on the scope', ['planning']),
+                ticket(2, 'Gather references', ['design']),
+            ],
+        },
+    ],
+    made: 10,
+    numbered: 7,
+};
+
+const create = (medium: 'sound' | 'picture') =>
+    ({ kind: 'create', medium, featured: false }) as const;
+
+const GROOVE = playing('groove');
+const INK = playing('ink');
+const GROW = playing('grow');
+
+export const PATCHES = {
+    daily: [
+        {
+            id: 'starter-project-board',
+            name: 'Project board',
+            kind: 'daily',
+            medium: null,
+            featured: false,
+            summary:
+                'One ticket list seen as a board and as a list, with tags, sub-tickets and blockers, and how much of it is done.',
+            size: { width: 1124, height: 552 },
+            windows: [
+                opened(
+                    'board',
+                    'tickets',
+                    'project',
+                    { x: 24, y: 48, width: 720, height: 480 },
+                    {},
+                    { kind: 'tickets', view: 'board' },
+                ),
+                opened(
+                    'list',
+                    'tickets',
+                    'project',
+                    { x: 760, y: 48, width: 340, height: 334 },
+                    {},
+                    { kind: 'tickets', view: 'list' },
+                ),
+                opened(
+                    'done',
+                    'progress',
+                    'progress',
+                    { x: 760, y: 398, width: 340, height: 130 },
+                    { source: { kind: 'tickets', store: 'project' } },
+                ),
+            ],
+            stores: [own('project', 'tickets', 'Project')],
+            held: { ...held, tickets: [['project', PROJECT]] },
+            formulas: [],
+            links: [],
+        },
+        {
+            id: 'starter-world-desk',
+            name: 'World desk',
+            kind: 'daily',
+            medium: null,
+            featured: false,
+            summary:
+                'World clocks, and a lamp that is lit while the Tokyo office is open: a city’s hours are a bit, read on a clock that runs on the time of day.',
+            size: { width: 1020, height: 452 },
+            windows: [
+                opened('day', 'timeline', 'day', { x: 24, y: 48, width: 360, height: 120 }),
+                opened('cities', 'clocks', 'cities', { x: 24, y: 184, width: 360, height: 240 }),
+                opened(
+                    'office',
+                    'zones-bit',
+                    'office',
+                    { x: 400, y: 48, width: 300, height: 340 },
+                    playing('day'),
+                ),
+                opened('open', 'lamp', 'open', { x: 716, y: 48, ...GATES.lamp.size }),
+            ],
+            stores: [
+                {
+                    ...own('day', 'timeline', 'Day'),
+                    clock: { duration: 8, looping: true, day: true },
+                },
+                own('cities', 'clocks', 'Cities'),
+                own('office', 'zones-bit', 'Tokyo office'),
+                own('open', 'lamp', 'Tokyo is open'),
+            ],
+            held: {
+                ...held,
+                clocks: [
+                    ['cities', { zones: ['Europe/London', 'America/New_York', 'Asia/Tokyo'] }],
+                ],
+                converters: [
+                    [
+                        'office',
+                        {
+                            ...CONVERTER_DEFAULTS['zones-bit'],
+                            choice: 'office',
+                            item: 'Asia/Tokyo',
+                            sources: { in: 'cities', time: 'day' },
+                        },
+                    ],
+                ],
+                gates: [['open', gate('lamp', { in: 'office' })]],
+            },
+            formulas: [],
+            links: [],
+        },
+    ],
+    sound: [
+        {
+            ...create('sound'),
+            id: 'starter-groovebox',
+            name: 'Groovebox',
+            featured: true,
+            summary:
+                'The smallest whole band: a drum machine, a bass line struck by a pattern gate through a filter a slow sine sweeps, and the mixer that balances them.',
+            size: { width: 1356, height: 1060 },
+            windows: [
+                opened('groove', 'timeline', 'groove', { x: 24, y: 48, width: 360, height: 120 }),
+                opened('kit', 'drums', 'kit', { x: 24, y: 300, width: 560, height: 400 }, GROOVE),
+                opened(
+                    'line',
+                    'signal',
+                    'line',
+                    { x: 400, y: 48, width: 300, height: 236 },
+                    GROOVE,
+                ),
+                opened(
+                    'pluck',
+                    'pattern',
+                    'pluck',
+                    { x: 716, y: 48, ...GATES.pattern.size },
+                    GROOVE,
+                ),
+                opened(
+                    'bass',
+                    'voice',
+                    'bass',
+                    { x: 600, y: 300, width: 400, height: 360 },
+                    GROOVE,
+                ),
+                opened(
+                    'sweep',
+                    'signal',
+                    'sweep',
+                    { x: 1032, y: 48, width: 300, height: 236 },
+                    GROOVE,
+                ),
+                opened(
+                    'tone',
+                    'filter',
+                    'tone',
+                    { x: 1016, y: 300, width: 300, height: 340 },
+                    GROOVE,
+                ),
+                opened('mix', 'mixer', 'mix', { x: 24, y: 716, width: 420, height: 320 }),
+            ],
+            stores: [
+                {
+                    ...own('groove', 'timeline', 'Groovebox'),
+                    clock: { duration: 8, looping: true, ticks: 32 },
+                },
+                own('kit', 'drums', 'Kit'),
+                own('line', 'signal', 'Bass line'),
+                own('pluck', 'pattern', 'Pluck'),
+                own('bass', 'voice', 'Bass'),
+                own('sweep', 'signal', 'Sweep'),
+                own('tone', 'filter', 'Tone'),
+            ],
+            held: {
+                ...held,
+                signals: [
+                    ['line', tune([0, 0, 3, 5, 0, 7, 5, 3], 2)],
+                    ['sweep', { ...defaultSignal, offset: 0.55, depth: 0.3 }],
+                ],
+                gates: [
+                    ['pluck', gate('pattern', {}, { steps: bits('1011001010110010'.repeat(2)) })],
+                ],
+                voices: [
+                    [
+                        'bass',
+                        voice({
+                            instrument: 'bass',
+                            scale: 'minor',
+                            root: 36,
+                            volume: 0.75,
+                            sources: sources({ pitch: 'line', volume: 'pluck' }),
+                        }),
+                    ],
+                ],
+                pedals: [
+                    [
+                        'tone',
+                        pedal(
+                            'filter',
+                            { resonance: 0.5, mix: 1 },
+                            { in: 'bass', cutoff: 'sweep' },
+                            'lowpass',
+                        ),
+                    ],
+                ],
+                drums: [['kit', { ...defaultDrums, volume: 0.65, pattern: PRESETS.breakbeat }]],
+            },
+            formulas: [],
+            links: [],
+        },
+    ],
+    picture: [
+        {
+            ...create('picture'),
+            id: 'starter-reaction',
+            name: 'Reaction',
+            summary:
+                'Coral, a Gray-Scott reaction that evolves step by step and still scrubs exactly, its feed rate drifting with a slow sine, coloured and sent to an Output.',
+            size: { width: 1456, height: 692 },
+            windows: [
+                opened('grow', 'timeline', 'grow', { x: 24, y: 48, width: 360, height: 120 }),
+                opened('feed', 'signal', 'feed', { x: 24, y: 184, width: 360, height: 236 }, GROW),
+                opened(
+                    'coral',
+                    'sketch',
+                    'coral',
+                    { x: 400, y: 48, width: 360, height: 452 },
+                    GROW,
+                    {
+                        ...defaultSketch,
+                        formula: 'coral',
+                        theme: 'paper',
+                        panel: { ...defaultPanel, dimension: 96 },
+                    },
+                ),
+                opened(
+                    'tint',
+                    'colourmap',
+                    'tint',
+                    { x: 776, y: 48, width: 300, height: 452 },
+                    GROW,
+                ),
+                opened(
+                    'out',
+                    'output',
+                    'output',
+                    { x: 1092, y: 48, width: 340, height: 620 },
+                    { ...GROW, in: { kind: 'colourmap', store: 'tint' } },
+                ),
+            ],
+            stores: [
+                {
+                    ...own('grow', 'timeline', 'Reaction'),
+                    clock: { duration: 12, looping: true },
+                },
+                own('feed', 'signal', 'Feed'),
+                own('coral', 'sketch', 'Coral'),
+                own('tint', 'colourmap', 'Tint'),
+            ],
+            held: {
+                ...held,
+                signals: [['feed', { ...defaultSignal, offset: 0.5, depth: 0.15 }]],
+                sketchLinks: [['coral', { sources: { ...unlinkedSketch.sources, k1: 'feed' } }]],
+                pedals: [['tint', pedal('colourmap', {}, { in: 'coral' }, 'ice')]],
+            },
+            formulas: [],
+            links: [],
+        },
+        {
+            ...create('picture'),
+            id: 'starter-pen-plotter',
+            name: 'Pen plotter',
+            summary:
+                'Two sines move a pen through a Lissajous figure, and a sketch reads the line as paint, a relief that rises along it as it is drawn.',
+            size: { width: 1180, height: 696 },
+            windows: [
+                opened('ink', 'timeline', 'ink', { x: 24, y: 48, width: 360, height: 120 }),
+                opened(
+                    'across',
+                    'signal',
+                    'across',
+                    { x: 24, y: 184, width: 360, height: 236 },
+                    INK,
+                ),
+                opened('up', 'signal', 'up', { x: 24, y: 436, width: 360, height: 236 }, INK),
+                opened('pen', 'pen', 'pen', { x: 400, y: 48, width: 380, height: 480 }, INK),
+                opened(
+                    'relief',
+                    'sketch',
+                    'relief',
+                    { x: 796, y: 48, width: 360, height: 452 },
+                    INK,
+                    {
+                        ...defaultSketch,
+                        formula: 'relief',
+                        theme: 'dusk',
+                        panel: { ...defaultPanel, mode: 'surface', dimension: 72 },
+                    },
+                ),
+            ],
+            stores: [
+                {
+                    ...own('ink', 'timeline', 'Pen plotter'),
+                    clock: { duration: 10, looping: true },
+                },
+                own('across', 'signal', 'Across'),
+                own('up', 'signal', 'Up'),
+                own('pen', 'pen', 'Plotter'),
+                own('relief', 'sketch', 'Relief'),
+            ],
+            held: {
+                ...held,
+                signals: [
+                    ['across', { ...defaultSignal, rate: 3, offset: 0, depth: 0.8 }],
+                    ['up', { ...defaultSignal, rate: 2, phase: 0.25, offset: 0, depth: 0.8 }],
+                ],
+                pens: [
+                    [
+                        'pen',
+                        {
+                            ...defaultPen,
+                            weight: 3,
+                            sources: { ...defaultPen.sources, x: 'across', y: 'up' },
+                        },
+                    ],
+                ],
+                sketchLinks: [['relief', { sources: { ...unlinkedSketch.sources, paint: 'pen' } }]],
+            },
+            formulas: [],
+            links: [],
+        },
+    ],
+} as const satisfies Readonly<Record<string, readonly Starter[]>>;

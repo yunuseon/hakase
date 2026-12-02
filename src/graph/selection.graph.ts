@@ -23,8 +23,8 @@ import type { Intents } from './intents.graph.ts';
 import type { Projections } from './projections.graph.ts';
 import type { Timekeeping } from './timekeeping.graph.ts';
 
-type Reads = Pick<Chrome, 'canvas' | 'placement' | 'welcome'> &
-    Pick<Intents, 'drawing$' | 'selectionCommands$' | 'toolRequests$'> &
+type Reads = Pick<Chrome, 'canvas' | 'placement' | 'welcome' | 'gallery'> &
+    Pick<Intents, 'drawing$' | 'selectionCommands$' | 'toolRequests$' | 'picked$'> &
     Pick<Projections, 'workspace$' | 'documents$'> &
     Pick<Timekeeping, 'playbacks$'> & {
         readonly signals$: Observable<ProcessSignal>;
@@ -37,9 +37,11 @@ export const selectionOf = ({
     canvas,
     placement,
     welcome,
+    gallery,
     drawing$,
     selectionCommands$,
     toolRequests$,
+    picked$,
     workspace$,
     documents$,
     playbacks$,
@@ -112,6 +114,17 @@ export const selectionOf = ({
             mergeMap(([, blueprint, viewport]): PlacingAction[] =>
                 blueprint === null ? [] : [{ kind: 'start', blueprint, at: centreOf(viewport) }],
             ),
+        ),
+        merge(
+            gallery.changes$.pipe(mergeMap(change => (change.kind === 'pick' ? [change.id] : []))),
+            picked$.pipe(mergeMap(picked => (picked.kind === 'place' ? [picked.blueprint] : []))),
+        ).pipe(
+            withLatestFrom(viewport$),
+            map(([blueprint, viewport]): PlacingAction => ({
+                kind: 'start',
+                blueprint,
+                at: centreOf(viewport),
+            })),
         ),
         welcome.picks$.pipe(
             withLatestFrom(viewport$),

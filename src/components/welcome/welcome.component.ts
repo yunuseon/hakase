@@ -1,7 +1,7 @@
 import { html } from 'lit-html';
 import { repeat } from 'lit-html/directives/repeat.js';
 import { merge, type Observable } from 'rxjs';
-import { distinctUntilChanged, map, mergeMap, tap } from 'rxjs/operators';
+import { distinctUntilChanged, filter, map, mergeMap, tap } from 'rxjs/operators';
 import { renderView, type RenderView } from '../../lib/lit.ts';
 import { styleSheet } from '../../lib/dom.ts';
 import { fromElementEvent$ } from '../../lib/rx.ts';
@@ -32,6 +32,9 @@ const TEMPLATE = ({ shown, cards }: WelcomeView) =>
                     </li>`,
             )}
         </ul>
+        <button type="button" class="ui-button everything" data-everything>
+            See all blueprints
+        </button>
     </section>`;
 
 const keyOf = ({ shown, cards }: WelcomeView): string =>
@@ -39,6 +42,7 @@ const keyOf = ({ shown, cards }: WelcomeView): string =>
 
 export class HksWelcome extends HTMLElement {
     readonly picks$: Observable<string>;
+    readonly everything$: Observable<Event>;
 
     private readonly rendering: RenderView<WelcomeView>;
 
@@ -48,6 +52,13 @@ export class HksWelcome extends HTMLElement {
         const shadow = this.attachShadow({ mode: 'open' });
         shadow.adoptedStyleSheets = [controlsSheet, sheet];
         this.rendering = renderView<WelcomeView>(shadow, hidden, TEMPLATE);
+        this.everything$ = fromElementEvent$(this, 'click').pipe(
+            filter(event => {
+                const target = event.composedPath()[0];
+
+                return target instanceof Element && target.closest('[data-everything]') !== null;
+            }),
+        );
         this.picks$ = fromElementEvent$(this, 'click').pipe(
             mergeMap(event => {
                 const target = event.composedPath()[0];

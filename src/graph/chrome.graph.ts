@@ -1,5 +1,5 @@
 import { combineLatest, merge } from 'rxjs';
-import { map, switchMap } from 'rxjs/operators';
+import { map, scan, startWith, switchMap } from 'rxjs/operators';
 import { variables } from '../appearance.ts';
 import { HksCanvas } from '../components/canvas/canvas.component.ts';
 import { HksNavigator } from '../components/navigator/navigator.component.ts';
@@ -8,6 +8,9 @@ import { minimapOf } from '../components/navigator/navigator.ts';
 import { HksPalette } from '../components/palette/palette.component.ts';
 import { HksPlacement } from '../components/placement/placement.component.ts';
 import { HksWelcome } from '../components/welcome/welcome.component.ts';
+import { HksGallery } from '../components/gallery/gallery.component.ts';
+import { ICONS } from '../shared/ui/icons.ts';
+import { galleryView, reduceGallery, startGallery } from '../model/gallery.ts';
 import { welcomeOf } from '../welcome.ts';
 import { HksSeams } from '../components/seams/seams.component.ts';
 import { HksSectionDrawing } from '../components/section-drawing/section-drawing.component.ts';
@@ -43,7 +46,10 @@ export const mountChrome = () => {
 
     const navigator = new HksNavigator();
     navigator.slot = 'chrome';
-    navigator.style.setProperty('--launcher-keys', String(categories.length));
+    const gallery = new HksGallery();
+    gallery.slot = 'end';
+    toolbar.append(gallery);
+    navigator.style.setProperty('--launcher-keys', String(categories.length + 1));
     navigator.append(toolbar);
     canvas.append(navigator);
 
@@ -90,6 +96,7 @@ export const mountChrome = () => {
         sectionDrawing,
         placement,
         welcome,
+        gallery,
     };
 };
 
@@ -119,6 +126,7 @@ export const connectChrome$ = ({
     sectionDrawing,
     placement,
     welcome,
+    gallery,
     paletteOpen$,
     drawing$,
     workspace$,
@@ -148,6 +156,14 @@ export const connectChrome$ = ({
         toolbar.connect$(),
         welcome.connect$(
             workspace$.pipe(map(({ processes }) => welcomeOf(processes.length, STARTERS))),
+        ),
+        gallery.connect$(
+            { title: 'Blueprints', icon: ICONS.blueprint },
+            combineLatest([
+                gallery.changes$.pipe(scan(reduceGallery, startGallery), startWith(startGallery)),
+                blueprints$,
+            ]).pipe(map(([state, saved]) => galleryView(state, STARTERS, saved.items))),
+            welcome.everything$,
         ),
         sectionDrawing.connect$(drawing$),
         selection.connect$(
@@ -187,7 +203,11 @@ export const connectChrome$ = ({
             ),
         ),
         palette.connect$(
-            workspace$.pipe(map(workspace => commandsOf(programList, workspace))),
+            combineLatest([workspace$, blueprints$]).pipe(
+                map(([workspace, saved]) =>
+                    commandsOf(programList, workspace, [...STARTERS, ...saved.items]),
+                ),
+            ),
             paletteOpen$,
         ),
         sections.connect$(

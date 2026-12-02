@@ -1,113 +1,37 @@
 import { defaultTickets } from './shared/tickets.ts';
-import { defaultSignal, type Signal } from './shared/signal.ts';
-import { defaultVoice, type Voice } from './model/voice.ts';
-import { ACCENT, defaultDrums, NORMAL, PRESETS } from './model/drums.ts';
+import { defaultSignal } from './shared/signal.ts';
+import { defaultDrums, PRESETS } from './model/drums.ts';
 import { defaultPanel } from './model/sketch/params.ts';
 import { defaultScene, sceneObject } from './model/scene.ts';
 import { defaultFlock } from './model/flock.ts';
 import { defaultParticles, PARTICLE_EXAMPLES, type Particles } from './model/particles.ts';
 import { unlinkedSketch } from './model/sketch/links.ts';
-import { defaultPedal, type Pedal, type PedalKind } from './pedals.ts';
-import { GATE_DEFAULTS, GATES, type Bit, type Gate, type GateKind } from './gates.ts';
-import {
-    CONVERTER_DEFAULTS,
-    PLAIN_BITS,
-    UNSHAPED,
-    type Converter,
-    type Shape,
-} from './converters.ts';
+import { GATES, type Bit, type GateKind } from './gates.ts';
+import { defaultPedal } from './pedals.ts';
+import { CONVERTER_DEFAULTS, PLAIN_BITS } from './converters.ts';
 import type { Box } from './boxes.ts';
 import { defaultSketch, defaultPlot } from './settings.ts';
-import type { Size } from './layout/frame.ts';
-import type { Bindings } from './inputs.ts';
-import type { Blueprint, BlueprintWindow, Blueprints } from './blueprints.ts';
-import type { ProgramId } from './protocol.ts';
-import type { Settings } from './settings.ts';
-import type { StoreEntry, StoreId } from './stores.ts';
+import type { Blueprint, Blueprints } from './blueprints.ts';
+import type { Shelved } from './model/gallery.ts';
+import { PATCHES } from './patches.ts';
+import { RECIPES } from './recipes.ts';
+import {
+    bits,
+    envelope,
+    gate,
+    held,
+    hits,
+    mode,
+    opened,
+    own,
+    pedal,
+    reading,
+    sources,
+    tune,
+    voice,
+} from './starter-kit.ts';
 
-export type Starter = Blueprint & { readonly summary: string };
-
-const held = {
-    tickets: [],
-    notes: [],
-    agendas: [],
-    habits: [],
-    clocks: [],
-    bookmarks: [],
-    signals: [],
-    paintings: [],
-    pens: [],
-    scenes: [],
-    particles: [],
-    flocks: [],
-    voices: [],
-    drums: [],
-    pedals: [],
-    gates: [],
-    converters: [],
-    boxes: [],
-    sketchLinks: [],
-} satisfies Blueprint['held'];
-
-const opened = (
-    id: string,
-    program: ProgramId,
-    store: StoreId,
-    { x, y, width, height }: { readonly x: number; readonly y: number } & Size,
-    follows: Bindings = {},
-    settings: Settings | null = null,
-): BlueprintWindow => ({
-    id,
-    program,
-    store,
-    follows,
-    frame: { x, y, z: 0, width, height },
-    measured: { width, height },
-    settings,
-});
-
-const envelope = (sound: StoreId): Converter => ({
-    ...CONVERTER_DEFAULTS['sound-level'],
-    sources: { in: sound, time: null },
-});
-
-const own = (id: StoreId, program: ProgramId, name: string): StoreEntry => ({
-    id,
-    program,
-    name,
-    kept: true,
-    copy: null,
-    clock: null,
-});
-
-const tune = (
-    semitones: readonly number[],
-    rate: Signal['rate'],
-    rest: Partial<Signal> = {},
-): Signal => {
-    const low = Math.min(...semitones);
-    const high = Math.max(...semitones);
-
-    return {
-        ...defaultSignal,
-        shape: 'steps',
-        rate,
-        offset: (low + high) / 24,
-        depth: (high - low) / 24,
-        steps: semitones.map(note => (note - low) / (high - low)),
-        ...rest,
-    };
-};
-
-const hits = (marks: string) =>
-    [...marks].map(mark => (mark === 'X' ? ACCENT : mark === 'x' ? NORMAL : 0));
-
-const voice = (rest: Partial<Voice>): Voice => ({ ...defaultVoice, scale: 'major', ...rest });
-
-const sources = (rest: Partial<Voice['sources']>): Voice['sources'] => ({
-    ...defaultVoice.sources,
-    ...rest,
-});
+export type Starter = Blueprint & Shelved & { readonly featured: boolean };
 
 const GROUND = [0, -5, -3, -8, -7, -12, -7, -5];
 
@@ -166,39 +90,6 @@ const DOWNBEATS = '10001000'.repeat(4);
 
 const TUNE = { playback: { kind: 'playback', store: 'tune' } } as const;
 
-const reading = (picture: StoreId, choice: string, shape: Partial<Shape>): Converter => ({
-    ...CONVERTER_DEFAULTS['picture-level'],
-    choice,
-    shape: { ...UNSHAPED, ...shape },
-    sources: { in: picture, time: null },
-});
-
-const mode = (line: StoreId, low: number, high: number): Converter => ({
-    ...CONVERTER_DEFAULTS['level-level'],
-    shape: { ...UNSHAPED, low, high, fit: true },
-    sources: { in: line, time: null },
-});
-
-const bits = (marks: string): readonly Bit[] => [...marks].map(mark => (mark === '1' ? 1 : 0));
-
-const pedal = (
-    kind: PedalKind,
-    values: Readonly<Record<string, number>>,
-    sources: Readonly<Record<string, string>>,
-    choice?: string,
-): Pedal => ({
-    ...defaultPedal(kind),
-    values: { ...defaultPedal(kind).values, ...values },
-    sources: { ...defaultPedal(kind).sources, ...sources },
-    choice: choice ?? defaultPedal(kind).choice,
-});
-
-const gate = (kind: GateKind, sources: Gate['sources'] = {}, rest: Partial<Gate> = {}): Gate => ({
-    ...GATE_DEFAULTS[kind],
-    sources: { ...GATE_DEFAULTS[kind].sources, ...sources },
-    ...rest,
-});
-
 const inner = (id: string, program: GateKind, x: number, y: number) => {
     const { settings: _, ...draft } = opened(
         id,
@@ -249,10 +140,13 @@ Tomorrow's top three
 `;
 
 // A window on a store the blueprint does not list keeps that id when placed, so these work on the main tickets, agenda, habits and timer.
-export const STARTERS: readonly Starter[] = [
+const BUILT: readonly Starter[] = [
     {
         id: 'starter-today',
         name: 'Today',
+        kind: 'daily',
+        medium: null,
+        featured: true,
         summary: 'Your agenda, where you are in it, and how far through your to-dos you are.',
         size: { width: 684, height: 592 },
         windows: [
@@ -288,6 +182,9 @@ export const STARTERS: readonly Starter[] = [
     {
         id: 'starter-focus-session',
         name: 'Focus session',
+        kind: 'daily',
+        medium: null,
+        featured: false,
         summary:
             'A fresh ticket board for the work, the focus timer, and how far the phase has run.',
         size: { width: 1044, height: 558 },
@@ -317,6 +214,9 @@ export const STARTERS: readonly Starter[] = [
     {
         id: 'starter-daily-review',
         name: 'Daily review',
+        kind: 'daily',
+        medium: null,
+        featured: false,
         summary: 'A fresh review note for tonight, your habits, and what to carry over.',
         size: { width: 864, height: 512 },
         windows: [
@@ -349,6 +249,9 @@ export const STARTERS: readonly Starter[] = [
     {
         id: 'starter-canon',
         name: 'Canon in D',
+        kind: 'create',
+        medium: 'sound',
+        featured: true,
         summary:
             "Pachelbel's Canon on a loop: the ground bass, a harp arpeggio that follows it, two violins a turn apart, drums, and a sketch that plays along. Press play, then Listen on each instrument.",
         size: { width: 1832, height: 1680 },
@@ -579,6 +482,9 @@ export const STARTERS: readonly Starter[] = [
     {
         id: 'starter-pedalboard',
         name: 'Pedalboard',
+        kind: 'create',
+        medium: 'picture',
+        featured: false,
         summary:
             'A sketch run through pedals like a guitar through effects: a kaleidoscope a signal turns, a colour map, and an output to export. Rewire any stage in state mode.',
         size: { width: 1464, height: 856 },
@@ -648,6 +554,9 @@ export const STARTERS: readonly Starter[] = [
     {
         id: 'starter-still-life',
         name: 'Still life',
+        kind: 'create',
+        medium: 'picture',
+        featured: true,
         summary:
             'A path-traced scene: a glass ball, a metal ring and a glowing orb a signal carries round them on k1, written as code beside the objects. Press play to see it noisy and moving; pause, and it refines.',
         size: { width: 1448, height: 752 },
@@ -699,6 +608,9 @@ export const STARTERS: readonly Starter[] = [
     {
         id: 'starter-particles',
         name: 'Particles',
+        kind: 'create',
+        medium: 'motion',
+        featured: false,
         summary:
             'Three swarms, each path worked out from its birth every frame, so they scrub and loop exactly: smoke rising through swirling noise, sand settling downhill on a sketch, and sparks thrown at every kick of a drum machine.',
         size: { width: 1672, height: 1012 },
@@ -777,8 +689,11 @@ export const STARTERS: readonly Starter[] = [
     {
         id: 'starter-murmuration',
         name: 'Murmuration',
+        kind: 'create',
+        medium: 'motion',
+        featured: true,
         summary:
-            'Four thousand birds that steer by each other, drawn towards the bright parts of a drifting noise (Sky, a store with no window: a Noise window costs more to draw than the birds), gathering and scattering as a slow sine swells their cohesion. One simulation replayed exactly, so it scrubs, and its loop dissolves into its own start.',
+            'Four thousand birds that steer by each other, drawn towards the bright parts of a drifting noise, gathering and scattering as a slow sine swells their cohesion. One simulation replayed exactly, so it scrubs, and its loop dissolves into its own start.',
         size: { width: 1448, height: 752 },
         windows: [
             opened('murmur', 'timeline', 'murmur', { x: 24, y: 48, width: 360, height: 120 }),
@@ -843,6 +758,9 @@ export const STARTERS: readonly Starter[] = [
     {
         id: 'starter-light-show',
         name: 'Light show',
+        kind: 'create',
+        medium: 'picture',
+        featured: true,
         summary:
             'Two sketches through six pedals into one picture: a turning knot folded by a kaleidoscope and echoed by feedback, a vortex softened in time with a kick drum, screened together, colour graded and strobed by a gate. Four signals and a plot show what moves what. Press play.',
         size: { width: 2168, height: 1244 },
@@ -968,6 +886,9 @@ export const STARTERS: readonly Starter[] = [
     {
         id: 'starter-noise-song',
         name: 'Noise song',
+        kind: 'create',
+        medium: 'sound',
+        featured: false,
         summary:
             "A Perlin noise plays a song. Its brightness picks the marimba's notes on a pentatonic scale, eight to a bar, each struck at its own strength by an accent pattern, then through a filter a slow sine sweeps and a ping-pong echo three ticks late; how fast the noise is changing picks the bass, one note a beat; the drums keep time. The noise loops seamlessly, so the song does too. Press play, then Listen on the two voices and the drums.",
         size: { width: 1816, height: 1388 },
@@ -1135,6 +1056,9 @@ export const STARTERS: readonly Starter[] = [
     {
         id: 'starter-light-band',
         name: 'Light band',
+        kind: 'create',
+        medium: 'sound',
+        featured: false,
         summary:
             'A picture plays a band. Am, F, C and G turn under a bass and a pad; a marimba plucks a syncopated rhythm and the brightness of the sketch picks each note; the more the picture moves, the louder the pad, the wider the marimba swings, and only while it really moves does the drum kit come in. Press play, then Listen on the three voices and the drums.',
         size: { width: 1908, height: 1460 },
@@ -1296,6 +1220,9 @@ export const STARTERS: readonly Starter[] = [
     {
         id: 'starter-logic',
         name: 'Logic primer',
+        kind: 'learn',
+        medium: null,
+        featured: false,
         summary:
             'Two patterns into a half adder built from NAND gates and boxed into a component, and a one-gate counter that flips every tick through a delay. Open the component to see its gates.',
         size: { width: 720, height: 520 },
@@ -1355,6 +1282,21 @@ export const STARTERS: readonly Starter[] = [
         formulas: [],
         links: [],
     },
+];
+
+const ofKind = (kind: Starter['kind'], medium: Starter['medium']) =>
+    BUILT.filter(starter => starter.kind === kind && starter.medium === medium);
+
+export const STARTERS: readonly Starter[] = [
+    ...ofKind('daily', null),
+    ...PATCHES.daily,
+    ...PATCHES.sound,
+    ...ofKind('create', 'sound'),
+    ...PATCHES.picture,
+    ...ofKind('create', 'picture'),
+    ...ofKind('create', 'motion'),
+    ...RECIPES,
+    ...ofKind('learn', null),
 ];
 
 export const blueprintIn = (blueprints: Blueprints, id: string): Blueprint | undefined =>

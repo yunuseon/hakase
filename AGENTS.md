@@ -3229,6 +3229,10 @@ the picker is an `hks-select` in a fixed row above the per-frame view, filled by
 **A gate reads a converter's bit through the circuit table.** `circuitTable`
 takes `outside`, a driver per non-gate store, and `readAt` reads it at
 `tick / ticks`; a delay reading one takes the tick before, as it does a gate's.
+**The table reads each converter through `boundIn`**, as every other reader
+does, so a converter read on a clock of its own (a day clock) is read on it
+here too; it read `conversionIn` directly once, and World desk's lamp, fed by
+office hours read on the day, sat dark while the converter said 1.
 `tableOf` gathers those drivers from the converters the gates read, and learns
 which stores are converters from `circuitWiring$`, gates and converter stores in
 one stream, since reading the registry again beside `circuit$` would have
@@ -3311,13 +3315,65 @@ ghost reaches, so the drop, the document action and the flight to the placed
 area are the ones a ghost's drop makes. One window open and the welcome steps
 aside (`welcomeOf`). From a fresh profile, a playing starter is two clicks: its
 card, then its timeline's play. `defaultWorkspace` is no longer the first run;
-it stays the layout the tests start from.
+it stays the layout the tests start from. **The welcome shows only the
+starters marked `featured`** (a test keeps them to eight at most), and its
+**See all blueprints** opens the gallery.
 
-**Some blueprints come with the app.** `STARTERS` in `src/starters.ts` are
-plain `Blueprint` values with a summary, for organising a day: **Today**
-(agenda, a progress bar on it, todo), **Focus session** (a fresh board, the
-focus timer, a progress bar on it) and **Daily review** (a fresh note opened
-on a review template, habits, todo). They are listed above the saved ones, and
+**The gallery is where blueprints live** (`hks-gallery`, a key at the end of
+the launcher, after the program categories): a glass panel of cards, each with
+its footprint, name, summary and a size, and a pick starts placing, as the
+Blueprints window's Place does. It is chrome, slotted into the toolbar's `end`
+slot, so the toolbar knows nothing of blueprints and the navigator counts one
+more key (`--launcher-keys`).
+
+- **Tabs say what a blueprint is for, the medium filters Create**: Daily,
+  Create (with Sound, Picture and Motion chips, shown only for the media the
+  tab holds), Learn, and Mine for what you saved. A starter declares its `kind`
+  and `medium`; the tab and the chip are the gallery's own fold
+  (`reduceGallery`, `galleryView` in `model/gallery.ts`, pure and tested), not
+  saved, and a new tab forgets the chip.
+- **Size is read off the window count, never written**: small up to 4 windows,
+  medium up to 9, large beyond (`sizeClassOf`), and each tab lists smallest
+  first. It was first meant to be recipe, patch and piece, but a recipe with its
+  timeline is as many windows as Murmuration, so which is a recipe is what the
+  Learn tab says, and size is only size.
+- **The palette places them too**: `Place …` for every starter and saved
+  blueprint (group Blueprints), so ⌘K canon places Canon in D.
+- The model lives in `model/`, not beside `starters.ts`, because the core reads
+  starters and a component may not be reached from the core; it takes blueprints
+  by their shape (`Placeable`), so it imports neither.
+
+**Some blueprints come with the app**, 25 of them, chosen so each shows
+something the others do not. `STARTERS` in `src/starters.ts` gathers them in
+the gallery's order from three files: the original showcases there, the newer
+patches in `src/patches.ts` and the recipes in `src/recipes.ts`, all built from
+the helpers in `src/starter-kit.ts` (`opened`, `own`, `held`, `tune`, `pedal`,
+`gate`, `reading`, `playing` and the rest), which is what lets them live
+apart without an import cycle. Each is a `Blueprint` with a summary, a kind, a
+medium and whether the welcome features it.
+
+- **Daily**: Today (agenda, a progress bar on it, todo), Focus session (a fresh
+  board, the focus timer, a progress bar on it), Daily review (a fresh note on
+  a review template, habits, todo), **Project board** (one ticket list as a
+  board and a list, with tags, sub-tickets and blockers, and progress counted
+  by stage) and **World desk** (world clocks, and a lamp lit while the Tokyo
+  office is open: a `zones → bit` converter read on a day clock).
+- **Create**: **Groovebox** (drums, a bass line struck by a pattern gate
+  through a filter a sine sweeps, the mixer), Canon in D, Noise song and Light
+  band for sound; **Reaction** (Coral through a colour map into an Output,
+  its feed on a sine), **Pen plotter** (two sines draw a Lissajous figure a
+  relief reads as paint), Still life, Pedalboard and Light show for pictures;
+  Particles and Murmuration for motion.
+- **Learn**, one idea each: **LFO on a knob**, **Strobe** (a pattern gate on a
+  colour map's amount), **Picture to melody** (brightness gridded to sixteen
+  steps as a marimba's pitch), **Echo send**, **Day light** (a signal read on a
+  day clock shifts a sketch's colours), **Paint a field** (relief reads a
+  painting), **Sidechain** (a kick, through an inverted Envelope, ducks a
+  drone) and **Flip-flop** (memory from two NANDs, its feedback through a
+  delay, so a reset lands a tick after its pulse: a test holds the row), and
+  the Logic primer.
+
+They are listed above the saved ones, and
 cannot be renamed or deleted, like built-in formulas; `blueprintIn` is the one
 lookup, so placing, the ghost and the history label all find them. Like the
 formula registry they are never seeded into the document, so a starter changed
