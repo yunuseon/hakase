@@ -10,11 +10,33 @@ import {
 } from '../components/flock/flock-sections.ts';
 import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
 import { view$ } from '../engine/view.ts';
-import { FLOCK_DRIVES } from '../model/flock.ts';
+import { FLOCK_DRIVES, type FlockDrive } from '../model/flock.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { chainLine } from '../why.ts';
 import { shownOf } from './output.program.ts';
+
+const drivenOf = (
+    driven: readonly boolean[],
+    chains: ReadonlyMap<string, string>,
+): Readonly<Record<FlockDrive, string | null>> => {
+    const line = (name: FlockDrive) =>
+        driven[FLOCK_DRIVES.indexOf(name)] === true ? chainLine(name, chains) : null;
+
+    return {
+        separation: line('separation'),
+        alignment: line('alignment'),
+        cohesion: line('cohesion'),
+        speed: line('speed'),
+        pull: line('pull'),
+        turn: line('turn'),
+        wander: line('wander'),
+        radius: line('radius'),
+        size: line('size'),
+        opacity: line('opacity'),
+        streak: line('streak'),
+    };
+};
 
 export const flockProgram = {
     ...declarations.flock,
@@ -62,13 +84,7 @@ export const flockProgram = {
                     map(([flock, pictured, driven, chains]): FlockView => ({
                         flock,
                         pictured,
-                        driven: {
-                            separation: driven[0] === true ? chainLine('separation', chains) : null,
-                            alignment: driven[1] === true ? chainLine('alignment', chains) : null,
-                            cohesion: driven[2] === true ? chainLine('cohesion', chains) : null,
-                            speed: driven[3] === true ? chainLine('speed', chains) : null,
-                            pull: driven[4] === true ? chainLine('pull', chains) : null,
-                        },
+                        driven: drivenOf(driven, chains),
                     })),
                     shareReplay({ bufferSize: 1, refCount: true }),
                 );

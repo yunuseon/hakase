@@ -124,7 +124,6 @@ export const sketchProgram = {
                     shareReplay({ bufferSize: 1, refCount: true }),
                 );
 
-                // This window's choice; the text behind it is shared with whoever matches.
                 const formula$ = settings$.pipe(
                     map(({ formula }) => formula),
                     distinctUntilChanged(),

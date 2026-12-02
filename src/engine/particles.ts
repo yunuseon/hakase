@@ -148,10 +148,22 @@ const settingsOf = (
     floats[2] = particleAt(image, 'life', t);
     floats[3] = particleAt(image, 'force', t);
     floats.set(
-        [particles.scale, particles.turns, particleAt(image, 'fall', t), particles.spread],
+        [
+            particleAt(image, 'scale', t),
+            particleAt(image, 'turns', t),
+            particleAt(image, 'fall', t),
+            particleAt(image, 'spread', t),
+        ],
         4,
     );
-    floats.set([particleAt(image, 'size', t) * scale, particles.opacity, particles.streak], 8);
+    floats.set(
+        [
+            particleAt(image, 'size', t) * scale,
+            particleAt(image, 'opacity', t),
+            particleAt(image, 'streak', t),
+        ],
+        8,
+    );
     ints[11] = particles.steps;
     floats.set([Math.max(1, aspect), Math.max(1, 1 / aspect), width, height], 12);
     ints.set(
@@ -167,7 +179,7 @@ const settingsOf = (
         ],
         16,
     );
-    floats.set([particles.spray, particles.shake], 24);
+    floats.set([particleAt(image, 'spray', t), particleAt(image, 'shake', t)], 24);
 
     return bytes;
 };

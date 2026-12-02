@@ -46,7 +46,18 @@ export const FLOCK_FIELD_NAMES = [
 export const isFlockField = (value: string): value is FlockField =>
     FLOCK_FIELD_NAMES.some(name => name === value);
 
-export const FLOCK_DRIVES = ['separation', 'alignment', 'cohesion', 'speed', 'pull'] as const;
+export const FLOCK_STEERING = [
+    'separation',
+    'alignment',
+    'cohesion',
+    'speed',
+    'pull',
+    'turn',
+    'wander',
+    'radius',
+] as const;
+export const FLOCK_LOOKS = ['size', 'opacity', 'streak'] as const;
+export const FLOCK_DRIVES = [...FLOCK_STEERING, ...FLOCK_LOOKS] as const;
 export type FlockDrive = (typeof FLOCK_DRIVES)[number];
 
 export const FLOCK_SOURCES = ['in', ...FLOCK_DRIVES] as const;
@@ -67,6 +78,12 @@ const NO_SOURCES = {
     cohesion: null,
     speed: null,
     pull: null,
+    turn: null,
+    wander: null,
+    radius: null,
+    size: null,
+    opacity: null,
+    streak: null,
 } as const satisfies Record<FlockSource, null>;
 
 export const defaultFlock: Flock = {
@@ -229,6 +246,12 @@ export const parseFlock = (value: unknown): Flock => {
             cohesion: source('cohesion'),
             speed: source('speed'),
             pull: source('pull'),
+            turn: source('turn'),
+            wander: source('wander'),
+            radius: source('radius'),
+            size: source('size'),
+            opacity: source('opacity'),
+            streak: source('streak'),
         },
     });
 };

@@ -14,7 +14,13 @@ import {
     type ParticleMode,
     type Particles,
 } from './model/particles.ts';
-import { FLOCK_DRIVES, fittedFlock, type Flock, type FlockDrive } from './model/flock.ts';
+import {
+    FLOCK_DRIVES,
+    FLOCK_STEERING,
+    fittedFlock,
+    type Flock,
+    type FlockDrive,
+} from './model/flock.ts';
 
 export type PointsImage = {
     readonly kind: 'points';
@@ -218,10 +224,10 @@ export const flockAt = (image: FlockImage, drive: FlockDrive, t: number): number
 export const sameFlight = (a: FlockImage, b: FlockImage, seconds: number, was: number): boolean =>
     seconds === was &&
     a.store === b.store &&
-    (['count', 'radius', 'turn', 'wander', 'rate', 'warm', ...FLOCK_DRIVES] as const).every(
+    (['count', 'rate', 'warm', ...FLOCK_STEERING] as const).every(
         field => a.flock[field] === b.flock[field],
     ) &&
-    FLOCK_DRIVES.every(drive => sameDriver(a.drivers[drive], b.drivers[drive])) &&
+    FLOCK_STEERING.every(drive => sameDriver(a.drivers[drive], b.drivers[drive])) &&
     sameImage(a.input, b.input);
 
 export const sceneKnobAt = (image: TracedImage, knob: SceneKnob, t: number): number => {

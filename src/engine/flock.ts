@@ -5,7 +5,7 @@ import {
     chunksOf,
     flightStart,
     FLOCK_COLOURINGS,
-    FLOCK_DRIVES,
+    FLOCK_STEERING,
     fittedFlock,
     flockMoment,
     gridSide,
@@ -16,7 +16,7 @@ import simulation from './shaders/flock.wgsl?raw';
 import drawing from './shaders/flock-draw.wgsl?raw';
 
 const SAMPLES = 256;
-const SETTINGS_BYTES = 48;
+const SETTINGS_BYTES = 32;
 const LOOK_BYTES = 32;
 const SLOT = 256;
 const STEPS_PER_SUBMIT = 256;
@@ -181,7 +181,7 @@ export const createFlight = (device: GPUDevice): Flight => ({
         usage: BUFFER.UNIFORM | BUFFER.COPY_DST,
     }),
     curves: device.createBuffer({
-        size: SAMPLES * FLOCK_DRIVES.length * 4,
+        size: SAMPLES * FLOCK_STEERING.length * 4,
         usage: BUFFER.STORAGE | BUFFER.COPY_DST,
     }),
     looks: [lookBuffer(device), lookBuffer(device)],
@@ -245,25 +245,28 @@ export const releaseFlight = (flight: Flight): void => {
 };
 
 // Must match struct Settings in flock.wgsl, field for field.
-const settingsOf = (image: FlockImage, seconds: number, pictured: boolean, layers: number) => {
-    const { flock } = image;
+const settingsOf = (
+    { flock }: FlockImage,
+    seconds: number,
+    pictured: boolean,
+    layers: number,
+    side: number,
+) => {
     const bytes = new ArrayBuffer(SETTINGS_BYTES);
     const floats = new Float32Array(bytes);
     const ints = new Uint32Array(bytes);
     const perLoop = Math.max(1, seconds * flock.rate);
 
     ints[0] = flock.count;
-    floats.set([1 / flock.rate, flock.radius, flock.turn, flock.wander], 1);
-    ints.set([pictured ? 1 : 0, Math.max(1, layers), SAMPLES], 5);
-    floats.set([perLoop, Math.round(flock.warm * perLoop)], 8);
-    ints[10] = gridSide(flock.radius);
+    floats.set([1 / flock.rate, perLoop, Math.round(flock.warm * perLoop)], 1);
+    ints.set([pictured ? 1 : 0, Math.max(1, layers), SAMPLES, side], 4);
 
     return bytes;
 };
 
 const curvesOf = ({ drivers, flock }: FlockImage): Float32Array<ArrayBuffer> =>
     Float32Array.from(
-        FLOCK_DRIVES.flatMap(drive =>
+        FLOCK_STEERING.flatMap(drive =>
             Array.from({ length: SAMPLES }, (_, index) => {
                 const driver = drivers[drive];
 
@@ -478,9 +481,9 @@ const lookOf = (
         [
             width,
             height,
-            (flock.size * Math.min(width, height)) / REFERENCE_PIXELS,
-            flock.streak,
-            flock.opacity * weight,
+            (flockAt(image, 'size', t) * Math.min(width, height)) / REFERENCE_PIXELS,
+            flockAt(image, 'streak', t),
+            flockAt(image, 'opacity', t) * weight,
         ],
         0,
     );
@@ -517,12 +520,16 @@ export const flown = (
         (flock.pull !== 0 || image.drivers.pull !== null);
 
     if (flight.image === null || !sameFlight(flight.image, image, seconds, flight.seconds)) {
+        const curves = curvesOf(image);
+        const radii = FLOCK_STEERING.indexOf('radius') * SAMPLES;
+        // Cells as wide as the widest sight over the loop, or a bird seeing further than a cell would miss neighbours.
+        const side = gridSide(Math.max(...curves.subarray(radii, radii + SAMPLES)));
         device.queue.writeBuffer(
             flight.settings,
             0,
-            settingsOf(image, seconds, pictured, field?.layers ?? 0),
+            settingsOf(image, seconds, pictured, field?.layers ?? 0, side),
         );
-        device.queue.writeBuffer(flight.curves, 0, curvesOf(image));
+        device.queue.writeBuffer(flight.curves, 0, curves);
         // Only from a flock that had caught up: a second edit mid-replay would hand the draft a half-made flock.
         if (flight.main.evolved !== null && !flight.behind) {
             swapped(flight.main, flight.draft);
@@ -531,7 +538,7 @@ export const flown = (
         flight.ghost.evolved = null;
         forgotten(flight);
         flight.every = checkpointEvery(seconds, flock);
-        flight.side = gridSide(flock.radius);
+        flight.side = side;
     }
     flight.image = image;
     flight.seconds = seconds;

@@ -1937,6 +1937,18 @@ limits (`clampedOrbit`), trails below 0.97 so a frame still clears, dots to
 sane sizes. Lattice density is deliberately not an input: it sizes the state
 textures, so moving it every frame would rebuild them every frame.
 
+**Every control a level can move is an input; only what sizes state or
+defines time is not.** That is the rule for every stage, and a new control
+follows it without being asked: the sketch's lattice density, a Particles
+window's count and steps, a Flock's birds, steps a second, warm-up and fade
+stay fixed, because they size buffers or decide which step is which moment of
+the loop, and moving them would break an exact replay or a seamless wrap.
+Everything else follows a level: Particles' scale, swirls, spread, spray,
+shake, opacity and streak and a Flock's turn, wander, sight, size, opacity and
+streak were left out at first for no better reason than that they were not
+needed yet, and an input that one control has and its neighbour lacks reads
+as a rule that is not there.
+
 They are optional inputs like the knobs (`sceneInputs`) and travel in the same
 `PanelParams.signals`, keyed by `DRIVES`. All of them are read every frame —
 `setMoment` sets the orbit, focus, colour and dot uniforms, which `prepare` no
@@ -2797,8 +2809,8 @@ loop wraps seamlessly: the picture at 0.999 of the loop is the one at 0. A
 compute pass integrates its whole path from its birth up to the moment, in
 fixed steps through the field, on every frame, and nothing is kept between
 frames, so a scrub lands exactly and two engines draw the same bytes at the
-same moment (checked). A driven force, life, size or fall applies to the
-whole path at once, since the path is worked out afresh each frame.
+same moment (checked). A driven value (all but count and steps) applies to
+the whole path at once, since the path is worked out afresh each frame.
 
 - **The field** is curl noise, periodic in time (the noise's third axis goes
   round a circle `turns` times a loop), or a **picture input** read as a height:
@@ -2933,9 +2945,14 @@ for steps before the seed.
   default flock gathers into wheeling streams and a high cohesion into balls.
 - **The sky is a torus**, distances taken the short way round, drawn square
   over the picture (`cover`), so no bird piles against an edge.
-- **Driven values are curves over the loop** (separation, alignment, cohesion,
-  speed, pull), sampled into one buffer as Particles' modes are, so a step
-  reads each at its own moment and a driven flock still replays exactly. Pull
+- **What the simulation reads is a curve over the loop** (`FLOCK_STEERING`:
+  separation, alignment, cohesion, speed, pull, turn, wander and sight),
+  sampled into one buffer as Particles' modes are, so a step reads each at its
+  own moment and a driven flock still replays exactly (checked with all of
+  them moving). The grid's cells are as wide as the widest sight over the loop,
+  or a bird seeing further than a cell would miss neighbours. Size, opacity and
+  streak (`FLOCK_LOOKS`) only change the drawing, are read per frame, and keep
+  the simulation (`sameFlight`) when they or their drivers change. Pull
   steers along the slope of the input picture's brightness, read from the
   picture's field over the loop, as Particles reads it.
 

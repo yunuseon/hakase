@@ -1,16 +1,12 @@
 struct Settings {
     count: u32,
     dt: f32,
-    radius: f32,
-    turn: f32,
-    wander: f32,
+    perLoop: f32,
+    warmSteps: f32,
     pictured: u32,
     layers: u32,
     samples: u32,
-    perLoop: f32,
-    warmSteps: f32,
     grid: u32,
-    spare: u32,
 };
 
 struct Step {
@@ -43,6 +39,9 @@ const ALIGNMENT = 1u;
 const COHESION = 2u;
 const SPEED = 3u;
 const PULL = 4u;
+const TURN = 5u;
+const WANDER = 6u;
+const RADIUS = 7u;
 
 var<workgroup> partial: array<u32, LANES>;
 
@@ -193,7 +192,8 @@ fn advance(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
     let alive = i < settings.count;
     let me = stateIn[min(i, settings.count - 1u)];
-    let r = settings.radius;
+    let moment = momentOf(current.step);
+    let r = curve(RADIUS, moment);
     // Personal space shrinks as the flock grows, or a large flock covers the whole sky and can only tile it.
     let close = min(r * CLOSE, SPACE / sqrt(f32(settings.count)));
     let g = i32(settings.grid);
@@ -233,7 +233,6 @@ fn advance(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
 
-    let moment = momentOf(current.step);
     let speed = curve(SPEED, moment);
     var steer = vec2f(0.0);
 
@@ -246,13 +245,13 @@ fn advance(@builtin(global_invocation_id) id: vec3u) {
 
     let time = f32(current.step) * settings.dt;
     let drift = random(i, 4u) * TAU + 3.0 * sin(time * (0.5 + random(i, 5u)) + random(i, 6u) * TAU);
-    steer += settings.wander * vec2f(cos(drift), sin(drift)) * speed;
+    steer += curve(WANDER, moment) * vec2f(cos(drift), sin(drift)) * speed;
 
     if settings.pictured != 0u {
         steer += curve(PULL, moment) * slope(me.xy, moment) * speed;
     }
 
-    let most = settings.turn * speed;
+    let most = curve(TURN, moment) * speed;
     let strength = length(steer);
     steer = select(steer, steer / strength * most, strength > most);
 

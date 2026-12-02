@@ -10,11 +10,42 @@ import {
 } from '../components/particles/particle-sections.ts';
 import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
 import { view$ } from '../engine/view.ts';
-import { PARTICLE_DRIVES, PARTICLE_MODES } from '../model/particles.ts';
+import {
+    PARTICLE_DRIVES,
+    PARTICLE_MODES,
+    type ParticleDrive,
+    type ParticleMode,
+} from '../model/particles.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { chainLine } from '../why.ts';
 import { shownOf } from './output.program.ts';
+
+const drivenOf = (
+    driven: readonly boolean[],
+    chains: ReadonlyMap<string, string>,
+): Readonly<Record<ParticleDrive | ParticleMode, string | null>> => {
+    const line = (name: ParticleDrive | ParticleMode) =>
+        driven[[...PARTICLE_DRIVES, ...PARTICLE_MODES].indexOf(name)] === true
+            ? chainLine(name, chains)
+            : null;
+
+    return {
+        force: line('force'),
+        life: line('life'),
+        size: line('size'),
+        fall: line('fall'),
+        scale: line('scale'),
+        turns: line('turns'),
+        spread: line('spread'),
+        spray: line('spray'),
+        shake: line('shake'),
+        opacity: line('opacity'),
+        streak: line('streak'),
+        m: line('m'),
+        n: line('n'),
+    };
+};
 
 export const particlesProgram = {
     ...declarations.particles,
@@ -56,14 +87,7 @@ export const particlesProgram = {
                 const particlesView$ = combineLatest([particles$, driven$, chains$]).pipe(
                     map(([particles, driven, chains]): ParticlesView => ({
                         particles,
-                        driven: {
-                            force: driven[0] === true ? chainLine('force', chains) : null,
-                            life: driven[1] === true ? chainLine('life', chains) : null,
-                            size: driven[2] === true ? chainLine('size', chains) : null,
-                            fall: driven[3] === true ? chainLine('fall', chains) : null,
-                            m: driven[4] === true ? chainLine('m', chains) : null,
-                            n: driven[5] === true ? chainLine('n', chains) : null,
-                        },
+                        driven: drivenOf(driven, chains),
                     })),
                     shareReplay({ bufferSize: 1, refCount: true }),
                 );

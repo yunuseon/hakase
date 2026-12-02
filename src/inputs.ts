@@ -564,7 +564,14 @@ export const particlesInputs = {
     force: driveInput('force', 'force', 'Motion', [0, 4]),
     life: driveInput('life', 'life', 'Motion', [0.02, 1]),
     fall: driveInput('fall', 'fall', 'Motion', [-2, 2]),
-    size: driveInput('size', 'size', 'Motion', [0.5, 12]),
+    size: driveInput('size', 'size', 'Look', [0.5, 12]),
+    scale: driveInput('scale', 'scale', 'Field', [0.2, 8]),
+    turns: driveInput('swirls', 'turns', 'Field', [0, 8]),
+    spread: driveInput('spread', 'spread', 'Emitter', [0, 1]),
+    spray: driveInput('spray', 'spray', 'Emitter', [0, 4]),
+    shake: driveInput('shake', 'shake', 'Plate', [0, 2]),
+    opacity: driveInput('opacity', 'opacity', 'Look', [0.02, 1]),
+    streak: driveInput('streak', 'streak', 'Look', [0, 1]),
     m: driveInput('m', 'm', 'Plate', [1, 9]),
     n: driveInput('n', 'n', 'Plate', [1, 9]),
     burst: bitInput('burst'),
@@ -577,6 +584,12 @@ export const flockInputs = {
     cohesion: driveInput('cohesion', 'cohesion', 'Steering', [0, 4]),
     speed: driveInput('speed', 'speed', 'Steering', [0.05, 2]),
     pull: driveInput('pull', 'pull', 'Steering', [-4, 4]),
+    turn: driveInput('turn', 'turn', 'Steering', [0.1, 20]),
+    wander: driveInput('wander', 'wander', 'Steering', [0, 2]),
+    radius: driveInput('sight', 'radius', 'Steering', [0.02, 0.5]),
+    size: driveInput('size', 'size', 'Look', [0.5, 12]),
+    opacity: driveInput('opacity', 'opacity', 'Look', [0.05, 1]),
+    streak: driveInput('streak', 'streak', 'Look', [0, 1]),
 };
 
 export const gateInputs = (kind: GateKind): Readonly<Record<string, StoreInput>> => {

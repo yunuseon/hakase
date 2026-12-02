@@ -71,7 +71,19 @@ export const PARTICLE_FIELD_NAMES = [
 export const isParticleField = (value: string): value is ParticleField =>
     PARTICLE_FIELD_NAMES.some(name => name === value);
 
-export const PARTICLE_DRIVES = ['force', 'life', 'size', 'fall'] as const;
+export const PARTICLE_DRIVES = [
+    'force',
+    'life',
+    'size',
+    'fall',
+    'scale',
+    'turns',
+    'spread',
+    'spray',
+    'shake',
+    'opacity',
+    'streak',
+] as const;
 export type ParticleDrive = (typeof PARTICLE_DRIVES)[number];
 
 export const PARTICLE_MODES = ['m', 'n'] as const;
@@ -97,6 +109,13 @@ const NO_SOURCES = {
     life: null,
     size: null,
     fall: null,
+    scale: null,
+    turns: null,
+    spread: null,
+    spray: null,
+    shake: null,
+    opacity: null,
+    streak: null,
     m: null,
     n: null,
     burst: null,
@@ -331,6 +350,13 @@ export const parseParticles = (value: unknown): Particles => {
             life: source('life'),
             size: source('size'),
             fall: source('fall'),
+            scale: source('scale'),
+            turns: source('turns'),
+            spread: source('spread'),
+            spray: source('spray'),
+            shake: source('shake'),
+            opacity: source('opacity'),
+            streak: source('streak'),
             m: source('m'),
             n: source('n'),
             burst: source('burst'),
