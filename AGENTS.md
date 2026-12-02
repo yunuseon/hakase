@@ -2852,6 +2852,66 @@ Shape converter that fits the line into its own range (1 to 4 and 5 to 8, so
 they never meet): the canon's two voices pick the figure together, each note
 settling before the next at force 3. Canon still plays at 60 fps with it.
 
+## Flocks
+
+**A flock is a picture stage whose birds steer by each other** (`flock`,
+Make), a private stage document (`Flock` in `model/flock.ts`, folded by
+`reduceFlock`) like a Particles window's, and it makes a `picture`, so it goes
+into pedals, an Output, a strip, an export and picture → level. Its recipe is
+`FlockImage`, assembled by `flightIn` in the levels graph; the engine draws it
+in `flown` (`engine/flock.ts`, `shaders/flock.wgsl`, `flock-draw.wgsl`). It is
+not a mode of Particles: a particle's path is worked out afresh from its birth
+every frame, a bird's next step depends on every other bird's last one.
+
+**Time is still replayed, never accumulated.** One simulation runs from a seed
+`warm` loops before the loop starts, stepped forward while playing and replayed
+after a jump back, like an evolving sketch, kept per store and lane
+(`engine.flights`) whatever size it is drawn at, so its picture field is a
+square of its own. Its loop **dissolves into its own start**: over the last
+`fade` of the loop a **ghost**, the same simulation one loop earlier, fades in
+while the flock fades out (`flockMoment`), so at the wrap the ghost stands
+exactly where the loop begins. Checked on the GPU: the last moment differs from
+the first by as much as any one step does, and at the same step not at all. At
+the wrap the flock takes the ghost's buffers rather than replaying from the
+seed (`handedOver`), and `warm` is kept at least `fade`, or the ghost would ask
+for steps before the seed.
+
+- **Checkpoints make a jump cheap.** Every `checkpointEvery` steps (a second,
+  or a 24th of the replay if that is longer) the state is copied aside, between
+  two submits (`chunksOf`), and a replay starts from the nearest state below
+  its target (`flightStart`): its own, a checkpoint, or the seed. A checkpoint
+  holds the very bits the replay reached, so it stays exact (checked: a scrub
+  back and forward again draws the same bytes). With 4,096 birds and a 12 s
+  loop, the first replay to the end took 1.5 s, and every jump after took
+  2 to 4 ms.
+- **Neighbours are summed by brute force over workgroup tiles, in a fixed
+  order.** A grid filled with atomics would be faster but would sum in a
+  different order each run, and a flock magnifies a last-bit difference into
+  another flock. Measured per step: 0.10 ms at 512 birds, 0.35 at 2,048, 1.1 at
+  4,096, 2.9 at 8,192, the cap.
+- **Separation acts only close by**, within the lesser of 0.3 of the sight
+  and `1.2 / √count`: across the whole sight it spaced the flock evenly, and a
+  large flock covered the whole sky and could only tile it. With it, the
+  default flock gathers into wheeling streams and a high cohesion into balls.
+- **The sky is a torus**, distances taken the short way round, drawn square
+  over the picture (`cover`), so no bird piles against an edge.
+- **Driven values are curves over the loop** (separation, alignment, cohesion,
+  speed, pull), sampled into one buffer as Particles' modes are, so a step
+  reads each at its own moment and a driven flock still replays exactly. Pull
+  steers along the slope of the input picture's brightness, read from the
+  picture's field over the loop, as Particles reads it.
+
+**A field-following stage's input is not drawn at the chain's size**
+(`drawnStagesOf`, what `cook` draws, against `stagesOf`, what a chain is made
+of): a flock or particles read their input only through a small field cooked
+in its own lane. Drawing it anyway cost Murmuration its frame rate: with its
+Noise drawn at 2,048 px every frame for nothing it played at 8 to 13 fps, and
+without, at 57. The Noise pedal is the dear part there, 41 to 62 ms a frame at
+2,048 px, which is why the **Murmuration** starter keeps its Sky as a store
+with no window: 4,096 birds drawn towards a drifting noise, gathering and
+scattering as a sine swells their cohesion, into an Output. The examples in
+the window's ⋯ are Starlings, School and Gather.
+
 ## Logic
 
 Gates are the smallest programs there are: each is a window over a one-bit

@@ -17,6 +17,7 @@ import { paintProgram } from '../programs/paint.program.ts';
 import { penProgram } from '../programs/pen.program.ts';
 import { sceneProgram } from '../programs/scene.program.ts';
 import { particlesProgram } from '../programs/particles.program.ts';
+import { flockProgram } from '../programs/flock.program.ts';
 import { blueprintsProgram } from '../programs/blueprints.program.ts';
 import { progressProgram } from '../programs/progress.program.ts';
 import { plotProgram } from '../programs/plot.program.ts';
@@ -215,6 +216,14 @@ const specs: readonly Spec[] = [
         elements: ['hks-image-view', 'hks-properties'],
         description:
             'Particles following a field: every path is worked out from its birth each frame, so a moment always looks the same. Only the selected story holds GPU resources.',
+        variants: normal,
+    },
+    {
+        program: flockProgram,
+        title: 'Flock',
+        elements: ['hks-image-view', 'hks-properties'],
+        description:
+            'Birds that steer by each other: one simulation replayed exactly from a warm-up, dissolving into its own start as the loop wraps. Only the selected story holds GPU resources.',
         variants: normal,
     },
     {

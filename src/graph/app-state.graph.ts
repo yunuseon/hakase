@@ -75,6 +75,7 @@ type StoreKey =
     | 'pedal$'
     | 'scene$'
     | 'particles$'
+    | 'flock$'
     | 'gate$'
     | 'conversion$'
     | 'bits$'
@@ -135,6 +136,7 @@ export const scopedOf = ({
     penIn,
     sceneIn,
     particlesIn,
+    flockIn,
     voiceIn,
     drumsIn,
     timerIn,
@@ -319,6 +321,7 @@ export const scopedOf = ({
         pen: penIn,
         scene: sceneIn,
         particles: particlesIn,
+        flock: flockIn,
         voice: voiceIn,
         drums: drumsIn,
         colourmap: pedalIn,
@@ -492,6 +495,7 @@ export const scopedOf = ({
             pedal$: named('pedal', narrowed(pedalIn)),
             scene$: named('scene', narrowed(sceneIn)),
             particles$: named('particles', narrowed(particlesIn)),
+            flock$: named('flock', narrowed(flockIn)),
             gate$: named('gate', narrowed(gateIn)),
             conversion$: named(
                 'conversion',

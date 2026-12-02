@@ -18,6 +18,7 @@ import { reducePicture } from '../model/paint.ts';
 import { defaultPen, reducePen } from '../model/pen.ts';
 import { defaultScene, reduceScene } from '../model/scene.ts';
 import { defaultParticles, reduceParticles } from '../model/particles.ts';
+import { defaultFlock, reduceFlock } from '../model/flock.ts';
 import { DEFAULT_ROOM, reduceRoom } from '../model/room.ts';
 import { initialClock, reduceTransport } from '../shared/playhead.ts';
 import type { Appearance } from '../appearance.ts';
@@ -88,6 +89,7 @@ export const sandboxSeed = (settings: Settings | undefined, empty = false) => ({
     pen: defaultPen,
     scene: defaultScene,
     particles: defaultParticles,
+    flock: defaultFlock,
     clock: initialClock,
     library: emptyLibrary,
     look: defaultLook,
@@ -153,6 +155,8 @@ export const reduceSandbox = (state: Sandbox, input: SandboxInput): Sandbox => {
             return { ...state, scene: reduceScene(state.scene, input.command) };
         case 'particles':
             return { ...state, particles: reduceParticles(state.particles, input.command) };
+        case 'flock':
+            return { ...state, flock: reduceFlock(state.flock, input.command) };
         case 'library':
             return { ...state, library: reduceLibrary(state.library, input.command) };
         case 'look':

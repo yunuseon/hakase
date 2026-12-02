@@ -118,6 +118,7 @@ const scene = (extra: readonly Process[] = []): Documents => {
         pens: new Map(),
         scenes: new Map(),
         particles: new Map(),
+        flocks: new Map(),
         voices: new Map([
             [
                 'voice',

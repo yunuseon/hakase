@@ -5,20 +5,14 @@ says what done looks like. When an item lands, delete it here and describe the
 result in `AGENTS.md`, which says how the app _is_; this file says what is
 next. An idea that is not decided yet belongs in a conversation, not here.
 
-## WebGPU: what is left
+## Readings: picture → level reduced on the GPU
 
-The engine and every formula moved to WebGPU and WGSL (see "WebGPU and WGSL"
-in AGENTS.md), and every starter and example was looked at drawing. What is not
-done:
-
-- **Compute beyond the tracer.** The tracer is faster than under WebGL now,
-  through the light list, and a wavefront tracer was measured slower on this
-  GPU (see "Path tracing"). What compute could still do: picture readings
-  reduced on the GPU instead of read back (64 moments x 5 numbers instead of a
-  256 KB atlas), which only pays once a reading wants more moments or a region
-  of the picture. Particles that react to each other (flocks) need a replayed
-  simulation stepped from each birth, like `evolve`; see "Particles" in
-  AGENTS.md for why the field-following kind came first.
+Decided: a reading's 64 moments are reduced on the GPU to five numbers each
+(red, green, blue, brightness, motion) and read back once, 1.3 KB, instead of
+averaging into a 256 KB atlas read back and reduced on the CPU.
+`PictureFrames` hands over readings rather than pixels. Done looks like Light
+band and Noise song reading the same as before within a level in 255, with
+the atlas, `readAtlas` and `cellsOf` gone.
 
 ## Pictures: one exporter, any window headless
 

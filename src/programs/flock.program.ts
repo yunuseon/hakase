@@ -1,0 +1,112 @@
+import { declarations } from '../declarations.ts';
+import { combineLatest, merge, of } from 'rxjs';
+import { distinctUntilChanged, ignoreElements, map, mergeMap, shareReplay } from 'rxjs/operators';
+import {
+    flockCommandOf,
+    flockExampleIn,
+    flockMenu,
+    flockSections,
+    type FlockView,
+} from '../components/flock/flock-sections.ts';
+import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
+import { view$ } from '../engine/view.ts';
+import { FLOCK_DRIVES } from '../model/flock.ts';
+import type { Program } from '../program.ts';
+import type { AppInput } from '../protocol.ts';
+import { chainLine } from '../why.ts';
+import { shownOf } from './output.program.ts';
+
+export const flockProgram = {
+    ...declarations.flock,
+    size: { width: 420, height: 620 },
+    minimum: { width: 200, height: 160 },
+    launch: async () => {
+        const [{ HksImageView }, { HksProperties }, { HksMenu }] = await Promise.all([
+            import('../components/image-view/image-view.component.ts'),
+            import('../shared/ui/properties.component.ts'),
+            import('../shared/ui/menu.component.ts'),
+        ]);
+        const menu = new HksMenu();
+        const view = new HksImageView();
+        const properties = new HksProperties();
+        properties.slot = 'controls';
+        view.append(properties);
+
+        return {
+            element: view,
+            actions: menu,
+            run$: ({
+                flock$,
+                image$,
+                linkedDriver$,
+                linkedName$,
+                chains$,
+                clock$,
+                zoom$,
+                aspect$,
+                previewSide$,
+            }) => {
+                const driven$ = combineLatest(
+                    FLOCK_DRIVES.map(drive =>
+                        linkedDriver$(drive).pipe(
+                            map(driver => driver !== null),
+                            distinctUntilChanged(),
+                        ),
+                    ),
+                );
+                const pictured$ = linkedName$('in').pipe(
+                    map(name => name !== null),
+                    distinctUntilChanged(),
+                );
+                const flockView$ = combineLatest([flock$, pictured$, driven$, chains$]).pipe(
+                    map(([flock, pictured, driven, chains]): FlockView => ({
+                        flock,
+                        pictured,
+                        driven: {
+                            separation: driven[0] === true ? chainLine('separation', chains) : null,
+                            alignment: driven[1] === true ? chainLine('alignment', chains) : null,
+                            cohesion: driven[2] === true ? chainLine('cohesion', chains) : null,
+                            speed: driven[3] === true ? chainLine('speed', chains) : null,
+                            pull: driven[4] === true ? chainLine('pull', chains) : null,
+                        },
+                    })),
+                    shareReplay({ bufferSize: 1, refCount: true }),
+                );
+
+                return merge(
+                    view
+                        .connect$(
+                            view$(
+                                image$,
+                                chainShowing$(
+                                    clock$,
+                                    aspect$,
+                                    previewSide$,
+                                    view.sizes$,
+                                    viewRatio$(zoom$),
+                                ),
+                            ).pipe(map(shownOf('No flock.'))),
+                        )
+                        .pipe(ignoreElements()),
+                    properties.connect$(flockView$.pipe(map(flockSections))).pipe(ignoreElements()),
+                    properties.changes$.pipe(
+                        mergeMap(flockCommandOf),
+                        map((command): AppInput => ({ kind: 'flock', command })),
+                    ),
+                    menu
+                        .connect$(of(flockMenu(declarations.flock.icon)), 'flock actions')
+                        .pipe(ignoreElements()),
+                    menu.picks$.pipe(
+                        mergeMap(({ id }): AppInput[] => {
+                            const flock = flockExampleIn(id);
+
+                            return flock === null
+                                ? []
+                                : [{ kind: 'flock', command: { kind: 'load', flock } }];
+                        }),
+                    ),
+                );
+            },
+        };
+    },
+} satisfies Program<'flock'>;

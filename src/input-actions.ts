@@ -39,6 +39,8 @@ export const documentActionsOf = ({
             return [{ kind: 'scenes', store, command: input.command }];
         case 'particles':
             return [{ kind: 'particles', store, command: input.command }];
+        case 'flock':
+            return [{ kind: 'flocks', store, command: input.command }];
         case 'voice':
             return [{ kind: 'voices', store, command: input.command }];
         case 'gate':

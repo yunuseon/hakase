@@ -17,6 +17,7 @@ import {
     progressInput,
     sceneInputs,
     particlesInputs,
+    flockInputs,
     signalInputs,
     sourceInput,
     voiceInputs,
@@ -145,6 +146,13 @@ export const declarations = {
         category: 'make',
         icon: 'M5 18a1 1 0 1 0 0.01 0M9 13a1 1 0 1 0 0.01 0M14 15a1 1 0 1 0 0.01 0M12 8a1 1 0 1 0 0.01 0M18 10a1 1 0 1 0 0.01 0M17 4a1 1 0 1 0 0.01 0M4 20c4-2 7-6 9-11s4-6 7-6',
         inputs: { playback: playbackInput, ...particlesInputs },
+    },
+    flock: {
+        id: 'flock',
+        title: 'flock',
+        category: 'make',
+        icon: 'M3 9l3-2l3 2M10 6l3-2l3 2M15 12l3-2l3 2M6 15l3-2l3 2M11 19l3-2l3 2',
+        inputs: { playback: playbackInput, ...flockInputs },
     },
     voice: {
         id: 'voice',

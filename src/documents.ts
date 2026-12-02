@@ -31,6 +31,13 @@ import {
     type Particles,
     type ParticlesCommand,
 } from './model/particles.ts';
+import {
+    defaultFlock,
+    isFlockSource,
+    reduceFlock,
+    type Flock,
+    type FlockCommand,
+} from './model/flock.ts';
 import { defaultDrums, reduceDrums, type Drums, type DrumsCommand } from './model/drums.ts';
 import type { FocusLink } from './model/focus.ts';
 import { defaultPedal, isPedalKind, reducePedal, type Pedal, type PedalCommand } from './pedals.ts';
@@ -150,6 +157,7 @@ export type Documents = {
     readonly pens: ReadonlyMap<StoreId, Pen>;
     readonly scenes: ReadonlyMap<StoreId, Scene>;
     readonly particles: ReadonlyMap<StoreId, Particles>;
+    readonly flocks: ReadonlyMap<StoreId, Flock>;
     readonly voices: ReadonlyMap<StoreId, Voice>;
     readonly drums: ReadonlyMap<StoreId, Drums>;
     readonly pedals: ReadonlyMap<StoreId, Pedal>;
@@ -181,6 +189,7 @@ type StoreCommands = {
     readonly pens: PenCommand;
     readonly scenes: SceneCommand;
     readonly particles: ParticlesCommand;
+    readonly flocks: FlockCommand;
     readonly voices: VoiceCommand;
     readonly drums: DrumsCommand;
     readonly pedals: PedalCommand;
@@ -273,6 +282,7 @@ const withEvent = (documents: Documents, event: StoreEvent): Documents => ({
     pens: storeEvent(documents.pens, event),
     scenes: storeEvent(documents.scenes, event),
     particles: storeEvent(documents.particles, event),
+    flocks: storeEvent(documents.flocks, event),
     voices: storeEvent(documents.voices, event),
     drums: storeEvent(documents.drums, event),
     pedals: storeEvent(documents.pedals, event),
@@ -288,6 +298,7 @@ export const linkedOf = ({
     pens,
     scenes,
     particles,
+    flocks,
     voices,
     drums,
     pedals,
@@ -302,6 +313,7 @@ export const linkedOf = ({
     | 'pens'
     | 'scenes'
     | 'particles'
+    | 'flocks'
     | 'voices'
     | 'drums'
     | 'pedals'
@@ -316,6 +328,7 @@ export const linkedOf = ({
         ...pens,
         ...scenes,
         ...particles,
+        ...flocks,
         ...voices,
         ...drums,
         ...pedals,
@@ -456,6 +469,14 @@ const linked = (
                 ? reduce(
                       documents,
                       { kind: 'particles', store, command: { kind: 'source', param, source } },
+                      seq,
+                  )
+                : documents;
+        case 'flock':
+            return isFlockSource(param)
+                ? reduce(
+                      documents,
+                      { kind: 'flocks', store, command: { kind: 'source', param, source } },
                       seq,
                   )
                 : documents;
@@ -829,6 +850,18 @@ export const reduceDocuments =
                         seq,
                     ),
                 };
+            case 'flocks':
+                return {
+                    ...documents,
+                    flocks: commanded(
+                        documents.flocks,
+                        action.store,
+                        defaultFlock,
+                        reduceFlock,
+                        action.command,
+                        seq,
+                    ),
+                };
             case 'voices':
                 return {
                     ...documents,
@@ -1046,6 +1079,7 @@ const JOINING: Readonly<Record<StoreDocument, readonly string[]>> = {
     pens: ['weight'],
     scenes: ['object', 'set', 'knob', 'code', 'orbit'],
     particles: ['set'],
+    flocks: ['set'],
     voices: ['decay', 'glide', 'volume'],
     drums: ['swing', 'volume'],
     pedals: ['value'],
@@ -1133,6 +1167,7 @@ const TITLES: Readonly<Record<StoreDocument, string>> = {
     pens: 'pen',
     scenes: 'scene',
     particles: 'particles',
+    flocks: 'flock',
     voices: 'voice',
     drums: 'drum machine',
     pedals: 'pedal',

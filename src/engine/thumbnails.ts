@@ -41,7 +41,10 @@ const SETTLE_MS = 250;
 
 const replays = (image: Image): boolean =>
     stagesOf(image).some(
-        stage => stage.kind === 'traced' || (stage.kind === 'points' && evolves(stage.source)),
+        stage =>
+            stage.kind === 'traced' ||
+            stage.kind === 'flock' ||
+            (stage.kind === 'points' && evolves(stage.source)),
     );
 
 export type Framing = { readonly frame: Size | null; readonly shape: Size };

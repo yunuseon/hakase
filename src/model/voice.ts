@@ -21,7 +21,6 @@ export type VoiceParam = (typeof VOICE_PARAMS)[number];
 export const isVoiceParam = (value: string): value is VoiceParam =>
     VOICE_PARAMS.some(param => param === value);
 
-// The OscillatorNode's own names, so a shape is handed to the audio as it is.
 export const SHAPES = ['sine', 'triangle', 'sawtooth', 'square'] as const;
 export type Shape = (typeof SHAPES)[number];
 export const isShape = (value: string): value is Shape => SHAPES.some(shape => shape === value);

@@ -14,7 +14,6 @@ export type Group = {
 
 export type Bookmarks = {
     readonly groups: readonly Group[];
-    // Shared by groups and bookmarks, so no id is ever handed out twice.
     readonly made: number;
 };
 
@@ -306,7 +305,6 @@ const counted = (groups: readonly Group[], made: unknown): Bookmarks => ({
     ),
 });
 
-// `legacy` is the links shelf this replaced: its list becomes the first group, so nothing saved is lost.
 export const parseBookmarks = (value: unknown, legacy?: unknown): Bookmarks => {
     if (typeof value === 'object' && value !== null && Array.isArray(field(value, 'groups'))) {
         const groups = field(value, 'groups');

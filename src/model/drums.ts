@@ -125,7 +125,6 @@ export type DrumsCommand =
     | { readonly kind: 'clear' }
     | { readonly kind: 'source'; readonly param: 'volume'; readonly source: string | null };
 
-// A bar of four beats, whatever the count: 16 steps make beats of four, 12 and 24 of triplets.
 export const beatOf = (step: number, steps: number) => Math.floor(step / (steps / 4));
 
 const cycled = (velocity: number) => (velocity === 0 ? NORMAL : velocity < ACCENT ? ACCENT : 0);

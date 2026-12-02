@@ -29,6 +29,7 @@ type Saved = Pick<
     | 'pens$'
     | 'scenes$'
     | 'particles$'
+    | 'flocks$'
     | 'voices$'
     | 'drums$'
     | 'pedals$'
@@ -64,6 +65,7 @@ export const snapshotOf = ({
     pens$,
     scenes$,
     particles$,
+    flocks$,
     voices$,
     drums$,
     pedals$,
@@ -100,6 +102,7 @@ export const snapshotOf = ({
         pens: pens$,
         scenes: scenes$,
         particles: particles$,
+        flocks: flocks$,
         voices: voices$,
         drums: drums$,
         pedals: pedals$,

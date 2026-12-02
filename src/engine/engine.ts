@@ -25,9 +25,11 @@ import {
     knobAt,
     sameImage,
     stagesOf,
+    drawnStagesOf,
     stillOf,
     type Image,
     type ParticlesImage,
+    type FlockImage,
     type PedalImage,
     type PointsImage,
     type Stage,
@@ -76,6 +78,15 @@ import {
     swarmFor,
     type ParticlePass,
 } from './particles.ts';
+import {
+    createFlight,
+    createFlockPass,
+    flown,
+    releaseFlight,
+    releaseFlockPass,
+    type Flight,
+    type FlockPass,
+} from './flock.ts';
 import {
     createFloatTarget,
     createMultisampled,
@@ -219,6 +230,8 @@ export type Engine = {
     readonly passes: Passes;
     readonly tracing: Tracing;
     readonly particles: ParticlePass;
+    readonly flock: FlockPass;
+    readonly flights: Map<string, { readonly flight: Flight; field: Field | null }>;
     readonly blank: Target;
     readonly ink: InkPass;
     readonly sheets: Map<string, Sheet>;
@@ -353,6 +366,8 @@ export const createEngine = async (): Promise<Engine> => {
         passes: createPasses(device),
         tracing: createTracing(device),
         particles: createParticlePass(device),
+        flock: createFlockPass(device),
+        flights: new Map(),
         blank,
         ink: createInkPass(device, FORMAT),
         sheets: new Map(),
@@ -369,6 +384,10 @@ export const releaseEngine = (engine: Engine): void => {
     releaseInkPass(engine.ink);
     releaseTracing(engine.tracing);
     releaseParticlePass(engine.particles);
+    releaseFlockPass(engine.flock);
+    engine.flights.forEach(({ flight }) => {
+        releaseFlight(flight);
+    });
     engine.device.destroy();
 };
 
@@ -414,6 +433,12 @@ const recompiled = (engine: Engine): void => {
         entry.cooked = null;
         entry.field?.texture.destroy();
         entry.field = null;
+    });
+    // A flight replayed over a field that had no picture yet would keep it: replay it over the new one.
+    engine.flights.forEach(held => {
+        held.field?.texture.destroy();
+        held.field = null;
+        held.flight.image = null;
     });
     engine.events.dispatchEvent(new Event(COMPILED));
 };
@@ -785,7 +810,7 @@ export const readyFor = (engine: Engine, image: Image, lane: string): Promise<vo
                 return engine.traces.get(key)?.pending ?? Promise.resolve();
             }
 
-            if (stage.kind === 'particles') {
+            if (stage.kind === 'particles' || stage.kind === 'flock') {
                 return readyFor(engine, stage.input, FIELD_LANE);
             }
 
@@ -1011,26 +1036,17 @@ const fieldSize = ({ width, height }: Moment) =>
         ? { width: FIELD_SIDE, height: Math.max(1, Math.round((FIELD_SIDE * height) / width)) }
         : { width: Math.max(1, Math.round((FIELD_SIDE * width) / height)), height: FIELD_SIDE };
 
-const fieldOf = (
+const fieldFor = (
     engine: Engine,
-    entry: Entry,
-    image: ParticlesImage,
+    known: Field | null,
+    input: Image,
+    size: Size,
     moment: Moment,
     now: number,
-): Field | null => {
-    const wanted =
-        image.input.kind !== 'none' &&
-        (image.particles.field === 'picture' || image.particles.emitter === 'bright');
-    const size = fieldSize(moment);
-    const known = entry.field;
-
-    if (!wanted) {
-        return null;
-    }
-
+): Field => {
     if (
         known !== null &&
-        sameImage(known.input, image.input) &&
+        sameImage(known.input, input) &&
         known.seconds === moment.seconds &&
         known.width === size.width &&
         known.height === size.height
@@ -1044,12 +1060,12 @@ const fieldOf = (
         format: FORMAT,
         usage: TEXTURE.TEXTURE_BINDING | TEXTURE.COPY_DST,
     });
-    const input = stillOf(image.input);
+    const still = stillOf(input);
 
     Array.from({ length: FIELD_LAYERS }, (_, layer) => layer).forEach(layer => {
         const picture = cook(
             engine,
-            input,
+            still,
             {
                 ...moment,
                 ...size,
@@ -1077,13 +1093,30 @@ const fieldOf = (
         }
     });
 
-    const made: Field = {
+    return {
         texture,
         view: texture.createView({ dimension: '2d-array' }),
-        input: image.input,
+        input,
         seconds: moment.seconds,
         ...size,
     };
+};
+
+const fieldOf = (
+    engine: Engine,
+    entry: Entry,
+    image: ParticlesImage,
+    moment: Moment,
+    now: number,
+): Field | null => {
+    if (
+        image.input.kind === 'none' ||
+        (image.particles.field !== 'picture' && image.particles.emitter !== 'bright')
+    ) {
+        return null;
+    }
+
+    const made = fieldFor(engine, entry.field, image.input, fieldSize(moment), moment, now);
     entry.field = made;
 
     return made;
@@ -1109,6 +1142,46 @@ const drawParticles = (
         t: moment.t,
         palette: paletteOf(engine, entry, image.theme),
         sampler: engine.samplers.nearest,
+        bilinear: engine.samplers.bilinear,
+        field: field === null ? null : { view: field.view, layers: FIELD_LAYERS },
+        backdrop: backdropOf(image),
+    });
+};
+
+const drawFlock = (
+    engine: Engine,
+    entry: Entry,
+    image: FlockImage,
+    moment: Moment,
+    now: number,
+): void => {
+    const key = keyOf(image.store, moment.lane);
+    const held = engine.flights.get(key) ?? { flight: createFlight(engine.device), field: null };
+    engine.flights.set(key, held);
+    held.flight.used = now;
+    const pulled = image.flock.pull !== 0 || image.drivers.pull !== null;
+    const field =
+        image.input.kind === 'none' || !pulled
+            ? null
+            : fieldFor(
+                  engine,
+                  held.field,
+                  image.input,
+                  { width: FIELD_SIDE, height: FIELD_SIDE },
+                  moment,
+                  now,
+              );
+    held.field = field;
+
+    flown(engine.device, engine.flock, held.flight, {
+        image,
+        t: moment.t,
+        seconds: moment.seconds,
+        into: into(entry.output),
+        width: moment.width,
+        height: moment.height,
+        palette: paletteOf(engine, entry, image.theme),
+        nearest: engine.samplers.nearest,
         bilinear: engine.samplers.bilinear,
         field: field === null ? null : { view: field.view, layers: FIELD_LAYERS },
         backdrop: backdropOf(image),
@@ -1161,6 +1234,16 @@ const forget = (engine: Engine, now: number): void => {
             engine.sources.delete(key);
         }
     });
+    engine.flights.forEach((held, key) => {
+        if (
+            now - held.flight.used > FORGET_MS &&
+            ![...engine.entries.keys()].some(each => each.startsWith(`${key}@`))
+        ) {
+            releaseFlight(held.flight);
+            held.field?.texture.destroy();
+            engine.flights.delete(key);
+        }
+    });
 };
 
 const sameFrame = (a: Size | null, b: Size | null): boolean =>
@@ -1205,7 +1288,7 @@ export type Drawn = {
 
 export const cook = (engine: Engine, image: Image, moment: Moment, now: number): Picture | null => {
     const frameTime = document.timeline.currentTime;
-    const { pictures: drawn, draws } = stagesOf(image).reduce(
+    const { pictures: drawn, draws } = drawnStagesOf(image).reduce(
         ({ pictures, draws: before }, stage) => {
             const entry = entryOf(engine, stage, moment);
             // Before drawing: a particle field's own cooks forget whatever looks unused, this entry included.
@@ -1230,6 +1313,8 @@ export const cook = (engine: Engine, image: Image, moment: Moment, now: number):
                     drawTraced(engine, entry, stage, moment, !same);
                 } else if (stage.kind === 'particles') {
                     drawParticles(engine, entry, stage, moment, now);
+                } else if (stage.kind === 'flock') {
+                    drawFlock(engine, entry, stage, moment, now);
                 } else if (stage.kind === 'points') {
                     drawPoints(engine, entry, stage, moment);
                 } else {
@@ -1415,7 +1500,12 @@ const canvasView = (engine: Engine, width: number, height: number): Into => {
 };
 
 export const backdropOf = (image: Image): readonly [number, number, number] => {
-    if (image.kind !== 'points' && image.kind !== 'traced' && image.kind !== 'particles') {
+    if (
+        image.kind !== 'points' &&
+        image.kind !== 'traced' &&
+        image.kind !== 'particles' &&
+        image.kind !== 'flock'
+    ) {
         return [0, 0, 0];
     }
 

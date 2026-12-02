@@ -14,6 +14,7 @@ import {
     type ParticleMode,
     type Particles,
 } from './model/particles.ts';
+import { FLOCK_DRIVES, fittedFlock, type Flock, type FlockDrive } from './model/flock.ts';
 
 export type PointsImage = {
     readonly kind: 'points';
@@ -52,7 +53,16 @@ export type ParticlesImage = {
     readonly input: Image;
 };
 
-export type Stage = PointsImage | PedalImage | TracedImage | ParticlesImage;
+export type FlockImage = {
+    readonly kind: 'flock';
+    readonly store: string;
+    readonly flock: Flock;
+    readonly theme: Theme;
+    readonly drivers: Readonly<Record<FlockDrive, Driver | null>>;
+    readonly input: Image;
+};
+
+export type Stage = PointsImage | PedalImage | TracedImage | ParticlesImage | FlockImage;
 
 export type Image = { readonly kind: 'none' } | Stage;
 
@@ -96,6 +106,15 @@ export const sameImage = (a: Image, b: Image): boolean => {
                 ) &&
                 sameImage(a.input, b.input)
             );
+        case 'flock':
+            return (
+                b.kind === 'flock' &&
+                a.store === b.store &&
+                a.flock === b.flock &&
+                sameTheme(a.theme, b.theme) &&
+                FLOCK_DRIVES.every(drive => sameDriver(a.drivers[drive], b.drivers[drive])) &&
+                sameImage(a.input, b.input)
+            );
         case 'pedal':
             return (
                 b.kind === 'pedal' &&
@@ -125,10 +144,22 @@ export const stagesOf = (image: Image): readonly Stage[] => {
 
         return node.kind === 'pedal'
             ? [...node.inputs.reduce(visit, stages), node]
-            : node.kind === 'particles'
+            : node.kind === 'particles' || node.kind === 'flock'
               ? [...visit(stages, node.input), node]
               : [...stages, node];
     };
+
+    return visit([], image);
+};
+
+// What a cook draws at the moment's size: a field-following stage reads its input through a small field of its own, so it is not drawn here.
+export const drawnStagesOf = (image: Image): readonly Stage[] => {
+    const visit = (stages: readonly Stage[], node: Image): readonly Stage[] =>
+        node.kind === 'none' || stages.some(({ store }) => store === node.store)
+            ? stages
+            : node.kind === 'pedal'
+              ? [...node.inputs.reduce(visit, stages), node]
+              : [...stages, node];
 
     return visit([], image);
 };
@@ -160,6 +191,7 @@ export const stillOf = (image: Image): Image => {
         case 'pedal':
             return { ...image, inputs: image.inputs.map(stillOf) };
         case 'particles':
+        case 'flock':
             return { ...image, input: stillOf(image.input) };
     }
 };
@@ -176,6 +208,21 @@ export const particleAt = (image: ParticlesImage, drive: ParticleDrive, t: numbe
 
     return driver === null ? image.particles[drive] : fittedParticle(drive, driverAt(driver, t));
 };
+
+export const flockAt = (image: FlockImage, drive: FlockDrive, t: number): number => {
+    const driver = image.drivers[drive];
+
+    return driver === null ? image.flock[drive] : fittedFlock(drive, driverAt(driver, t));
+};
+
+export const sameFlight = (a: FlockImage, b: FlockImage, seconds: number, was: number): boolean =>
+    seconds === was &&
+    a.store === b.store &&
+    (['count', 'radius', 'turn', 'wander', 'rate', 'warm', ...FLOCK_DRIVES] as const).every(
+        field => a.flock[field] === b.flock[field],
+    ) &&
+    FLOCK_DRIVES.every(drive => sameDriver(a.drivers[drive], b.drivers[drive])) &&
+    sameImage(a.input, b.input);
 
 export const sceneKnobAt = (image: TracedImage, knob: SceneKnob, t: number): number => {
     const driver = image.drivers[knob];

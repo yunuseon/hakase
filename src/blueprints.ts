@@ -7,6 +7,7 @@ import { parseNotes } from './model/note.ts';
 import { parsePen, type Pen } from './model/pen.ts';
 import { parseScene, type Scene } from './model/scene.ts';
 import { parseParticles, type Particles } from './model/particles.ts';
+import { parseFlock, type Flock } from './model/flock.ts';
 import { formulas as registry } from './model/sketch/formulas/registry.ts';
 import { parseTickets } from './shared/tickets.ts';
 import { parseVoice, type Voice } from './model/voice.ts';
@@ -67,6 +68,7 @@ type HeldKind =
     | 'pens'
     | 'scenes'
     | 'particles'
+    | 'flocks'
     | 'voices'
     | 'drums'
     | 'pedals'
@@ -144,6 +146,7 @@ const linkedOf = ({
     pens,
     scenes,
     particles,
+    flocks,
     voices,
     drums,
     pedals,
@@ -159,6 +162,7 @@ const linkedOf = ({
         ...pens,
         ...scenes,
         ...particles,
+        ...flocks,
         ...voices,
         ...drums,
         ...pedals,
@@ -273,6 +277,7 @@ export const blueprintOf = (
             pens: picked(documents.pens, stores),
             scenes: picked(documents.scenes, stores),
             particles: picked(documents.particles, stores),
+            flocks: picked(documents.flocks, stores),
             voices: picked(documents.voices, stores),
             drums: picked(documents.drums, stores),
             pedals: picked(documents.pedals, stores),
@@ -457,6 +462,17 @@ export const placed = (
                 burst: sourceOf(particles.sources.burst),
             },
         })),
+        flocks: into(documents.flocks, held.flocks, (flock): Flock => ({
+            ...flock,
+            sources: {
+                in: sourceOf(flock.sources.in),
+                separation: sourceOf(flock.sources.separation),
+                alignment: sourceOf(flock.sources.alignment),
+                cohesion: sourceOf(flock.sources.cohesion),
+                speed: sourceOf(flock.sources.speed),
+                pull: sourceOf(flock.sources.pull),
+            },
+        })),
         voices: into(documents.voices, held.voices, (voice): Voice => ({
             ...voice,
             sources: {
@@ -609,6 +625,7 @@ const blueprintFrom = (value: unknown, inputsFor: InputsFor): Blueprint[] => {
                 pens: entriesOf(heldOf('pens'), parsePen),
                 scenes: entriesOf(heldOf('scenes'), parseScene),
                 particles: entriesOf(heldOf('particles'), parseParticles),
+                flocks: entriesOf(heldOf('flocks'), parseFlock),
                 voices: entriesOf(heldOf('voices'), parseVoice),
                 drums: entriesOf(heldOf('drums'), parseDrums),
                 gates: entriesOf(heldOf('gates'), parseGate).flatMap(

@@ -8,6 +8,7 @@ import { emptyHabits } from '../model/habits.ts';
 import { defaultPen, sameDrawing, strokeOf, type Drawing } from '../model/pen.ts';
 import { defaultScene, type SceneKnob } from '../model/scene.ts';
 import { defaultParticles, type ParticleDrive, type ParticleMode } from '../model/particles.ts';
+import { defaultFlock, type FlockDrive } from '../model/flock.ts';
 import {
     defaultVoice,
     pitchCurve,
@@ -110,6 +111,7 @@ type Reads = Pick<
     | 'pens$'
     | 'scenes$'
     | 'particles$'
+    | 'flocks$'
     | 'voices$'
     | 'drums$'
     | 'gates$'
@@ -137,6 +139,7 @@ export const levelsOf = ({
     pens$,
     scenes$,
     particles$,
+    flocks$,
     voices$,
     drums$,
     gates$,
@@ -162,6 +165,7 @@ export const levelsOf = ({
     const penIn = inStore(pens$, defaultPen);
     const sceneIn = inStore(scenes$, defaultScene);
     const particlesIn = inStore(particles$, defaultParticles);
+    const flockIn = inStore(flocks$, defaultFlock);
     const voiceIn = inStore(voices$, defaultVoice);
     const drumsIn = inStore(drums$, defaultDrums);
     const waveIn = (store: StoreId, pace$: Observable<Pace>, seen: Seen = NONE_SEEN) =>
@@ -815,6 +819,35 @@ export const levelsOf = ({
         }).pipe(map((parts): Image => ({ kind: 'particles', store, ...parts })));
     };
 
+    const flightIn = (store: StoreId, pace$: Observable<Pace>, seen: Seen): Observable<Image> => {
+        const flock$ = flockIn(store);
+        const drive = (param: FlockDrive) => drivenIn(store, param, pace$, seen);
+
+        return combineLatest({
+            flock: flock$,
+            theme: flock$.pipe(
+                map(({ theme }) => theme),
+                distinctUntilChanged(),
+                switchMap(name => palettes$.pipe(map(all => all.get(name)?.value ?? themes[name]))),
+                distinctUntilChanged(),
+            ),
+            drivers: combineLatest({
+                separation: drive('separation'),
+                alignment: drive('alignment'),
+                cohesion: drive('cohesion'),
+                speed: drive('speed'),
+                pull: drive('pull'),
+            }),
+            input: linkIn(store, 'in').pipe(
+                switchMap(binding =>
+                    binding !== null && isImageKind(binding.kind)
+                        ? imageIn(binding.store, pace$, seen)
+                        : of(NONE),
+                ),
+            ),
+        }).pipe(map((parts): Image => ({ kind: 'flock', store, ...parts })));
+    };
+
     const imageIn = (
         store: StoreId,
         pace$: Observable<Pace>,
@@ -832,9 +865,11 @@ export const levelsOf = ({
                             ? tracedIn(store, pace$, new Set([...seen, store]))
                             : owner === 'particles'
                               ? flowIn(store, pace$, new Set([...seen, store]))
-                              : owner !== null && isPicturePedal(owner)
-                                ? stageIn(store, owner, pace$, new Set([...seen, store]))
-                                : of(NONE),
+                              : owner === 'flock'
+                                ? flightIn(store, pace$, new Set([...seen, store]))
+                                : owner !== null && isPicturePedal(owner)
+                                  ? stageIn(store, owner, pace$, new Set([...seen, store]))
+                                  : of(NONE),
                   ),
                   distinctUntilChanged(sameImage),
               );
@@ -898,6 +933,7 @@ export const levelsOf = ({
         penIn,
         sceneIn,
         particlesIn,
+        flockIn,
         voiceIn,
         drumsIn,
         timerIn,

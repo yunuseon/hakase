@@ -33,7 +33,6 @@ export const agendaProgram = {
             run$: ({ agenda$ }, self) => {
                 const today$ = wallClock$.pipe(map(dayOf), distinctUntilChanged());
                 const chosen$ = self.settings$.pipe(map(settings => asAgenda(settings).day));
-                // null follows today, so a window left open overnight turns the page by itself.
                 const day$ = combineLatest([chosen$, today$]).pipe(
                     map(([chosen, today]) => chosen ?? today),
                     distinctUntilChanged(),

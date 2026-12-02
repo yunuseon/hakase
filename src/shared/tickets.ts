@@ -574,7 +574,6 @@ export type Target = {
 const outside = (at: number, low: number, high: number): number =>
     at < low ? low - at : at > high ? at - high : 0;
 
-// Nearest in both directions, so one rule serves statuses side by side (board) and stacked (list).
 export const dropTarget = (x: number, y: number, lanes: readonly Lane[]): Target | null => {
     const distance = (lane: Lane) =>
         Math.hypot(outside(x, lane.left, lane.right), outside(y, lane.top, lane.bottom));

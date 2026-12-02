@@ -27,6 +27,7 @@ import type { Kit } from './model/drums.ts';
 import type { Pedal } from './pedals.ts';
 import type { Scene } from './model/scene.ts';
 import type { Particles } from './model/particles.ts';
+import type { Flock } from './model/flock.ts';
 import type { Room } from './model/room.ts';
 import type { Gate } from './gates.ts';
 import type { Conversion } from './converters.ts';
@@ -102,6 +103,7 @@ export type AppState = {
     readonly pedal$: Observable<Pedal>;
     readonly scene$: Observable<Scene>;
     readonly particles$: Observable<Particles>;
+    readonly flock$: Observable<Flock>;
     readonly gate$: Observable<Gate>;
     readonly conversion$: Observable<Conversion>;
     readonly bits$: Observable<Uint8Array>;

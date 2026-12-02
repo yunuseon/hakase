@@ -25,6 +25,7 @@ export type DrumsBinding = { readonly kind: 'drums'; readonly store: StoreId };
 export type SketchBinding = { readonly kind: 'sketch'; readonly store: StoreId };
 export type SceneBinding = { readonly kind: 'scene'; readonly store: StoreId };
 export type ParticlesBinding = { readonly kind: 'particles'; readonly store: StoreId };
+export type FlockBinding = { readonly kind: 'flock'; readonly store: StoreId };
 export type PedalBinding = { readonly kind: PedalKind; readonly store: StoreId };
 export type GateBinding = { readonly kind: GateKind; readonly store: StoreId };
 export type ConverterBinding = { readonly kind: ConverterKind; readonly store: StoreId };
@@ -43,6 +44,7 @@ export type Follow =
     | SketchBinding
     | SceneBinding
     | ParticlesBinding
+    | FlockBinding
     | PedalBinding
     | GateBinding
     | ConverterBinding
@@ -179,6 +181,14 @@ const particlesSource = {
     access: 'read',
 } as const;
 
+const flockSource = {
+    kind: 'flock',
+    makes: 'picture',
+    program: 'flock',
+    title: 'Flock',
+    access: 'read',
+} as const;
+
 const pedalSource = <K extends PedalKind>(kind: K) =>
     ({ kind, makes: 'picture', program: kind, title: PEDALS[kind].title, access: 'read' }) as const;
 
@@ -198,6 +208,7 @@ export const IMAGE_SOURCES = [
     sketchSource,
     sceneSource,
     particlesSource,
+    flockSource,
     pedalSource('colourmap'),
     pedalSource('kaleido'),
     pedalSource('feedback'),
@@ -559,6 +570,15 @@ export const particlesInputs = {
     burst: bitInput('burst'),
 };
 
+export const flockInputs = {
+    in: { ...imageStoreInput('in'), title: 'picture' },
+    separation: driveInput('separation', 'separation', 'Steering', [0, 4]),
+    alignment: driveInput('alignment', 'alignment', 'Steering', [0, 4]),
+    cohesion: driveInput('cohesion', 'cohesion', 'Steering', [0, 4]),
+    speed: driveInput('speed', 'speed', 'Steering', [0.05, 2]),
+    pull: driveInput('pull', 'pull', 'Steering', [-4, 4]),
+};
+
 export const gateInputs = (kind: GateKind): Readonly<Record<string, StoreInput>> => {
     const entries: readonly (readonly [string, StoreInput])[] = [
         ...GATES[kind].bits.map(param => [param, bitInput(param)] as const),
@@ -686,6 +706,8 @@ export const sourceProgram = (kind: Follow['kind']) => {
             return sceneSource.program;
         case 'particles':
             return particlesSource.program;
+        case 'flock':
+            return flockSource.program;
         case 'colourmap':
         case 'kaleido':
         case 'feedback':
@@ -761,6 +783,8 @@ export const progressBinding = (kind: string, store: StoreId) => {
         case 'scene':
             return { kind, store };
         case 'particles':
+            return { kind, store };
+        case 'flock':
             return { kind, store };
         case 'colourmap':
         case 'kaleido':

@@ -4,6 +4,7 @@ import { defaultVoice, type Voice } from './model/voice.ts';
 import { ACCENT, defaultDrums, NORMAL, PRESETS } from './model/drums.ts';
 import { defaultPanel } from './model/sketch/params.ts';
 import { defaultScene, sceneObject } from './model/scene.ts';
+import { defaultFlock } from './model/flock.ts';
 import { defaultParticles, PARTICLE_EXAMPLES, type Particles } from './model/particles.ts';
 import { unlinkedSketch } from './model/sketch/links.ts';
 import { defaultPedal, type Pedal, type PedalKind } from './pedals.ts';
@@ -38,6 +39,7 @@ const held = {
     pens: [],
     scenes: [],
     particles: [],
+    flocks: [],
     voices: [],
     drums: [],
     pedals: [],
@@ -124,6 +126,8 @@ const BAND = { playback: { kind: 'playback', store: 'band' } } as const;
 const STUDIO = { playback: { kind: 'playback', store: 'studio' } } as const;
 
 const DRIFT = { playback: { kind: 'playback', store: 'drift' } } as const;
+
+const MURMUR = { playback: { kind: 'playback', store: 'murmur' } } as const;
 
 const swarm = (
     example: (typeof PARTICLE_EXAMPLES)[number]['id'],
@@ -769,6 +773,72 @@ export const STARTERS: readonly Starter[] = [
         },
         formulas: [],
         links: [],
+    },
+    {
+        id: 'starter-murmuration',
+        name: 'Murmuration',
+        summary:
+            'Four thousand birds that steer by each other, drawn towards the bright parts of a drifting noise (Sky, a store with no window: a Noise window costs more to draw than the birds), gathering and scattering as a slow sine swells their cohesion. One simulation replayed exactly, so it scrubs, and its loop dissolves into its own start.',
+        size: { width: 1448, height: 752 },
+        windows: [
+            opened('murmur', 'timeline', 'murmur', { x: 24, y: 48, width: 360, height: 120 }),
+            opened(
+                'gather',
+                'signal',
+                'gather',
+                { x: 24, y: 168, width: 360, height: 236 },
+                MURMUR,
+            ),
+            opened('birds', 'flock', 'birds', { x: 384, y: 48, width: 560, height: 680 }, MURMUR),
+            opened(
+                'out',
+                'output',
+                'output',
+                { x: 944, y: 48, width: 480, height: 620 },
+                { ...MURMUR, in: { kind: 'flock', store: 'birds' } },
+            ),
+        ],
+        stores: [
+            { ...own('murmur', 'timeline', 'Murmuration'), clock: { duration: 12, looping: true } },
+            own('gather', 'signal', 'Gather'),
+            own('sky', 'noise', 'Sky'),
+            own('birds', 'flock', 'Birds'),
+        ],
+        held: {
+            ...held,
+            signals: [
+                ['gather', { ...defaultSignal, shape: 'sine', rate: 1, offset: 1, depth: 0.8 }],
+            ],
+            pedals: [
+                [
+                    'sky',
+                    pedal(
+                        'noise',
+                        { scale: 1.5, octaves: 3, warp: 0.3, speed: 1, seed: 3 },
+                        {},
+                        'perlin',
+                    ),
+                ],
+            ],
+            flocks: [
+                [
+                    'birds',
+                    {
+                        ...defaultFlock,
+                        count: 4096,
+                        pull: 1.2,
+                        warm: 0.5,
+                        sources: { ...defaultFlock.sources, in: 'sky', cohesion: 'gather' },
+                    },
+                ],
+            ],
+        },
+        formulas: [],
+        links: [
+            { a: 'murmur', b: 'gather' },
+            { a: 'murmur', b: 'birds' },
+            { a: 'birds', b: 'out' },
+        ],
     },
     {
         id: 'starter-light-show',
