@@ -2538,7 +2538,20 @@ a theme.
   The pass header's spare float carries the time (`Settings.time`), set only
   for this pass.
 - At 256 px a frame costs 1 to 3 ms, Worley's fBm about 11; the first takes
-  over 100 ms while its pipeline compiles.
+  over 100 ms while its pipeline compiles. A window zoomed in draws it at
+  2,048 px, and there it is the dearest picture in the app: three octaves cost
+  6 ms (simplex), 14 (value), 21 (Perlin) and 79 (Worley), and a warp triples
+  each, since it is two more fields.
+- **Warp is an `if`, never a `select`**: `select` computes both of its arms,
+  so a warp of 0 cost the two extra fields as well, and every noise without
+  warp was three times as dear as it looked (Perlin at 2,048 px 66 ms, now
+  21).
+- **Worley skips a cell that cannot hold the nearest point**: it visits the
+  middle cell first, then any of the other 80 only if the distance to its
+  nearest corner is under the nearest point found so far. The minimum is the
+  same, so every pixel is too (checked: 16 combinations of kind, warp and
+  octaves drew the same bytes before and after); at 2,048 px it fell from
+  350 ms to 79 without warp and from 339 to 229 with it.
 
 ## Path tracing
 

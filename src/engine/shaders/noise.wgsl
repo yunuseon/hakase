@@ -63,16 +63,23 @@ fn valued(p: vec4f) -> f32 {
 // Nearest of the feature points in the 81 cells around: dark at a point, bright at the cracks between.
 fn cellular(p: vec4f) -> f32 {
     let cell = floor(p);
+    let f = p - cell;
     var nearest = 4.0;
-    for (var index = 0u; index < 81u; index++) {
+    for (var step = 0u; step < 81u; step++) {
+        // From the middle cell outward, so the nearest point is found early and most cells are skipped.
+        let index = (step + 40u) % 81u;
         let offset = vec4f(
             f32(index % 3u),
             f32((index / 3u) % 3u),
             f32((index / 9u) % 3u),
             f32(index / 27u),
         ) - 1.0;
-        let point = cell + offset + hash4(cell + offset);
-        nearest = min(nearest, distance(p, point));
+        // How near any point of that cell could be: a cell further than the nearest point found cannot change the minimum.
+        let gap = select(select(vec4f(0.0), 1.0 - f, offset > vec4f(0.0)), f, offset < vec4f(0.0));
+        if dot(gap, gap) < nearest * nearest {
+            let point = cell + offset + hash4(cell + offset);
+            nearest = min(nearest, distance(p, point));
+        }
     }
 
     return clamp(nearest, 0.0, 1.0) * 2.0 - 1.0;
@@ -211,11 +218,11 @@ fn main(v: Varying) -> @location(0) vec4f {
     let angle = TAU * floor(knob(5)) * settings.time;
     let circle = 0.7 * vec2f(cos(angle), sin(angle));
     let warp = knob(4);
-    let bent = select(
-        p,
-        p + warp * vec2f(layered(p + vec2f(5.2, 1.3), circle), layered(p + vec2f(1.7, 9.2), circle)),
-        warp > 0.0,
-    );
+    var bent = p;
+    // An if, never select: select computes both of its arms, so a warp of 0 cost two whole noise fields more.
+    if warp > 0.0 {
+        bent += warp * vec2f(layered(p + vec2f(5.2, 1.3), circle), layered(p + vec2f(1.7, 9.2), circle));
+    }
     let height = clamp(0.5 + 0.5 * layered(bent, circle), 0.0, 1.0);
 
     return vec4f(vec3f(height), 1.0);
