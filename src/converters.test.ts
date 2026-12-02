@@ -372,20 +372,22 @@ describe('converters reading clocks, cities and habits', () => {
 });
 
 describe('a picture converter', () => {
-    const frame = (r: number, g: number, b: number) =>
-        Uint8Array.from({ length: 16 }, (_, index) => [r, g, b, 255][index % 4] ?? 0);
-    const frames = [frame(0, 0, 0), frame(255, 255, 255), frame(255, 0, 0), frame(0, 0, 255)];
-    const read = (choice: string) =>
-        Array.from(pictureCurve(frames, choice).samples, value => Number(value.toFixed(3)));
-
-    it('reads the brightness of each moment, or one colour of it, as a curve over the loop', () => {
-        expect(read('brightness')).toEqual([0, 1, 0.213, 0.072]);
-        expect(read('red')).toEqual([0, 1, 1, 0]);
-        expect(read('blue')).toEqual([0, 1, 0, 1]);
+    const reading = (red: number, green: number, blue: number, motion: number) => ({
+        red,
+        green,
+        blue,
+        brightness: 0.2126 * red + 0.7152 * green + 0.0722 * blue,
+        motion,
     });
+    const readings = [reading(0, 0, 0, 0.5), reading(1, 1, 1, 1), reading(1, 0, 0, 0.25)];
+    const read = (choice: string) =>
+        Array.from(pictureCurve(readings, choice).samples, value => Number(value.toFixed(3)));
 
-    it('reads motion as the change from the moment before, the first from the last', () => {
-        expect(read('motion')).toEqual([0.072, 1, 0.787, 0.14]);
+    it('reads one number of each moment as a curve over the loop', () => {
+        expect(read('brightness')).toEqual([0, 1, 0.213]);
+        expect(read('red')).toEqual([0, 1, 1]);
+        expect(read('blue')).toEqual([0, 1, 0]);
+        expect(read('motion')).toEqual([0.5, 1, 0.25]);
     });
 
     it('takes a sketch, a scene, particles, a flock or a pedal, never a level', () => {

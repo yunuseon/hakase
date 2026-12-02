@@ -5,15 +5,6 @@ says what done looks like. When an item lands, delete it here and describe the
 result in `AGENTS.md`, which says how the app _is_; this file says what is
 next. An idea that is not decided yet belongs in a conversation, not here.
 
-## Readings: picture → level reduced on the GPU
-
-Decided: a reading's 64 moments are reduced on the GPU to five numbers each
-(red, green, blue, brightness, motion) and read back once, 1.3 KB, instead of
-averaging into a 256 KB atlas read back and reduced on the CPU.
-`PictureFrames` hands over readings rather than pixels. Done looks like Light
-band and Noise song reading the same as before within a level in 255, with
-the atlas, `readAtlas` and `cellsOf` gone.
-
 ## Pictures: one exporter, any window headless
 
 Decided after the path tracer: every picture is already drawn once by the

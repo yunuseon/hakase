@@ -13,7 +13,15 @@ export type Ports = {
     readonly now: () => number;
 };
 
+export type PictureReading = {
+    readonly red: number;
+    readonly green: number;
+    readonly blue: number;
+    readonly brightness: number;
+    readonly motion: number;
+};
+
 export type PictureFrames = (
     image$: Observable<Image>,
     seconds$: Observable<number>,
-) => Observable<readonly Uint8Array[] | null>;
+) => Observable<readonly PictureReading[] | null>;

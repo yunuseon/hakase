@@ -3114,17 +3114,25 @@ and keep their draft while focused.
   the playhead: `pictureFrames$` (`engine/levels.ts`) cooks the recipe at 64
   moments in order, at 128 px in a lane of its own (`'level'`, so a live
   simulation is never thrown back), playing the loop once unkept first when
-  the recipe has history (`hasHistory`, now in `image.ts`). Each moment is
-  averaged by the strip's box filter into a 32 px cell of an 8 x 8 atlas
-  (`averagedInto`, through a scratch target and an exact blit, never reading a
-  stage's output), eight moments per animation frame, and the atlas is read
-  **once** at the end (`readAtlas`, `cellsOf`). Both shortcuts were measured
-  and dropped: all 64 draws and reads in one go held the page for 85 to 110 ms,
-  and a read per moment was worse, seven frames of about 60 ms, because every
-  synchronous `readPixels` waited for everything queued, every window's drawing
-  included. That was WebGL; under WebGPU the read is `mapAsync`, which never
-  holds the page, and is still read once.
-  `pictureCurve` (pure, in `converters.ts`) turns the frames into the curve,
+  the recipe has history (`hasHistory`, now in `image.ts`), eight moments per
+  animation frame. Each moment is averaged by the strip's box filter into a
+  32 px cell (`averagedCell`, a scratch target, never a stage's output) and
+  **reduced on the GPU** to five numbers, red, green, blue, brightness and
+  motion (`reading.wgsl`, `engine/readings.ts`): one workgroup sums the cell
+  in a fixed tree, so a picture always reads the same, and keeps the moment's
+  brightness for the next one's motion; the first moment's motion waits for
+  the last (`close`). The 64 × 5 floats are read **once** at the end, 1.3 KB
+  by `mapAsync`, as `PictureReading`s. It replaced an 8 x 8 atlas read back
+  whole and cut and summed on the CPU: the same numbers (checked on three
+  pictures, all five readings, to under a ten-thousandth of a level), but the
+  read and the cutting cost 14 to 24 ms of script in one frame, and now the
+  reductions cost under a millisecond of script spread over the frames that
+  draw the moments, and the read none that holds the page. More moments or a
+  region of the picture would now cost only GPU time. Under WebGL, all 64
+  draws and reads in one go had held the page for 85 to 110 ms, and a read per
+  moment was worse, because every synchronous `readPixels` waited for
+  everything queued.
+  `pictureCurve` (pure, in `converters.ts`) picks one number of each reading,
   so changing the reading redraws nothing. It runs only when the recipe or
   the loop length changes, debounced by 250 ms like an evolving strip, never
   per frame. `main.ts` hands the engine stream to `levelsOf`, which therefore

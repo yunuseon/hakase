@@ -65,7 +65,6 @@ export type SignalCommand =
     | { readonly kind: 'nudge'; readonly param: Field; readonly by: number }
     | { readonly kind: 'drag-wave'; readonly dx: number; readonly dy: number }
     | { readonly kind: 'step-count'; readonly count: StepCount }
-    // From and to as fractions of the editor, so a fast stroke still sets every step it crossed.
     | { readonly kind: 'draw'; readonly from: Point; readonly to: Point }
     | { readonly kind: 'source'; readonly param: SourceParam; readonly source: string | null };
 

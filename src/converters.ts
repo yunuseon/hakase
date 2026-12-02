@@ -3,6 +3,7 @@ import { DRUM_LABELS, DRUMS } from './model/drums.ts';
 import type { FocusView } from './model/focus.ts';
 import { clamp } from './lib/math.ts';
 import type { PortType } from './port-types.ts';
+import type { PictureReading } from './ports.ts';
 import { curveOf, type Curve, type Driver } from './shared/curve.ts';
 import { driverAt } from './shared/signal.ts';
 import type { Habits } from './model/habits.ts';
@@ -770,31 +771,17 @@ export const habitsBit = (habits: Habits, item: string | null, today: string): n
     return Number(picked.length > 0 && picked.every(({ done }) => done.includes(today)));
 };
 
-const luma = (frame: Uint8Array, at: number) =>
-    (0.2126 * (frame[at] ?? 0) + 0.7152 * (frame[at + 1] ?? 0) + 0.0722 * (frame[at + 2] ?? 0)) /
-    255;
+const readingIn = (reading: PictureReading, choice: string): number =>
+    choice === 'red'
+        ? reading.red
+        : choice === 'green'
+          ? reading.green
+          : choice === 'blue'
+            ? reading.blue
+            : choice === 'motion'
+              ? reading.motion
+              : reading.brightness;
 
-const frameLevel = (frame: Uint8Array, before: Uint8Array, choice: string): number => {
-    const pixels = Math.max(1, Math.floor(frame.length / 4));
-    const channel = choice === 'red' ? 0 : choice === 'green' ? 1 : choice === 'blue' ? 2 : -1;
-    let sum = 0;
-
-    for (let pixel = 0; pixel < pixels; pixel += 1) {
-        const at = pixel * 4;
-
-        sum +=
-            choice === 'motion'
-                ? Math.abs(luma(frame, at) - luma(before, at))
-                : channel >= 0
-                  ? (frame[at + channel] ?? 0) / 255
-                  : luma(frame, at);
-    }
-
-    return sum / pixels;
-};
-
-export const pictureCurve = (frames: readonly Uint8Array[], choice: string): Curve => ({
-    samples: Float32Array.from(frames, (frame, index) =>
-        frameLevel(frame, frames[(index + frames.length - 1) % frames.length] ?? frame, choice),
-    ),
+export const pictureCurve = (readings: readonly PictureReading[], choice: string): Curve => ({
+    samples: Float32Array.from(readings, reading => readingIn(reading, choice)),
 });

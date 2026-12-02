@@ -38,7 +38,7 @@ import {
 import { isPicturePedal, PEDALS, type PicturePedalKind } from '../pedals.ts';
 import type { Size } from '../layout/frame.ts';
 import type { Rgb } from '../lib/color.ts';
-import { BUFFER, MAP, STAGE, TEXTURE } from '../lib/gpu.ts';
+import { BUFFER, STAGE, TEXTURE } from '../lib/gpu.ts';
 import {
     createInkPass,
     inked,
@@ -78,6 +78,7 @@ import {
     swarmFor,
     type ParticlePass,
 } from './particles.ts';
+import { createReadingPass, type ReadingPass } from './readings.ts';
 import {
     createFlight,
     createFlockPass,
@@ -235,7 +236,8 @@ export type Engine = {
     readonly blank: Target;
     readonly ink: InkPass;
     readonly sheets: Map<string, Sheet>;
-    readonly films: Map<'strip' | 'level' | 'level-cell', Film>;
+    readonly films: Map<'strip' | 'level-cell', Film>;
+    readonly readings: ReadingPass;
     readonly sources: Map<string, Source>;
     readonly entries: Map<string, Entry>;
     readonly checks: Map<string, Promise<FormulaCheck>>;
@@ -372,6 +374,7 @@ export const createEngine = async (): Promise<Engine> => {
         ink: createInkPass(device, FORMAT),
         sheets: new Map(),
         films: new Map(),
+        readings: createReadingPass(device),
         sources: new Map(),
         entries: new Map(),
         checks: new Map(),
@@ -1409,7 +1412,7 @@ export const filmFor = (engine: Engine, width: number, height: number, now: numb
     return film.target;
 };
 
-const filmOf = (engine: Engine, key: 'level' | 'level-cell', side: number, now: number): Target => {
+const filmOf = (engine: Engine, key: 'level-cell', side: number, now: number): Target => {
     const known = engine.films.get(key);
     const film =
         known !== undefined && known.target.width === side
@@ -1426,17 +1429,14 @@ const filmOf = (engine: Engine, key: 'level' | 'level-cell', side: number, now: 
     return film.target;
 };
 
-// Averaged into a cell of a target of its own, never read from a stage: a read waits for every queued draw, so a curve reads once.
-export const averagedInto = (
+// Averaged into a target of its own, never read from a stage: the reduction reads it after the stage has moved on.
+export const averagedCell = (
     engine: Engine,
     picture: Picture | null,
-    at: { readonly x: number; readonly y: number },
     cell: number,
-    atlas: number,
     now: number,
-): void => {
+): Target => {
     const scratch = filmOf(engine, 'level-cell', cell, now);
-    const cells = filmOf(engine, 'level', atlas, now);
 
     runPass(
         engine,
@@ -1445,44 +1445,8 @@ export const averagedInto = (
         { factor: Math.max(1, Math.round((picture?.width ?? cell) / cell)) },
         { in0: picture?.view ?? engine.blank.view },
     );
-    const encoder = engine.device.createCommandEncoder();
-    encoder.copyTextureToTexture(
-        { texture: scratch.texture },
-        { texture: cells.texture, origin: { x: at.x, y: at.y } },
-        { width: cell, height: cell },
-    );
-    engine.device.queue.submit([encoder.finish()]);
-};
 
-export const readAtlas = async (
-    engine: Engine,
-    atlas: number,
-    now: number,
-): Promise<Uint8Array> => {
-    const { device } = engine;
-    const bytesPerRow = Math.ceil((atlas * 4) / 256) * 256;
-    const buffer = device.createBuffer({
-        size: bytesPerRow * atlas,
-        usage: BUFFER.MAP_READ | BUFFER.COPY_DST,
-    });
-    const encoder = device.createCommandEncoder();
-    encoder.copyTextureToBuffer(
-        { texture: filmOf(engine, 'level', atlas, now).texture },
-        { buffer, bytesPerRow, rowsPerImage: atlas },
-        { width: atlas, height: atlas },
-    );
-    device.queue.submit([encoder.finish()]);
-    await buffer.mapAsync(MAP.READ);
-    const rows = new Uint8Array(buffer.getMappedRange());
-    const pixels = Uint8Array.from({ length: atlas * atlas * 4 }, (_, index) => {
-        const row = Math.floor(index / (atlas * 4));
-
-        return rows[row * bytesPerRow + (index % (atlas * 4))] ?? 0;
-    });
-    buffer.unmap();
-    buffer.destroy();
-
-    return pixels;
+    return scratch;
 };
 
 // The canvas is sized to each picture: a window's bitmap takes the whole canvas, and handing it over costs nothing.
