@@ -61,6 +61,7 @@ const frameAt = (
             lane: 'export',
             samples: samplesWanted(image, 'export'),
             traceSide: null,
+            budget: null,
         },
         performance.now(),
     );

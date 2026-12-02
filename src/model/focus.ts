@@ -196,7 +196,6 @@ export const finished = (before: Timers, after: Timers): number =>
         return was !== undefined && focus.completed > was.completed;
     }).length;
 
-// Running timers are kept as they last stood still, so storage settles while one runs.
 export const restedTimers = (kept: Timers, now: Timers): Timers => {
     const next = new Map(
         [...now].map(([store, focus]) => [

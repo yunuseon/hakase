@@ -313,3 +313,5 @@ export const chunksOf = (
 
         return open ? [...chunks.slice(0, -1), [...last, step]] : [...chunks, [step]];
     }, []);
+
+export const gridSide = (radius: number): number => Math.max(1, Math.floor(2 / radius));

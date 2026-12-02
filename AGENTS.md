@@ -2895,13 +2895,38 @@ for steps before the seed.
   its target (`flightStart`): its own, a checkpoint, or the seed. A checkpoint
   holds the very bits the replay reached, so it stays exact (checked: a scrub
   back and forward again draws the same bytes). With 4,096 birds and a 12 s
-  loop, the first replay to the end took 1.5 s, and every jump after took
-  2 to 4 ms.
-- **Neighbours are summed by brute force over workgroup tiles, in a fixed
-  order.** A grid filled with atomics would be faster but would sum in a
-  different order each run, and a flock magnifies a last-bit difference into
-  another flock. Measured per step: 0.10 ms at 512 birds, 0.35 at 2,048, 1.1 at
-  4,096, 2.9 at 8,192, the cap.
+  loop, the first replay to near the end takes about half a second and a jump
+  after it 17 to 26 ms. **The bird buffers need `COPY_DST`**: without it a
+  restore from a checkpoint failed validation and dropped its whole submit, so
+  nothing ran, the old picture stayed, and an "exact" check compared a picture
+  with itself. The first measurement of checkpoints (2 to 4 ms a jump) was that.
+- **Neighbours come from a grid, summed in integers.** Each step clears a grid
+  of cells at least as wide as a bird sees (`gridSide`), counts the birds into
+  it with atomics, scans the counts in one workgroup and scatters the birds
+  into cell order; a bird then looks only in the nine cells around it. Atomics
+  list a cell's birds in a different order each run, and a float sum taken in
+  another order differs in its last bit, which a flock magnifies into another
+  flock, so every contribution is rounded to a fixed point (1/16384) and summed
+  as integers, the same in any order (checked: two independent replays draw the
+  same bytes). It replaced brute force over workgroup tiles; per step 0.07 ms
+  at 512 birds, 0.16 at 2,048, 0.51 at 4,096, 1.08 at 8,192, the cap, against
+  0.10, 0.35, 1.1 and 2.9. Dense clumps keep it from being cheaper: hundreds of
+  birds can be in sight of each other.
+- **An edit catches up over frames, drawing a draft meanwhile.** Any change to
+  what the simulation is made of (`sameFlight`) means its whole history again,
+  about 0.4 s of GPU at 4,096 birds, which made every slider tick stall the
+  app. A window's moment carries a `budget` (`STEP_BUDGET`, 2^17 bird-steps, 32
+  steps at 4,096), and a replay spends at most that a cook; exports, strips,
+  readings and fields pass `null` and replay at once, exactly. While the
+  replay is behind, the flock as it stood (`draft`, swapped out of the main
+  track only if that had caught up, or a second edit would hand it a half-made
+  flock) carries on under the new settings and is what is drawn; `cook` redraws
+  a flock that is behind (`catching`) and `view$` keeps cooking each frame
+  until it is not (`caughtUp$`, `behindIn`), paused or not, and then nothing
+  runs. **A budget is spent once a frame per flock**, not once per window
+  (`spentIn`): the Flock window and an Output on it each spending one held a
+  drag at 37 fps. Dragging a slider every frame now holds 60 (p95 18 ms); an
+  edit settles in about 33 frames, to the bytes an unbudgeted replay draws.
 - **Separation acts only close by**, within the lesser of 0.3 of the sight
   and `1.2 / √count`: across the whole sight it spaced the flock evenly, and a
   large flock covered the whole sky and could only tile it. With it, the

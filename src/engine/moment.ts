@@ -1,3 +1,4 @@
+import { STEP_BUDGET } from './flock.ts';
 import { combineLatest, of, timer, type Observable } from 'rxjs';
 import { distinctUntilChanged, map, switchMap } from 'rxjs/operators';
 import { centre, samePointer, steppedRatio, type Pointer } from '../model/sketch/params.ts';
@@ -83,6 +84,7 @@ export const chainShowing$ = (
                     lane: '',
                     samples: 1,
                     traceSide: PREVIEW_TRACE_SIDE,
+                    budget: STEP_BUDGET,
                 },
                 slot,
             };
@@ -120,6 +122,7 @@ export const windowShowing$ = (
                     lane: '',
                     samples: 1,
                     traceSide: PREVIEW_TRACE_SIDE,
+                    budget: STEP_BUDGET,
                 },
                 slot: pixels,
             };

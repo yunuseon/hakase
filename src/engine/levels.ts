@@ -58,6 +58,7 @@ const drawSteps = (
                 lane: 'level',
                 samples: LEVEL_SAMPLES,
                 traceSide: null,
+                budget: null,
             },
             now,
         );

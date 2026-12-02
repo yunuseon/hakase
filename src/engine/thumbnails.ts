@@ -152,6 +152,7 @@ export const filmstrip$ = (
                                     samples: TILE_SAMPLES,
                                     // A trace has no small dots to lose, so it skips the supersampling: 8x cost 200 ms a tile.
                                     traceSide: Math.max(tile.width, tile.height),
+                                    budget: null,
                                     lane: 'strip',
                                 },
                                 now,

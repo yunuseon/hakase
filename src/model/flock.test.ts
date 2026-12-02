@@ -4,6 +4,7 @@ import {
     chunksOf,
     defaultFlock,
     flightStart,
+    gridSide,
     FLOCK_EXAMPLES,
     flockMoment,
     momentOfStep,
@@ -112,6 +113,13 @@ describe('replaying a flight', () => {
     it('keeps about two dozen checkpoints however long the loop, never closer than a second', () => {
         expect(checkpointEvery(8, defaultFlock)).toBe(60);
         expect(checkpointEvery(60, { rate: 60, warm: 1 })).toBe(300);
+    });
+
+    it('cuts the sky into cells no narrower than a bird sees', () => {
+        expect(gridSide(0.12)).toBe(16);
+        expect(2 / gridSide(0.12)).toBeGreaterThanOrEqual(0.12);
+        expect(gridSide(0.5)).toBe(4);
+        expect(gridSide(1.5)).toBe(1);
     });
 
     it('cuts a replay where checkpoints fall and where a submit is full', () => {

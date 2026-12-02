@@ -10,12 +10,14 @@ import {
     EMPTY,
     from,
     Observable,
+    scheduled,
     type ObservableInput,
 } from 'rxjs';
 import {
     auditTime,
     catchError,
     concatMap,
+    expand,
     map,
     repeat,
     scan,
@@ -38,6 +40,7 @@ import {
 import type { Stroke } from '../shared/stroke.ts';
 import {
     backdropOf,
+    behindIn,
     checkFormula,
     checkScene,
     COMPILED,
@@ -103,6 +106,17 @@ const framed = (engine: Engine, image: Image, { moment, slot }: Showing): Observ
     }
 };
 
+const caughtUp$ = (engine: Engine, image: Image, showing: Showing): Observable<View> =>
+    from(framed(engine, image, showing)).pipe(
+        expand(() =>
+            behindIn(engine, image, showing.moment.lane)
+                ? scheduled([showing], animationFrameScheduler).pipe(
+                      concatMap(each => framed(engine, image, each)),
+                  )
+                : EMPTY,
+        ),
+    );
+
 type Changed = {
     readonly image: Image;
     readonly showing: Showing | null;
@@ -161,7 +175,7 @@ export const view$ = (image$: Observable<Image>, showing$: Observable<Showing>):
                           image.kind === 'none' || showing === null
                               ? from([{ kind: 'empty' } as const])
                               : refined$(image, showing, movingSide(moving)).pipe(
-                                    concatMap(each => framed(engine, image, each)),
+                                    concatMap(each => caughtUp$(engine, image, each)),
                                 ),
                       ),
                   ),

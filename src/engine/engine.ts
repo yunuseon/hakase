@@ -113,6 +113,7 @@ export type Moment = {
     readonly lane: string;
     readonly samples: number;
     readonly traceSide: number | null;
+    readonly budget: number | null;
 };
 
 export type SceneCheck = { readonly ok: true } | { readonly ok: false; readonly message: string };
@@ -1080,6 +1081,7 @@ const fieldFor = (
                 dotScale: 1,
                 samples: 2,
                 traceSide: null,
+                budget: null,
             },
             now,
         );
@@ -1188,6 +1190,11 @@ const drawFlock = (
         bilinear: engine.samplers.bilinear,
         field: field === null ? null : { view: field.view, layers: FIELD_LAYERS },
         backdrop: backdropOf(image),
+        budget: moment.budget,
+        frame:
+            typeof document.timeline.currentTime === 'number'
+                ? document.timeline.currentTime
+                : null,
     });
 };
 
@@ -1253,7 +1260,16 @@ const sameFrame = (a: Size | null, b: Size | null): boolean =>
     a === null || b === null ? a === b : a.width === b.width && a.height === b.height;
 
 export type Why =
-    'new' | 'recipe' | 'moment' | 'pass' | 'pointer' | 'frame' | 'dots' | 'samples' | 'input';
+    | 'new'
+    | 'recipe'
+    | 'moment'
+    | 'pass'
+    | 'pointer'
+    | 'frame'
+    | 'dots'
+    | 'samples'
+    | 'input'
+    | 'catching';
 
 export const whyCooked = (
     cooked: Cooked | null,
@@ -1278,6 +1294,12 @@ export const whyCooked = (
                     : stage.kind === 'traced' && parts < partsOf(moment.samples)
                       ? 'samples'
                       : null;
+
+const catching = (engine: Engine, stage: Stage, lane: string): boolean =>
+    stage.kind === 'flock' && engine.flights.get(keyOf(stage.store, lane))?.flight.behind === true;
+
+export const behindIn = (engine: Engine, image: Image, lane: string): boolean =>
+    drawnStagesOf(image).some(stage => catching(engine, stage, lane));
 
 export const COOKED = 'hakase:cooked';
 
@@ -1308,7 +1330,9 @@ export const cook = (engine: Engine, image: Image, moment: Moment, now: number):
                         ),
                 )
                     ? 'input'
-                    : null);
+                    : catching(engine, stage, moment.lane)
+                      ? 'catching'
+                      : null);
             const same = why === null || why === 'samples';
 
             if (why !== null) {

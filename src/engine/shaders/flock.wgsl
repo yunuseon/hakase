@@ -9,7 +9,8 @@ struct Settings {
     samples: u32,
     perLoop: f32,
     warmSteps: f32,
-    spare: vec2f,
+    grid: u32,
+    spare: u32,
 };
 
 struct Step {
@@ -26,9 +27,15 @@ struct Step {
 @group(0) @binding(4) var bilinear: sampler;
 @group(0) @binding(5) var<storage, read> stateIn: array<vec4f>;
 @group(0) @binding(6) var<storage, read_write> stateOut: array<vec4f>;
+@group(1) @binding(0) var<storage, read_write> counts: array<atomic<u32>>;
+@group(1) @binding(1) var<storage, read_write> starts: array<u32>;
+@group(1) @binding(2) var<storage, read_write> fill: array<atomic<u32>>;
+@group(1) @binding(3) var<storage, read_write> sorted: array<u32>;
+@group(1) @binding(4) var<storage, read_write> cellOf: array<u32>;
 
 const TAU = 6.28318530718;
-const TILE = 256u;
+const LANES = 256u;
+const FIXED = 16384.0;
 const CLOSE = 0.3;
 const SPACE = 1.2;
 const SEPARATION = 0u;
@@ -37,7 +44,7 @@ const COHESION = 2u;
 const SPEED = 3u;
 const PULL = 4u;
 
-var<workgroup> tile: array<vec4f, TILE>;
+var<workgroup> partial: array<u32, LANES>;
 
 fn pcg(v: u32) -> u32 {
     let state = v * 747796405u + 2891336453u;
@@ -107,39 +114,119 @@ fn seed(@builtin(global_invocation_id) id: vec3u) {
     );
 }
 
+fn cellAt(p: vec2f) -> vec2u {
+    let g = settings.grid;
+
+    return min(vec2u((p + 1.0) * 0.5 * f32(g)), vec2u(g - 1u));
+}
+
 @compute @workgroup_size(256)
-fn advance(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_index) local: u32) {
+fn clear(@builtin(global_invocation_id) id: vec3u) {
+    if id.x < settings.grid * settings.grid {
+        atomicStore(&counts[id.x], 0u);
+    }
+}
+
+@compute @workgroup_size(256)
+fn count(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+
+    if i >= settings.count {
+        return;
+    }
+
+    let at = cellAt(stateIn[i].xy);
+    let cell = at.y * settings.grid + at.x;
+    cellOf[i] = cell;
+    atomicAdd(&counts[cell], 1u);
+}
+
+@compute @workgroup_size(256)
+fn scan(@builtin(local_invocation_index) lane: u32) {
+    let cells = settings.grid * settings.grid;
+    let per = (cells + LANES - 1u) / LANES;
+    let begin = min(lane * per, cells);
+    let end = min(begin + per, cells);
+    var total = 0u;
+
+    for (var cell = begin; cell < end; cell++) {
+        total += atomicLoad(&counts[cell]);
+    }
+    partial[lane] = total;
+    workgroupBarrier();
+
+    for (var reach = 1u; reach < LANES; reach *= 2u) {
+        let before = select(0u, partial[max(lane, reach) - reach], lane >= reach);
+        workgroupBarrier();
+        partial[lane] += before;
+        workgroupBarrier();
+    }
+
+    var run = partial[lane] - total;
+    for (var cell = begin; cell < end; cell++) {
+        starts[cell] = run;
+        atomicStore(&fill[cell], run);
+        run += atomicLoad(&counts[cell]);
+    }
+}
+
+@compute @workgroup_size(256)
+fn scatter(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+
+    if i < settings.count {
+        sorted[atomicAdd(&fill[cellOf[i]], 1u)] = i;
+    }
+}
+
+// Each neighbouring cell once, however few there are: with two across, the cell left and the cell right are the same one.
+fn around(g: u32) -> vec2i {
+    return vec2i(select(0, -1, g >= 2u), select(0, 1, g >= 3u));
+}
+
+fn fixed(v: vec2f) -> vec2i {
+    return vec2i(round(v * FIXED));
+}
+
+@compute @workgroup_size(256)
+fn advance(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
     let alive = i < settings.count;
     let me = stateIn[min(i, settings.count - 1u)];
     let r = settings.radius;
     // Personal space shrinks as the flock grows, or a large flock covers the whole sky and can only tile it.
     let close = min(r * CLOSE, SPACE / sqrt(f32(settings.count)));
-    var seen = 0.0;
-    var away = vec2f(0.0);
-    var heading = vec2f(0.0);
-    var offset = vec2f(0.0);
+    let g = i32(settings.grid);
+    let home = vec2i(cellAt(me.xy));
+    let span = around(settings.grid);
+    var seen = 0u;
+    // In integers: the grid lists each cell's birds in whatever order the atomics fell, and an integer sum is the same in any order.
+    var away = vec2i(0);
+    var heading = vec2i(0);
+    var offset = vec2i(0);
 
-    // In a fixed order, never by atomics: a sum taken in another order differs in its last bit, and a flock magnifies it.
-    for (var base = 0u; base < settings.count; base += TILE) {
-        tile[local] = stateIn[min(base + local, settings.count - 1u)];
-        workgroupBarrier();
+    for (var dy = span.x; dy <= span.y; dy++) {
+        for (var dx = span.x; dx <= span.y; dx++) {
+            let at = (home + vec2i(dx, dy) + g) % g;
+            let cell = u32(at.y * g + at.x);
+            let first = starts[cell];
+            let n = atomicLoad(&counts[cell]);
 
-        let n = min(TILE, settings.count - base);
-        for (var k = 0u; k < n; k++) {
-            let other = tile[k];
-            let d = apart(other.xy - me.xy);
-            let near = dot(d, d);
+            for (var k = 0u; k < n; k++) {
+                let j = sorted[first + k];
+                let other = stateIn[j];
+                let d = apart(other.xy - me.xy);
+                let near = dot(d, d);
 
-            if base + k != i && near < r * r && near > 0.0 {
-                let distance = sqrt(near);
-                seen += 1.0;
-                away -= d / distance * max(0.0, 1.0 - distance / close);
-                heading += other.zw;
-                offset += d;
+                if j != i && near < r * r && near > 0.0 {
+                    let distance = sqrt(near);
+                    seen += 1u;
+                    away += fixed(-d / distance * max(0.0, 1.0 - distance / close));
+                    heading += fixed(other.zw);
+                    offset += fixed(d);
+                }
             }
         }
-        workgroupBarrier();
     }
 
     if !alive {
@@ -150,10 +237,11 @@ fn advance(@builtin(global_invocation_id) id: vec3u, @builtin(local_invocation_i
     let speed = curve(SPEED, moment);
     var steer = vec2f(0.0);
 
-    if seen > 0.0 {
-        steer += curve(SEPARATION, moment) * away * speed * 2.0;
-        steer += curve(ALIGNMENT, moment) * (heading / seen - me.zw);
-        steer += curve(COHESION, moment) * (offset / seen) / r * speed;
+    if seen > 0u {
+        let many = f32(seen);
+        steer += curve(SEPARATION, moment) * vec2f(away) / FIXED * speed * 2.0;
+        steer += curve(ALIGNMENT, moment) * (vec2f(heading) / FIXED / many - me.zw);
+        steer += curve(COHESION, moment) * (vec2f(offset) / FIXED / many) / r * speed;
     }
 
     let time = f32(current.step) * settings.dt;

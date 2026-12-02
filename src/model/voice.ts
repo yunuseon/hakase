@@ -373,7 +373,6 @@ const heldAt = (notes: readonly Note[], t: number) => {
             : current.to - current.from;
 };
 
-// How loud the voice is as heard, envelope and all: an instrument's own, so a sketch flares as each note sounds.
 export const heardAt = (sounding: Sounding, notes: readonly Note[], t: number, seconds: number) => {
     const { voice } = sounding;
 
