@@ -29,13 +29,16 @@ import { STARTERS } from '../starters.ts';
 import type { Chrome } from './chrome.graph.ts';
 import type { Projections } from './projections.graph.ts';
 import type { Timekeeping } from './timekeeping.graph.ts';
+import type { Intents } from './intents.graph.ts';
 
 type Reads = Pick<Chrome, 'terminal'> &
-    Pick<Projections, 'workspace$' | 'blueprints$'> &
-    Pick<Timekeeping, 'playbacks$'> & {
+    Pick<Projections, 'workspace$' | 'blueprints$' | 'documents$' | 'history$'> &
+    Pick<Timekeeping, 'playbacks$'> &
+    Pick<Intents, 'picked$'> & {
         readonly says$: Observable<Say>;
         readonly surfaces$: Observable<Surfacing>;
         readonly inputs$: Observable<AppSignal>;
+        readonly wall$: Observable<number>;
     };
 
 type Asked = {
@@ -62,6 +65,10 @@ export const terminalOf = ({
     says$,
     surfaces$,
     inputs$,
+    documents$,
+    wall$,
+    history$,
+    picked$,
 }: Reads) => {
     const latest$ = surfaces$.pipe(
         scan(
@@ -75,17 +82,35 @@ export const terminalOf = ({
         playbacks$,
         blueprints$,
         latest$,
+        documents$,
+        wall$,
+        history$.pipe(
+            map(({ steps, cursor }) => ({ labels: steps.map(({ label }) => label), cursor })),
+        ),
     ]).pipe(
-        map(([workspace, clocks, saved, surfaces]) => ({
+        map(([workspace, clocks, saved, surfaces, documents, now, steps]) => ({
             workspace,
             clocks,
             blueprints: [...STARTERS, ...saved.items].map(({ id, name }) => ({ id, name })),
             surfaces,
+            documents,
+            now,
+            steps,
         })),
     );
 
     const heard$: Observable<Heard> = merge(
         terminal.changes$.pipe(map((ask): Asked => ({ key: DROP_DOWN, ask }))),
+        picked$.pipe(
+            mergeMap((picked): Asked[] =>
+                picked.kind === 'say'
+                    ? [
+                          { key: DROP_DOWN, ask: { kind: 'open' } },
+                          { key: DROP_DOWN, ask: { kind: 'submit', text: picked.text, id: null } },
+                      ]
+                    : [],
+            ),
+        ),
         says$.pipe(
             map(({ text, id }): Asked => ({ key: DROP_DOWN, ask: { kind: 'submit', text, id } })),
         ),

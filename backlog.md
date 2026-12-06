@@ -5,17 +5,6 @@ says what done looks like. When an item lands, delete it here and describe the
 result in `AGENTS.md`, which says how the app _is_; this file says what is
 next. An idea that is not decided yet belongs in a conversation, not here.
 
-## The rest of the command language
-
-Decided with the terminal window (see "The command language and the terminal"
-in AGENTS.md): verbs of their own for the views that are not panels (agenda
-blocks, tickets, paint strokes), section actions (a group's reset, `press`),
-the palette as the language's fuzzy picker, and `undo` naming the step it took
-back.
-
-Done looks like adding an agenda block, a ticket with a tag and a paint stroke
-from a terminal window aimed at each, every one a step of its own.
-
 ## Feinschliff 3: full screen and feel
 
 - **Present a picture full screen** (Sketch, Scene, pedals, Output): browser

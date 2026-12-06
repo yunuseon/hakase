@@ -4041,7 +4041,19 @@ nothing to choose, since the terminal reads no value from what it follows.
 in front on it (`hereOf`) implied: `show`, `set dot size 4` (the last word is
 the value, quoted if it has spaces), `link k1 sweep` for its state's inputs,
 `follow <input> <state>` for its window's, `rename`, and `play`, `pause` and
-`stop` only when it follows a clock. `help` and Tab list only those. A
+`stop` only when it follows a clock, `press <action>` for a window's buttons
+(a group's reset; a section's action or an action row, sent as the click's own
+`{ id, value: true }`, refused while it is disabled), and **verbs of their own**
+for the views that are not panels, offered only where they apply (`only` on a
+`CONNECTED` entry): `block 9:30-11 Deep work` adds today's block with its
+title in one command (`add` carries the title, so it is one step, not an add
+and a rename); `ticket Fix seams #ui !high` adds a ticket with its tags and
+priority; `stroke x,y x,y…` draws through points 0 to 1 (top left 0,0) with
+the paint window's own brush, as one stroke (the first segment `start`s it,
+the rest join), and `fill`, `clear`, `invert`, `soften` and `noise` act on the
+frame being worked on. For an agenda or a ticket list `show` lists what it
+holds. These read the `World`'s documents (only the four they need) and its
+`now`, so the language stays pure. `help` and Tab list only those. A
 session's command (`fit`, `open`, `place`, `undo`…) is refused with a pointer
 to the drop-down or a terminal that follows nothing, which speak the whole
 language; `undo` is among them, because it takes back the session's last
@@ -4072,6 +4084,12 @@ setting its filter's cutoff and choice, linking the cutoff and closing its
 eight windows from a shell was thirteen steps in the browser's history, each
 one undo. `hakase.say(text)` is the same from the console, and returns the
 reply read back from the terminal's log in the same turn.
+
+`undo` and `redo` say what they took back, read from the history's labels and
+cursor in the `World` (`undid: Placed blueprint Groovebox`), and say so when
+there is nothing to take. **The palette speaks the language** through one
+keyword command, `>`: `> fit` is the row "Say in the terminal: fit", and
+picking it opens the drop-down and says the line there, so the reply is seen.
 
 ## Animation and export
 

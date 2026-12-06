@@ -573,6 +573,14 @@ export const chromeStories: readonly Story[] = [
                 clocks: new Map(),
                 blueprints: STARTERS.map(({ id, name }) => ({ id, name })),
                 surfaces: new Map(),
+                documents: {
+                    tickets: new Map(),
+                    agendas: new Map(),
+                    paintings: new Map(),
+                    settings: new Map(),
+                },
+                now: 0,
+                steps: { labels: [], cursor: 0 },
             };
             const heard$ = element.changes$.pipe(
                 map(ask =>

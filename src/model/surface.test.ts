@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { section, type Section } from '../shared/properties.ts';
-import { settingsOf, shownOf, toldOf } from './surface.ts';
+import { actionsOf, pressedOf, settingsOf, shownOf, toldOf } from './surface.ts';
 
 const sections: readonly Section[] = [
     section('sound', 'Sound', [
@@ -93,5 +93,31 @@ describe("a window's surface", () => {
             ok: false,
             lines: ['depth ← Breath: it follows; let it go first'],
         });
+    });
+
+    it('presses an action by its id or label, and refuses one that would change nothing', () => {
+        const reset: readonly Section[] = [
+            {
+                ...section('camera', 'Camera', []),
+                action: { id: 'reset.camera', label: 'reset camera', glyph: '', disabled: false },
+            },
+            {
+                ...section('look', 'Look', []),
+                action: { id: 'reset.look', label: 'reset look', glyph: '', disabled: true },
+            },
+        ];
+
+        expect(actionsOf([...sections, ...reset]).map(({ name }) => name)).toEqual([
+            'reset',
+            'reset.camera',
+            'reset.look',
+        ]);
+        expect(pressedOf(reset, 'reset camera')).toEqual({
+            ok: true,
+            change: { id: 'reset.camera', value: true },
+            shown: 'reset camera',
+        });
+        expect(pressedOf(reset, 'reset look')).toMatchObject({ ok: false });
+        expect(pressedOf(reset, 'launch')).toMatchObject({ ok: false });
     });
 });

@@ -50,9 +50,11 @@ const bootstrap = () => {
     const terminal = terminalOf({
         ...chrome,
         ...core,
+        ...intents,
         says$: import.meta.env.DEV ? merge(consoleSays$, doorSays$) : EMPTY,
         surfaces$: defer(() => windows.surfaces$),
         inputs$: defer(() => windows.inputs$),
+        wall$: ports.wall$,
     });
     const selection = selectionOf({
         ...chrome,

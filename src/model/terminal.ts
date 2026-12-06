@@ -10,6 +10,7 @@ export type Terminal = {
 
 export type TerminalAsk =
     | { readonly kind: 'toggle' }
+    | { readonly kind: 'open' }
     | { readonly kind: 'close' }
     | { readonly kind: 'submit'; readonly text: string }
     | { readonly kind: 'recall'; readonly direction: 'up' | 'down' }
@@ -17,6 +18,7 @@ export type TerminalAsk =
 
 export type TerminalEvent =
     | { readonly kind: 'toggle' }
+    | { readonly kind: 'open' }
     | { readonly kind: 'close' }
     | {
           readonly kind: 'said';
@@ -59,6 +61,8 @@ export const reduceTerminal = (terminal: Terminal, event: TerminalEvent): Termin
     switch (event.kind) {
         case 'toggle':
             return { ...terminal, open: !terminal.open };
+        case 'open':
+            return terminal.open ? terminal : { ...terminal, open: true };
         case 'close':
             return terminal.open ? { ...terminal, open: false } : terminal;
         case 'clear':

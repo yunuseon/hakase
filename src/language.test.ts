@@ -31,6 +31,14 @@ const world: World = {
     ]),
     blueprints: [{ id: 'starter-groovebox', name: 'Groovebox' }],
     surfaces: new Map(),
+    documents: {
+        tickets: new Map(),
+        agendas: new Map(),
+        paintings: new Map(),
+        settings: new Map(),
+    },
+    now: Date.UTC(2026, 11, 6, 12),
+    steps: { labels: ['Opened sketch', 'Placed blueprint Groovebox'], cursor: 2 },
 };
 
 const lines = (text: string) => said(text, world).reply.lines;
@@ -61,7 +69,11 @@ describe('the command language', () => {
         expect(said('place groovebox', world).requests).toEqual([
             { kind: 'place', blueprint: 'starter-groovebox' },
         ]);
-        expect(said('undo 3', world).requests).toHaveLength(3);
+        expect(said('undo 3', world)).toMatchObject({
+            requests: [{ kind: 'run' }, { kind: 'run' }],
+            reply: { lines: ['undid: Placed blueprint Groovebox', 'undid: Opened sketch'] },
+        });
+        expect(said('redo', world).reply.lines).toEqual(['nothing to redo']);
         expect(said('todo oat milk', world).requests).toEqual([
             { kind: 'run', id: 'capture:todo:tickets', text: 'oat milk' },
         ]);
@@ -231,13 +243,14 @@ describe('a terminal window', () => {
         expect(fit.error).toBe(true);
         expect(fit.lines[0]).toContain('drop-down');
         expect(said('help', speaking, 'terminal-1').reply.lines.join(' ')).not.toContain('place');
-        expect(said('play', speaking, 'terminal-1').reply.lines[0]).toContain('is for a clock');
+        expect(said('play', speaking, 'terminal-1').reply.lines[0]).toContain('is for a timeline');
         expect(completed('', speaking, 'terminal-1').candidates).toEqual([
             'help',
             'show',
             'set',
             'link',
             'follow',
+            'press',
             'rename',
         ]);
     });
@@ -268,6 +281,96 @@ describe('a terminal window', () => {
     it('needs a name like any other, while it follows nothing', () => {
         expect(hereOf(world, 'terminal-1')).toBe(null);
         expect(said('set dot size 4', world, 'terminal-1').reply.error).toBe(true);
+    });
+});
+
+describe('verbs of their own', () => {
+    const aimedAt = (kind: 'agenda' | 'tickets' | 'paint', store: string): World => ({
+        ...world,
+        workspace: {
+            ...world.workspace,
+            processes: [
+                ...world.workspace.processes,
+                {
+                    id: 'terminal-2',
+                    program: 'terminal',
+                    store: 'terminal',
+                    frame: { x: 0, y: 0, z: 0, width: 400, height: 300 },
+                    measured: { width: 400, height: 300 },
+                    follows: { target: { kind, store } },
+                },
+            ],
+        },
+    });
+    const signalled = (text: string, aimed: World) =>
+        said(text, aimed, 'terminal-2').requests.map(request =>
+            request.kind === 'signal' ? request.signal.input : request,
+        );
+
+    it('adds a block today, with its title, in one command', () => {
+        expect(signalled('block 9:30-11 Deep work', aimedAt('agenda', 'agenda'))).toEqual([
+            {
+                kind: 'agenda',
+                command: {
+                    kind: 'add',
+                    id: 'block-1',
+                    day: '2026-12-06',
+                    start: 570,
+                    end: 660,
+                    title: 'Deep work',
+                },
+            },
+        ]);
+        expect(
+            said('block 11-9 Backwards', aimedAt('agenda', 'agenda'), 'terminal-2').reply.error,
+        ).toBe(true);
+    });
+
+    it('adds a ticket with its tags and priority in one command', () => {
+        expect(
+            signalled('ticket Fix the seams #UI #canvas !high', aimedAt('tickets', 'tickets')),
+        ).toEqual([
+            {
+                kind: 'ticket',
+                command: {
+                    kind: 'add',
+                    status: null,
+                    title: 'Fix the seams',
+                    parent: null,
+                    tags: ['ui', 'canvas'],
+                    priority: 'high',
+                },
+            },
+        ]);
+    });
+
+    it('draws a stroke through points as one gesture, and acts on the frame', () => {
+        const stroke = signalled('stroke 0.1,0.1 0.5,0.5 0.9,0.1', aimedAt('paint', 'paint'));
+
+        expect(stroke).toHaveLength(2);
+        expect(
+            stroke.map(input =>
+                input.kind === 'paint' && input.command.kind === 'stroke'
+                    ? input.command.start
+                    : null,
+            ),
+        ).toEqual([true, false]);
+        expect(signalled('invert', aimedAt('paint', 'paint'))).toEqual([
+            { kind: 'paint', command: { kind: 'invert', frame: 0 } },
+        ]);
+        expect(said('stroke 0.1', aimedAt('paint', 'paint'), 'terminal-2').reply.error).toBe(true);
+    });
+
+    it('offers a verb only to the program it is for', () => {
+        expect(
+            said('block 9-10 x', aimedAt('tickets', 'tickets'), 'terminal-2').reply.lines[0],
+        ).toContain('agenda');
+        expect(completed('', aimedAt('paint', 'paint'), 'terminal-2').candidates).toContain(
+            'stroke',
+        );
+        expect(completed('', aimedAt('paint', 'paint'), 'terminal-2').candidates).not.toContain(
+            'block',
+        );
     });
 });
 

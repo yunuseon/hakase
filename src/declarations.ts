@@ -1,3 +1,4 @@
+import { ICONS } from './shared/ui/icons.ts';
 import { CONVERTERS, converterTitle, type ConverterKind } from './converters.ts';
 import { GATES, type GateKind } from './gates.ts';
 import {
@@ -322,7 +323,7 @@ export const declarations = {
         id: 'terminal',
         title: 'terminal',
         category: 'system',
-        icon: 'M4 6 L9 11 L4 16 M11 17 H20',
+        icon: ICONS.terminal,
         inputs: { target: targetInput },
     },
     storybook: {

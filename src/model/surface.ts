@@ -259,3 +259,59 @@ export const shownOf = (sections: readonly Section[]): readonly string[] =>
                   ),
               ];
     });
+
+export type Action = { readonly name: string; readonly label: string; readonly disabled: boolean };
+
+export const actionsOf = (sections: readonly Section[]): readonly Action[] =>
+    sections.flatMap(section => [
+        ...(section.action === undefined
+            ? []
+            : [
+                  {
+                      name: section.action.id,
+                      label: section.action.label,
+                      disabled: section.action.disabled,
+                  },
+              ]),
+        ...section.properties.flatMap(property =>
+            property.kind === 'action'
+                ? [
+                      {
+                          name: property.id,
+                          label: property.label,
+                          disabled: property.disabled === true,
+                      },
+                  ]
+                : [],
+        ),
+    ]);
+
+export type Pressed =
+    | { readonly ok: true; readonly change: PropertyChange; readonly shown: string }
+    | { readonly ok: false; readonly lines: readonly string[] };
+
+export const pressedOf = (sections: readonly Section[], name: string): Pressed => {
+    const actions = actionsOf(sections);
+    const action =
+        actions.find(each => each.name === name) ??
+        actions.find(
+            each =>
+                squeezed(each.name) === squeezed(name) || squeezed(each.label) === squeezed(name),
+        );
+
+    return action === undefined
+        ? {
+              ok: false,
+              lines: [
+                  `nothing called ${name} to press`,
+                  `actions: ${actions.map(each => each.label).join(', ') || 'none'}`,
+              ],
+          }
+        : action.disabled
+          ? { ok: false, lines: [`${action.label} would change nothing now`] }
+          : {
+                ok: true,
+                change: { id: action.name, value: true },
+                shown: action.label,
+            };
+};

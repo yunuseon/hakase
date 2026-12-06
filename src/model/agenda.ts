@@ -18,6 +18,7 @@ export type AgendaCommand =
           readonly day: string;
           readonly start: number;
           readonly end: number;
+          readonly title?: string;
       }
     | { readonly kind: 'move'; readonly id: string; readonly start: number }
     | { readonly kind: 'resize'; readonly id: string; readonly end: number }
@@ -53,7 +54,13 @@ export const reduceAgenda = (agenda: Agenda, command: AgendaCommand): Agenda => 
                       made: Math.max(agenda.made, numberOf(command.id)),
                       blocks: [
                           ...agenda.blocks,
-                          { id: command.id, day: command.day, start, end, title: '' },
+                          {
+                              id: command.id,
+                              day: command.day,
+                              start,
+                              end,
+                              title: command.title ?? '',
+                          },
                       ],
                   };
         }

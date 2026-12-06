@@ -22,6 +22,7 @@ const isCaptureTarget = (value: string): value is CaptureTarget =>
     CAPTURES.some(({ target }) => target === value);
 
 export type Picked =
+    | { readonly kind: 'say'; readonly text: string }
     | { readonly kind: 'launch'; readonly program: ProgramId }
     | { readonly kind: 'section'; readonly id: string }
     | { readonly kind: 'step'; readonly direction: Direction }
@@ -87,6 +88,14 @@ export const commandsOf = (
     workspace: Workspace,
     blueprints: readonly { readonly id: string; readonly name: string }[] = [],
 ): readonly Command[] => [
+    {
+        id: 'say',
+        label: 'Say in the terminal',
+        hint: '> …',
+        keyword: '>',
+        group: 'Terminal',
+        icon: ICONS.terminal,
+    },
     ...CAPTURES.flatMap(({ target, program, label }) =>
         captureStores(program, workspace).map(({ id, name }) => ({
             id: `capture:${target}:${id}`,
@@ -130,6 +139,8 @@ export const pickedOf = (id: string, text: string | null): Picked | null => {
     const [kind, value = ''] = id.split(/:(.*)/s);
 
     switch (kind) {
+        case 'say':
+            return text === null || text.trim() === '' ? null : { kind, text: text.trim() };
         case 'capture': {
             const [target = '', store = ''] = value.split(/:(.*)/s);
 

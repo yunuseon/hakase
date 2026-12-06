@@ -1,7 +1,13 @@
 import { declarationOf, inputsFor } from './declarations.ts';
-import type { DocumentAction } from './documents.ts';
+import type { DocumentAction, Documents } from './documents.ts';
+import { emptyAgenda, nextBlockId, SNAP } from './model/agenda.ts';
+import { dayOf } from './lib/day.ts';
+import { defaultTickets, isPriority } from './shared/tickets.ts';
+import { defaultPicture } from './shared/picture.ts';
+import { asPaint } from './settings.ts';
+import { settingsKey } from './stores.ts';
 import { followedBy, storeInputOf } from './inputs.ts';
-import { shownOf, settingsOf, toldOf } from './model/surface.ts';
+import { actionsOf, pressedOf, shownOf, settingsOf, toldOf } from './model/surface.ts';
 import type { PropertyChange, Section } from './shared/properties.ts';
 import { isPedalKind, PEDALS } from './pedals.ts';
 import {
@@ -12,7 +18,7 @@ import {
     type ProgramId,
 } from './protocol.ts';
 import type { Clock } from './shared/playhead.ts';
-import { MAIN, type StoreEntry, type StoreId } from './stores.ts';
+import { MAIN, mainStore, type StoreEntry, type StoreId } from './stores.ts';
 import { listed, type Workspace, type WorkspaceAction } from './workspace.ts';
 
 export const LOOKS = ['paper', 'studio', 'night'] as const;
@@ -36,6 +42,9 @@ export type World = {
     readonly clocks: ReadonlyMap<StoreId, Clock>;
     readonly blueprints: readonly { readonly id: string; readonly name: string }[];
     readonly surfaces: ReadonlyMap<ProcessId, readonly Section[]>;
+    readonly documents: Pick<Documents, 'tickets' | 'agendas' | 'paintings' | 'settings'>;
+    readonly now: number;
+    readonly steps: { readonly labels: readonly string[]; readonly cursor: number };
 };
 
 type Arg =
@@ -54,7 +63,8 @@ type Arg =
     | 'clock'
     | 'own-setting'
     | 'own-link'
-    | 'own-follow';
+    | 'own-follow'
+    | 'own-action';
 
 type Spec = {
     readonly name: string;
@@ -203,7 +213,9 @@ export const hereOf = (world: World, from: ProcessId | null): Here | null => {
 
     return {
         window: namedWindows(world.workspace).find(({ id }) => id === front?.id),
-        store: stores.find(({ id }) => id === target.store),
+        store:
+            stores.find(({ id }) => id === target.store) ??
+            (isProgramId(target.store) ? mainStore(target.store) : undefined),
     };
 };
 
@@ -219,7 +231,11 @@ const shown = (world: World, word: string | undefined, here: Here | null = null)
 
     if (window === undefined) return refused(`no window ${word ?? 'in front'}`);
     if (sections === undefined) return ok([], `${window.name} has no settings to say`);
-    const lines = shownOf(sections);
+    const actions = actionsOf(sections).filter(({ disabled }) => !disabled);
+    const lines = [
+        ...shownOf(sections),
+        ...(actions.length === 0 ? [] : [`press: ${actions.map(({ label }) => label).join(', ')}`]),
+    ];
 
     return ok(
         [],
@@ -423,6 +439,11 @@ const signalTo = (
     },
 });
 
+const signalFor = (store: StoreId, program: ProgramId, input: AppSignal['input']): Request => ({
+    kind: 'signal',
+    signal: { to: 'app', from: 'terminal', store, clock: null, program, input },
+});
+
 const clockCalled = (world: World, word: string | undefined): StoreEntry | StoreId | null => {
     if (word === undefined) {
         return 'timeline';
@@ -611,7 +632,7 @@ type Near = {
     readonly args: readonly Arg[];
     readonly usage: string;
     readonly summary: string;
-    readonly clock?: true;
+    readonly only?: readonly ProgramId[];
 };
 
 const near = (
@@ -619,9 +640,11 @@ const near = (
     args: readonly Arg[],
     usage: string,
     summary: string,
-    clock?: true,
+    only?: readonly ProgramId[],
 ): Near =>
-    clock === undefined ? { name, args, usage, summary } : { name, args, usage, summary, clock };
+    only === undefined ? { name, args, usage, summary } : { name, args, usage, summary, only };
+
+const FRAME_ACTIONS = ['clear', 'invert', 'soften', 'noise'] as const;
 
 export const CONNECTED: readonly Near[] = [
     near('help', [], 'help [command]', 'what this terminal can say'),
@@ -644,14 +667,228 @@ export const CONNECTED: readonly Near[] = [
         'follow <input> <state|none>',
         "choose what its window's input follows",
     ),
+    near('press', ['own-action'], 'press <action>', 'press one of its buttons, such as a reset'),
     near('rename', ['text'], 'rename <name…>', 'rename its state'),
-    near('play', [], 'play', 'play this clock', true),
-    near('pause', [], 'pause', 'pause this clock', true),
-    near('stop', [], 'stop', 'stop this clock and rewind it', true),
+    near('play', [], 'play', 'play this clock', ['timeline']),
+    near('pause', [], 'pause', 'pause this clock', ['timeline']),
+    near('stop', [], 'stop', 'stop this clock and rewind it', ['timeline']),
+    near(
+        'block',
+        ['text'],
+        'block <from>-<to> <title…>',
+        'add a block today, e.g. block 9:30-11 Deep work',
+        ['agenda'],
+    ),
+    near(
+        'ticket',
+        ['text'],
+        'ticket <title…> [#tag…] [!priority]',
+        'add a ticket to the first open status',
+        ['tickets'],
+    ),
+    near(
+        'stroke',
+        ['text'],
+        'stroke <x,y> <x,y>…',
+        "draw through points 0 to 1, top left 0,0, with the window's brush",
+        ['paint'],
+    ),
+    near('fill', ['text'], 'fill <x,y>', 'flood the ink at a point', ['paint']),
+    ...FRAME_ACTIONS.map(action =>
+        near(action, [], action, `${action} the frame being worked on`, ['paint']),
+    ),
 ];
 
 const nearOf = (here: Here) =>
-    CONNECTED.filter(({ clock }) => clock === undefined || here.store?.program === 'timeline');
+    CONNECTED.filter(
+        ({ only }) =>
+            only === undefined || (here.store !== undefined && only.includes(here.store.program)),
+    );
+
+const timeOf = (text: string): number | null => {
+    const match = /^(\d{1,2})(?::(\d{2}))?$/.exec(text);
+    const hours = Number(match?.[1]);
+    const minutes = Number(match?.[2] ?? 0);
+
+    return match === null || hours > 24 || minutes > 59 ? null : hours * 60 + minutes;
+};
+
+const clockText = (minutes: number) =>
+    `${String(Math.floor(minutes / 60))}:${String(minutes % 60).padStart(2, '0')}`;
+
+const pointOf = (text: string): { readonly x: number; readonly y: number } | null => {
+    const [x, y, extra] = text.split(',').map(Number);
+
+    return x === undefined ||
+        y === undefined ||
+        extra !== undefined ||
+        !Number.isFinite(x) ||
+        !Number.isFinite(y)
+        ? null
+        : { x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, y)) };
+};
+
+const blockSaid = (world: World, store: StoreEntry, words: readonly string[]): Said => {
+    const [span = '', ...title] = words;
+    const [from = '', to = ''] = span.split('-');
+    const start = timeOf(from);
+    const end = timeOf(to);
+    const agenda = world.documents.agendas.get(store.id) ?? emptyAgenda;
+
+    if (start === null || end === null || end <= start) {
+        return refused('block <from>-<to> <title…>, for example: block 9:30-11 Deep work');
+    }
+    return ok(
+        [
+            signalFor(store.id, 'agenda', {
+                kind: 'agenda',
+                command: {
+                    kind: 'add',
+                    id: nextBlockId(agenda),
+                    day: dayOf(world.now),
+                    start,
+                    end,
+                    title: title.join(' '),
+                },
+            }),
+        ],
+        `${clockText(start - (start % SNAP))}–${clockText(end)} ${title.join(' ')}`.trim(),
+    );
+};
+
+const ticketSaid = (store: StoreEntry, words: readonly string[]): Said => {
+    const tags = words.flatMap(word =>
+        word.startsWith('#') && word.length > 1 ? [word.slice(1).toLowerCase()] : [],
+    );
+    const priority = words.flatMap(word => {
+        const named = word.startsWith('!') ? word.slice(1).toLowerCase() : '';
+
+        return isPriority(named) ? [named] : [];
+    })[0];
+    const title = words.filter(word => !word.startsWith('#') && !word.startsWith('!')).join(' ');
+
+    if (title === '') return refused('ticket <title…> [#tag…] [!low|medium|high|urgent]');
+    return ok(
+        [
+            signalFor(store.id, 'tickets', {
+                kind: 'ticket',
+                command: {
+                    kind: 'add',
+                    status: null,
+                    title,
+                    parent: null,
+                    tags,
+                    ...(priority === undefined ? {} : { priority }),
+                },
+            }),
+        ],
+        `added ${title}${tags.map(tag => ` #${tag}`).join('')}${priority === undefined ? '' : ` !${priority}`}`,
+    );
+};
+
+const paintSaid = (
+    world: World,
+    store: StoreEntry,
+    window: Named | undefined,
+    verb: string,
+    words: readonly string[],
+): Said => {
+    const settings = asPaint(
+        window === undefined
+            ? undefined
+            : world.documents.settings.get(settingsKey('paint', store.id, window.id)),
+    );
+    const picture = world.documents.paintings.get(store.id) ?? defaultPicture;
+    const frame = Math.min(picture.frames.length - 1, Math.max(0, Math.round(settings.frame)));
+    const points = words.map(pointOf);
+    const valid = points.flatMap(point => (point === null ? [] : [point]));
+    const { size, hardness, flow, symmetry } = settings;
+    const action = FRAME_ACTIONS.find(each => each === verb);
+
+    if (action !== undefined) {
+        return ok(
+            [signalFor(store.id, 'paint', { kind: 'paint', command: { kind: action, frame } })],
+            `${action} frame ${String(frame + 1)}`,
+        );
+    }
+    if (valid.length !== points.length || valid.length === 0) {
+        return refused(`${verb} takes points x,y from 0 to 1, for example: stroke 0.1,0.1 0.9,0.9`);
+    }
+    if (verb === 'fill') {
+        const [at = { x: 0, y: 0 }] = valid;
+
+        return ok(
+            [
+                signalFor(store.id, 'paint', {
+                    kind: 'paint',
+                    command: { kind: 'fill', frame, at, erase: false, symmetry },
+                }),
+            ],
+            `filled at ${String(at.x)},${String(at.y)}`,
+        );
+    }
+    const path = valid.length === 1 ? [...valid, ...valid] : valid;
+
+    return ok(
+        path.slice(1).map((to, index) =>
+            signalFor(store.id, 'paint', {
+                kind: 'paint',
+                command: {
+                    kind: 'stroke',
+                    frame,
+                    from: path[index] ?? to,
+                    to,
+                    brush: {
+                        tool: settings.tool === 'fill' ? 'brush' : settings.tool,
+                        size,
+                        hardness,
+                        flow,
+                    },
+                    symmetry,
+                    start: index === 0,
+                },
+            }),
+        ),
+        `${settings.tool === 'fill' ? 'brush' : settings.tool} stroke through ${String(path.length)} points`,
+    );
+};
+
+const contentsOf = (world: World, store: StoreEntry): readonly string[] | null => {
+    switch (store.program) {
+        case 'agenda': {
+            const today = dayOf(world.now);
+            const blocks = (world.documents.agendas.get(store.id) ?? emptyAgenda).blocks
+                .filter(({ day }) => day === today)
+                .sort((a, b) => a.start - b.start);
+
+            return blocks.length === 0
+                ? ['nothing today']
+                : blocks.map(
+                      ({ start, end, title }) => `${clockText(start)}–${clockText(end)} ${title}`,
+                  );
+        }
+        case 'tickets': {
+            const tickets = world.documents.tickets.get(store.id) ?? defaultTickets;
+            const count = (done: boolean) =>
+                tickets.statuses
+                    .filter(({ stage }) => !done || stage === 'done')
+                    .reduce((sum, status) => sum + status.tickets.length, 0);
+
+            return [
+                `${String(count(true))} of ${String(count(false))} done`,
+                ...tickets.statuses.flatMap(({ title, tickets: inside }) => [
+                    title,
+                    ...inside.map(
+                        ({ number, title: name, tags, priority }) =>
+                            `  ${String(number).padStart(3)} ${name}${tags.map(tag => ` #${tag}`).join('')}${priority === 'none' ? '' : ` !${priority}`}`,
+                    ),
+                ]),
+            ];
+        }
+        default:
+            return null;
+    }
+};
 
 const nearHelp = (here: Here, word: string | undefined): readonly string[] => {
     const all = nearOf(here);
@@ -673,18 +910,57 @@ const saidHere = (here: Here, words: readonly string[], world: World, from: Proc
 
     if (command === undefined) {
         return refused(
-            specOf(verb) === undefined
-                ? `no command ${word}; help lists them`
-                : CONNECTED.some(({ name }) => name === verb)
-                  ? `${word} is for a clock; ${promptOf(here)} is not one`
+            CONNECTED.some(({ name }) => name === verb)
+                ? `${word} is for a ${listOf(CONNECTED.find(({ name }) => name === verb)?.only ?? [])}; ${promptOf(here)} is not one`
+                : specOf(verb) === undefined
+                  ? `no command ${word}; help lists them`
                   : `${word} is the session's; say it in the drop-down (\`) or a terminal that follows nothing`,
         );
     }
     switch (command.name) {
         case 'help':
             return ok([], ...nearHelp(here, rest[0]));
-        case 'show':
-            return shown(world, undefined, here);
+        case 'show': {
+            const contents = store === undefined ? null : contentsOf(world, store);
+
+            return contents !== null && store !== undefined
+                ? ok([], store.name, ...contents)
+                : shown(world, undefined, here);
+        }
+        case 'press': {
+            const sections = window === undefined ? undefined : world.surfaces.get(window.id);
+            const pressed =
+                sections === undefined || window === undefined
+                    ? null
+                    : pressedOf(sections, rest.join(' '));
+
+            return pressed === null || window === undefined
+                ? refused('nothing here to press')
+                : pressed.ok
+                  ? ok(
+                        [
+                            { kind: 'workspace', action: { kind: 'raise', id: from } },
+                            { kind: 'told', to: window.id, change: pressed.change },
+                        ],
+                        `pressed ${pressed.shown}`,
+                    )
+                  : refused(...pressed.lines);
+        }
+        case 'block':
+            return store === undefined
+                ? refused('it follows no agenda')
+                : blockSaid(world, store, rest);
+        case 'ticket':
+            return store === undefined ? refused('it follows no tickets') : ticketSaid(store, rest);
+        case 'stroke':
+        case 'fill':
+        case 'clear':
+        case 'invert':
+        case 'soften':
+        case 'noise':
+            return store === undefined
+                ? refused('it follows no painting')
+                : paintSaid(world, store, window, command.name, rest);
         case 'set': {
             const setting = rest.slice(0, -1).join(' ');
             const value = rest.at(-1);
@@ -846,19 +1122,29 @@ export const said = (text: string, world: World, from: ProcessId | null = null):
         case 'redo': {
             const count = countOf(first);
 
+            const { labels, cursor } = world.steps;
+            const taken =
+                command.name === 'undo'
+                    ? labels.slice(Math.max(0, cursor - (count ?? 0)), cursor).reverse()
+                    : labels.slice(cursor, cursor + (count ?? 0));
+
             return count === null
                 ? refused(`${command.name} takes a count from 1 to 100`)
-                : ok(
-                      Array.from(
-                          { length: count },
-                          () =>
-                              ({
-                                  kind: 'run',
-                                  id: `workspace:${command.name}`,
-                                  text: null,
-                              }) as const,
-                      ),
-                  );
+                : taken.length === 0
+                  ? ok([], `nothing to ${command.name}`)
+                  : ok(
+                        taken.map(
+                            () =>
+                                ({
+                                    kind: 'run',
+                                    id: `workspace:${command.name}`,
+                                    text: null,
+                                }) as const,
+                        ),
+                        ...taken.map(
+                            label => `${command.name === 'undo' ? 'undid' : 'redid'}: ${label}`,
+                        ),
+                    );
         }
         case 'play':
         case 'pause':
@@ -927,6 +1213,8 @@ const candidatesFor = (
     switch (arg) {
         case 'own-setting':
             return names(settingsOf(nearby ?? []).flatMap(({ name, label }) => [name, label]));
+        case 'own-action':
+            return names(actionsOf(nearby ?? []).flatMap(({ name, label }) => [name, label]));
         case 'own-link':
             return here?.store === undefined
                 ? []
