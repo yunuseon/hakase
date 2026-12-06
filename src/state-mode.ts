@@ -539,7 +539,10 @@ export const wiringOf = (
             },
         ];
     });
-    const sockets = laid.flatMap(entry => entry.sockets);
+    const lit = mode.active ? engaged.hovered : null;
+    const sockets = laid.flatMap(entry =>
+        entry.sockets.map(socket => ({ ...socket, lit: socket.window === lit })),
+    );
     const windowOf = new Map(sockets.map(socket => [socket.key, socket.window]));
 
     return {
@@ -547,7 +550,9 @@ export const wiringOf = (
         unit,
         rowHeight,
         sockets,
-        groups: laid.flatMap(entry => entry.groups),
+        groups: laid.flatMap(entry =>
+            entry.groups.map(group => ({ ...group, lit: group.window === lit })),
+        ),
         wires: wiresOf(sockets, unit, rowHeight, style).filter(
             wire =>
                 mode.active ||

@@ -772,6 +772,18 @@ follow it — Geist for UI text, Geist Mono for code, readouts and clocks, both 
 well (`--well`, rounded) marks an editable area instead of a border. The design
 these follow is the Claude Design canvas "hakase — modern redesign".
 
+**A scroller says there is more.** Every scroller the layout rules name (a
+window's body, `hks-properties`, the staged controls region, anything marked
+`data-scrolls`) fades at an edge only while there is more beyond it: a mask
+driven by a scroll timeline (`ui-fade`, the registered `--ui-fade-top` and
+`--ui-fade-bottom` in `styles.css`, since `@property` is ignored in a shadow
+root's sheet), so nothing runs in script and a scroller with nothing hidden
+does not fade. Vertical only: the drum grid and the habits scroll sideways
+under sticky labels a fade would wash out. Glass panels and a window's menus
+keep their edges, since a mask would fade their borders. It is behind
+`@supports (animation-timeline: scroll())`: without it the animation would sit
+on its last keyframe and fade every top edge for good.
+
 **Every program fills whatever window it is given.** The window body is a flex
 column and each content component sets `block-size: 100%` on its host, so a
 window resized taller or narrower reflows its content instead of leaving it
@@ -1857,6 +1869,11 @@ are the same one with a different default binding at launch.
 - Documents are saved `{ byStore: {...} }`; one saved as a single value becomes
   its program's main store, and a window saved without a binding gets its main
   store, or its own id when private, which is what its settings were keyed by.
+
+**A state nobody else uses is a dot.** The chip of a store a launch made for
+one window (`kept` false) that no other window binds is its dot alone
+(`data-quiet`); it grows its name once the store is shared or named, which is
+when the name says something.
 
 The window shows its binding as a **chip** left of the close button: the store's
 colour and name, outlined when another window shares it. Clicking opens a
@@ -3525,6 +3542,12 @@ mode (`all` on the view). Its choices open in place below it, zooming with the
 window. A tab layer was chosen over turning windows over onto a back face,
 which was built and dropped: it hid what each window was while wiring it.
 
+**State mode labels one window at a time.** With the mode on, every jack and
+wire shows but no label: only the window under the pointer is `lit`, its tabs'
+labels show, and every other window's jacks step back. Every label at once
+was a wall of text over every window; a jack a dragged wire could land on
+still shows its label, as before.
+
 **Tabs come out on Shift.** Hovering a window shows nothing; holding Shift
 over one brings its tabs out. `reduceEngaged` folds the hovered window (each
 window reports `hovers$`, pointer enter and leave) and whether Shift is held
@@ -4848,6 +4871,18 @@ and GL contexts where they started. The three hot spots found — strip canvas
 reallocation, sketch buffer reallocation during zoom, the zip's CRC — are fixed
 above. Web workers were considered and are not needed: nothing measured is
 main-thread bound except the PNG read-back.
+
+**A window far away is a card, and does no per-frame work either.** Below
+`FAR_ZOOM` (35%) a window's content is too small to read, so `isFar` makes it
+not `shown`, like a window out of view, and its slot carries `far`: the body is
+hidden and the title fills the window as a card of the program's icon and
+name with its state's dot and name under them, sized against the zoom
+(`--workspace-zoom`) so it reads from a distance and against the window
+(`--open-width`) so a long name still fits. The whole card stays the handle
+that drags the window. One `far$` for every window, deduplicated, so a pan
+reaches no window unless the zoom crosses the line. Inside the card the
+title is no size container, or its own rules would shrink the state chip to
+its dot.
 
 **A window out of view does no per-frame work.** Each window's `shown` is
 derived from the camera, the viewport and its box (`onScreen`, with a margin of

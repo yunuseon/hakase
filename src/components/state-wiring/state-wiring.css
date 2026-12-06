@@ -544,15 +544,15 @@ path.shared {
     inset-inline: auto calc(var(--spacing) * 0.75);
 }
 
-/* Quiet until wanted: a tab's label shows on hover, while a wire could land on it, or everywhere in state mode. */
+/* Quiet until wanted: a tab's label shows on hover, while a wire could land on it, or, in state mode, for the window under the pointer. */
 .socket > span,
 .group .pill {
     opacity: 0;
     transition: opacity var(--duration-quick) var(--ease-out);
 }
 
-:host([data-all]) .socket > span,
-:host([data-all]) .group .pill,
+.socket[data-lit] > span,
+.group[data-lit] .pill,
 .socket:hover > span,
 .socket:focus-within > span,
 .socket[data-compatible] > span,
@@ -565,4 +565,10 @@ path.shared {
 
 .group[data-folded] .chevron {
     display: none;
+}
+
+/* While one window is lit, every other window's jacks step back. */
+:host([data-all]:has([data-lit])) :is(.socket, .group):not([data-lit]) {
+    opacity: 0.45;
+    transition: opacity var(--duration-quick) var(--ease-out);
 }

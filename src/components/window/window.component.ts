@@ -423,7 +423,8 @@ const sameView = (a: WindowView, b: WindowView): boolean =>
     a.selected === b.selected &&
     a.receded === b.receded &&
     a.folded === b.folded &&
-    a.wired === b.wired;
+    a.wired === b.wired &&
+    a.far === b.far;
 
 export class HksWindow extends HTMLElement {
     readonly gestures$: Observable<WindowGesture>;
@@ -917,6 +918,7 @@ export class HksWindow extends HTMLElement {
                         chip.style.setProperty('--store', current.colour);
                         chip.title = `${current.name}: shared with ${current.users - 1} other window${current.users === 2 ? '' : 's'}`;
                         chip.toggleAttribute('data-shared', current.users > 1);
+                        chip.toggleAttribute('data-quiet', !current.kept && current.users <= 1);
 
                         const label = chip.querySelector('.store-name');
 
@@ -1016,8 +1018,10 @@ export class HksWindow extends HTMLElement {
                             receded = false,
                             folded = false,
                             wired = 0,
+                            far = false,
                         }) => {
                             this.toggleAttribute('data-folded', folded);
+                            this.toggleAttribute('data-far', far && !folded);
                             requireChild(this.shadow, '.fold').setAttribute(
                                 'aria-pressed',
                                 String(folded),

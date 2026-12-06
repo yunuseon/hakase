@@ -543,3 +543,35 @@
     vector-effect: non-scaling-stroke;
     stroke-width: 1;
 }
+
+/* A scroller fades at an edge only while there is more beyond it; with nothing to scroll the timeline is inactive and nothing fades. Behind @supports, or a browser without scroll timelines would hold the last keyframe and fade the top for good. */
+@supports (animation-timeline: scroll()) {
+    :where([data-scrolls], .ui-staged > [data-controls], .ui-staged > slot[name='controls']) {
+        mask-image: linear-gradient(
+            to bottom,
+            transparent,
+            #000 var(--ui-fade-top),
+            #000 calc(100% - var(--ui-fade-bottom)),
+            transparent
+        );
+        animation: ui-fade linear both;
+        animation-timeline: scroll(self block);
+    }
+}
+
+@keyframes ui-fade {
+    0% {
+        --ui-fade-top: 0px;
+        --ui-fade-bottom: var(--space-4);
+    }
+    6% {
+        --ui-fade-top: var(--space-4);
+    }
+    94% {
+        --ui-fade-bottom: var(--space-4);
+    }
+    100% {
+        --ui-fade-top: var(--space-4);
+        --ui-fade-bottom: 0px;
+    }
+}

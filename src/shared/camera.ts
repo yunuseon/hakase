@@ -23,6 +23,10 @@ export type Camera = Point & {
 
 export const IDENTITY: Camera = { x: 0, y: 0, zoom: 1 };
 
+export const FAR_ZOOM = 0.35;
+
+export const isFar = ({ zoom }: Camera): boolean => zoom < FAR_ZOOM;
+
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 4;
 export const ZOOM_STEP = 1.25;

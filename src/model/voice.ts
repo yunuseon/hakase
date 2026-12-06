@@ -34,7 +34,6 @@ export type Articulation = (typeof ARTICULATIONS)[number];
 export const isArticulation = (value: string): value is Articulation =>
     ARTICULATIONS.some(articulation => articulation === value);
 
-// The synth is the one oscillator that follows the pitch; every other instrument strikes a note of its own.
 export const VOICE_INSTRUMENTS = ['synth', ...INSTRUMENT_NAMES] as const;
 export type VoiceInstrument = 'synth' | InstrumentName;
 export const isVoiceInstrument = (value: string): value is VoiceInstrument =>

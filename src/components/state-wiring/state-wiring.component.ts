@@ -102,6 +102,7 @@ const SocketRow = (props: { readonly socket: Socket }) =>
         data-socket=${ifDefined(props.socket.key)}
         data-side=${ifDefined(props.socket.side)}
         data-member=${ifDefined(props.socket.group !== null ? '' : undefined)}
+        ?data-lit=${props.socket.lit === true}
         style=${styleMap({
             left: `${props.socket.x}px`,
             top: `${props.socket.y}px`,
@@ -183,6 +184,7 @@ const GroupPill = (props: { readonly group: GroupRow }) =>
         data-side=${ifDefined(props.group.side)}
         data-bound=${ifDefined(props.group.bound > 0 ? '' : undefined)}
         ?data-folded=${props.group.folded}
+        ?data-lit=${props.group.lit === true}
         style=${styleMap({
             left: `${props.group.x}px`,
             top: `${props.group.y}px`,

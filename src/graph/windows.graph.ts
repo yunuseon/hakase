@@ -17,14 +17,14 @@ import { followedStores, playbackBinding, type Bindings, type PlaybackBinding } 
 import { liveProcess$, type ProcessSignal } from '../process.ts';
 import { pulsedBy } from '../window-pulses.ts';
 import { wiredCount } from '../state-mode.ts';
-import { windowZ } from '../workspace.ts';
 import { type Slot } from '../program.ts';
 import { CATEGORIES, type ProcessId } from '../protocol.ts';
 import { inputsFor } from '../declarations.ts';
 import { programList, programOf } from '../programs.ts';
 import type { Linked } from '../shared/signal.ts';
 import { colourOf, HOLDING, settingsKey, withMain, type StoreId } from '../stores.ts';
-import { boxOf, onScreen, type Process } from '../workspace.ts';
+import { boxOf, onScreen, windowZ, type Process } from '../workspace.ts';
+import { isFar } from '../shared/camera.ts';
 import { viewport$ } from '../lib/rx.ts';
 import type { Scoped } from './app-state.graph.ts';
 import type { Chrome } from './chrome.graph.ts';
@@ -33,10 +33,11 @@ import type { Selection } from './selection.graph.ts';
 import type { StateMode } from './state-mode.graph.ts';
 
 const sameSlot = (
-    { frame: a, focused, folded, wired }: Slot,
-    { frame: b, focused: other, folded: was, wired: had }: Slot,
+    { frame: a, focused, folded, wired, far }: Slot,
+    { frame: b, focused: other, folded: was, wired: had, far: away }: Slot,
 ): boolean =>
     focused === other &&
+    far === away &&
     folded === was &&
     wired === had &&
     a.x === b.x &&
@@ -58,7 +59,8 @@ const sameOptions = (a: readonly StoreOption[] | null, b: readonly StoreOption[]
                 option.id === other.id &&
                 option.name === other.name &&
                 option.users === other.users &&
-                option.current === other.current
+                option.current === other.current &&
+                option.kept === other.kept
             );
         }));
 
@@ -101,13 +103,21 @@ export const windowsOf = ({
             shareReplay({ bufferSize: 1, refCount: true }),
         );
 
+    // Once for every window, and only when the zoom crosses the line: a pan must not reach each window.
+    const far$ = camera$.pipe(
+        map(isFar),
+        distinctUntilChanged(),
+        shareReplay({ bufferSize: 1, refCount: true }),
+    );
+
     const slotOf = (entry$: Observable<Entry>): Observable<Slot> =>
-        combineLatest([entry$, links$.pipe(map(({ linked }) => linked))]).pipe(
-            map(([{ process, index, last }, linked]) => ({
+        combineLatest([entry$, links$.pipe(map(({ linked }) => linked)), far$]).pipe(
+            map(([{ process, index, last }, linked, far]) => ({
                 frame: { ...process.frame, z: windowZ(index) },
                 focused: index === last,
                 folded: process.folded === true,
                 wired: wiredCount(linked, process),
+                far,
             })),
             distinctUntilChanged(sameSlot),
         );
@@ -116,7 +126,9 @@ export const windowsOf = ({
         combineLatest([entry$, camera$, viewport$]).pipe(
             map(
                 ([{ process }, camera, viewport]) =>
-                    process.folded !== true && onScreen(boxOf(process), camera, viewport),
+                    process.folded !== true &&
+                    !isFar(camera) &&
+                    onScreen(boxOf(process), camera, viewport),
             ),
             distinctUntilChanged(),
         );
@@ -186,6 +198,7 @@ export const windowsOf = ({
                               colour: colourOf(store.id),
                               users: usersOf(processes, store.id),
                               current: store.id === current,
+                              kept: store.kept,
                           }));
                   }),
                   distinctUntilChanged(sameOptions),
@@ -222,6 +235,7 @@ export const windowsOf = ({
                                       colour: colourOf(store.id),
                                       users: usersOf(processes, store.id),
                                       current: false,
+                                      kept: store.kept,
                                   })),
                     })),
             })).filter(({ items }) => items.length > 0),

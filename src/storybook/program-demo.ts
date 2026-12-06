@@ -369,6 +369,7 @@ export const programDemo = (
             focused: true,
             folded: false,
             wired: 0,
+            far: false,
         }),
         store$: of('storybook-preview'),
         clock$: of(null),

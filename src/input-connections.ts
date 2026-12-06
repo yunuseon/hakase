@@ -59,6 +59,7 @@ export const inputGroups = (
                     colour: colourOf(store.id),
                     users: users.get(store.id) ?? 0,
                     current: current && bound === store.id,
+                    kept: store.kept,
                 }));
         const offers = offering
             ? SOURCES.flatMap(source => {

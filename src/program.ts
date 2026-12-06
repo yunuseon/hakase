@@ -158,6 +158,7 @@ export type Slot = {
     readonly focused: boolean;
     readonly folded: boolean;
     readonly wired: number;
+    readonly far: boolean;
 };
 
 export type Self = {

@@ -25,6 +25,7 @@ export type WindowView = {
     readonly receded?: boolean;
     readonly folded?: boolean;
     readonly wired?: number;
+    readonly far?: boolean;
 };
 
 export type StoreOption = {
@@ -33,6 +34,7 @@ export type StoreOption = {
     readonly colour: string;
     readonly users: number;
     readonly current: boolean;
+    readonly kept: boolean;
 };
 
 export type FollowGroup = {

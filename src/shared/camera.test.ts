@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centredOn, fitted, flight, framingOf, IDENTITY } from './camera.ts';
+import { centredOn, FAR_ZOOM, fitted, flight, framingOf, IDENTITY, isFar } from './camera.ts';
 
 const viewport = { width: 1400, height: 900 };
 const panned = (x: number) => ({ zoom: 1, x: -x, y: 0 });
@@ -38,5 +38,13 @@ describe('framing above the navigator', () => {
 
         expect(camera.y + 50 * camera.zoom).toBeCloseTo(200);
         expect(fitted([box], area).y + 50 * fitted([box], area).zoom).toBeCloseTo(200);
+    });
+});
+
+describe('far away', () => {
+    it('turns windows into cards below the readable zoom, and back above it', () => {
+        expect(isFar({ x: 0, y: 0, zoom: FAR_ZOOM - 0.01 })).toBe(true);
+        expect(isFar({ x: 0, y: 0, zoom: FAR_ZOOM })).toBe(false);
+        expect(isFar(IDENTITY)).toBe(false);
     });
 });

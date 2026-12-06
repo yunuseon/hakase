@@ -113,3 +113,16 @@ body {
     overflow: hidden;
     font-family: var(--font-ui);
 }
+
+/* Registered, so a scroll timeline can animate them; in a shadow root's sheet @property is ignored. */
+@property --ui-fade-top {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --ui-fade-bottom {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}

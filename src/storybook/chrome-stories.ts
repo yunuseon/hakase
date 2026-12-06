@@ -246,6 +246,7 @@ export const chromeStories: readonly Story[] = [
                                 colour: 'var(--accent)',
                                 users: 1,
                                 current: true,
+                                kept: true,
                             },
                         ]),
                         of(null),

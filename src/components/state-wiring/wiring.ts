@@ -35,6 +35,7 @@ export type Socket = {
     readonly span: readonly [number, number];
     readonly group: string | null;
     readonly hidden: boolean;
+    readonly lit?: boolean;
 };
 
 export type GroupRow = {
@@ -52,6 +53,7 @@ export type GroupRow = {
     readonly colour: string;
     readonly members: readonly string[];
     readonly folded: boolean;
+    readonly lit?: boolean;
 };
 
 const GROUP = ':group:';
@@ -280,6 +282,7 @@ const sameSocket = (a: Socket, b: Socket) =>
     a.optional === b.optional &&
     a.group === b.group &&
     a.hidden === b.hidden &&
+    a.lit === b.lit &&
     a.span[0] === b.span[0] &&
     a.span[1] === b.span[1] &&
     sameEnd(a.end, b.end) &&
@@ -311,6 +314,7 @@ const sameGroup = (a: GroupRow, b: GroupRow) =>
     a.width === b.width &&
     a.title === b.title &&
     a.open === b.open &&
+    a.lit === b.lit &&
     a.bound === b.bound &&
     a.total === b.total &&
     a.colour === b.colour &&

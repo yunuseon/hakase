@@ -5,21 +5,6 @@ says what done looks like. When an item lands, delete it here and describe the
 result in `AGENTS.md`, which says how the app _is_; this file says what is
 next. An idea that is not decided yet belongs in a conversation, not here.
 
-## Feinschliff 2: the overview
-
-- **Scroll hints.** A scroller that has more to show fades at that edge,
-  and only then, everywhere at once, so a cut-off row says there is more.
-- **Readable at a distance.** Below about 35% a window draws as a card of its
-  icon, name and state colour, large enough to read, and does no per-frame
-  work.
-- **Calm state mode.** Jacks without labels until a window is hovered;
-  hovering lights its labels and wires and dims the rest further, as tracing
-  does. A state chip on a store nothing else uses is a dot until it is shared
-  or named.
-
-Done when a 25-window canvas reads at a glance from fit, and state mode on it
-shows one window's story at a time.
-
 ## A command language, and a terminal for the whole session
 
 Decided: one text language for everything a client can ask, parsed in the core

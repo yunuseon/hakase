@@ -246,6 +246,20 @@ slot[name='actions']::slotted([data-open]) {
     overscroll-behavior: contain;
 }
 
+@supports (animation-timeline: scroll()) {
+    .body {
+        mask-image: linear-gradient(
+            to bottom,
+            transparent,
+            #000 var(--ui-fade-top),
+            #000 calc(100% - var(--ui-fade-bottom)),
+            transparent
+        );
+        animation: ui-fade linear both;
+        animation-timeline: scroll(self block);
+    }
+}
+
 /* The size classes every program queries (see "Size classes" in AGENTS.md). A fitted window takes its size from its content, so it cannot be a size container. */
 :host(:not([data-fitted])) .body {
     container: window / size;
@@ -836,4 +850,89 @@ input.option-name:focus-visible {
 
 .wired:not(:empty) {
     margin-inline-end: auto;
+}
+
+/* Far away a window is a card of its name: the content would be unreadable, and its clock is withheld, so it draws nothing. Sized against the zoom, so it reads at any distance, and against the window, so a long name still fits. */
+:host([data-far]) .body {
+    visibility: hidden;
+}
+
+:host([data-far]) .title {
+    container-type: normal;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: calc(var(--space-2) / var(--workspace-zoom, 1));
+    padding: 0 8%;
+    font-size: min(
+        calc(var(--text-md) / var(--workspace-zoom, 1)),
+        calc(var(--open-width, 300px) / 9)
+    );
+    text-align: center;
+    animation: far-in var(--duration-base) var(--ease-out);
+}
+
+:host([data-far]) .title > :not(.glyph, .name, .store) {
+    display: none;
+}
+
+/* The whole card is the handle that drags the window; its name and chip only label it from here. */
+:host([data-far]) .title > * {
+    pointer-events: none;
+}
+
+:host([data-far]) .glyph {
+    inline-size: 1.6em;
+    block-size: 1.6em;
+}
+
+:host([data-far]) .glyph svg {
+    inline-size: 100%;
+    block-size: 100%;
+}
+
+:host([data-far]) .name {
+    max-inline-size: 100%;
+    margin: 0;
+    overflow: hidden;
+    font-size: 1em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+:host([data-far]) .store {
+    flex: none;
+    max-inline-size: 100%;
+    padding: 0;
+    font-size: 0.7em;
+    color: var(--muted);
+    background: none;
+    border: none;
+}
+
+:host([data-far]) .store-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+:host([data-far]) .store .dot {
+    inline-size: 0.7em;
+    block-size: 0.7em;
+}
+
+@keyframes far-in {
+    from {
+        opacity: 0;
+    }
+}
+
+.store[data-quiet] .store-name {
+    display: none;
+}
+
+.store[data-quiet] {
+    padding-inline: var(--space-1-5);
 }
