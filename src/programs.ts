@@ -11,6 +11,7 @@ import { habitsProgram } from './programs/habits.program.ts';
 import { historyProgram } from './programs/history.program.ts';
 import { streamsProgram } from './programs/streams.program.ts';
 import { terminalProgram } from './programs/terminal.program.ts';
+import { scriptProgram } from './programs/script.program.ts';
 import { stateProgram } from './programs/state.program.ts';
 import { noteProgram } from './programs/note.program.ts';
 import { playheadProgram } from './programs/playhead.program.ts';
@@ -108,6 +109,7 @@ export const programs = {
     streams: streamsProgram,
     state: stateProgram,
     terminal: terminalProgram,
+    script: scriptProgram,
     storybook: storybookProgram,
 } satisfies { readonly [K in ProgramId]: Program<K> };
 

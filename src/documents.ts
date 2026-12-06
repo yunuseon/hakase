@@ -17,6 +17,7 @@ import {
     type Session,
     type SessionCommand,
 } from './model/terminal.ts';
+import { emptyScript, reduceScript, type Script, type ScriptCommand } from './model/script.ts';
 import { emptyNotes, reduceNotes, type NoteCommand, type Notes } from './model/note.ts';
 import type { Theme } from './model/sketch/theme.ts';
 import { reducePicture, type PaintCommand } from './model/paint.ts';
@@ -157,6 +158,7 @@ export type Documents = {
     readonly agendas: ReadonlyMap<StoreId, Agenda>;
     readonly habits: ReadonlyMap<StoreId, Habits>;
     readonly terminals: ReadonlyMap<StoreId, Session>;
+    readonly scripts: ReadonlyMap<StoreId, Script>;
     readonly clocks: ReadonlyMap<StoreId, Clocks>;
     readonly bookmarks: ReadonlyMap<StoreId, Bookmarks>;
     readonly signals: ReadonlyMap<StoreId, Signal>;
@@ -190,6 +192,7 @@ type StoreCommands = {
     readonly agendas: AgendaCommand;
     readonly habits: HabitCommand;
     readonly terminals: SessionCommand;
+    readonly scripts: ScriptCommand;
     readonly clocks: ClockCommand;
     readonly bookmarks: BookmarkCommand;
     readonly signals: SignalCommand;
@@ -284,6 +287,7 @@ const withEvent = (documents: Documents, event: StoreEvent): Documents => ({
     agendas: storeEvent(documents.agendas, event),
     habits: storeEvent(documents.habits, event),
     terminals: storeEvent(documents.terminals, event),
+    scripts: storeEvent(documents.scripts, event),
     clocks: storeEvent(documents.clocks, event),
     bookmarks: storeEvent(documents.bookmarks, event),
     signals: storeEvent(documents.signals, event),
@@ -559,7 +563,6 @@ export const fromWorkspace = (workspace: Workspace): Pick<Documents, 'workspace'
     return { workspace: layout, registry };
 };
 
-// Split back into its two documents, keeping the registry's reference when the action left it alone.
 const withWorkspace = (documents: Documents, workspace: Workspace): Documents => {
     const { workspace: layout, registry } = fromWorkspace(workspace);
 
@@ -751,6 +754,18 @@ export const reduceDocuments =
                         action.store,
                         emptyAgenda,
                         reduceAgenda,
+                        action.command,
+                        seq,
+                    ),
+                };
+            case 'scripts':
+                return {
+                    ...documents,
+                    scripts: commanded(
+                        documents.scripts,
+                        action.store,
+                        emptyScript,
+                        reduceScript,
                         action.command,
                         seq,
                     ),
@@ -1094,6 +1109,7 @@ const JOINING: Readonly<Record<StoreDocument, readonly string[]>> = {
     agendas: ['move', 'resize', 'rename'],
     habits: ['rename'],
     terminals: [],
+    scripts: ['edit'],
     clocks: [],
     bookmarks: ['rename', 'readdress', 'rename-group'],
     signals: ['nudge', 'drag-wave', 'draw', 'set'],
@@ -1187,6 +1203,7 @@ const TITLES: Readonly<Record<StoreDocument, string>> = {
     agendas: 'agenda',
     habits: 'habits',
     terminals: 'terminal',
+    scripts: 'script',
     clocks: 'world clock',
     bookmarks: 'bookmarks',
     signals: 'signal',

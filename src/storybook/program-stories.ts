@@ -11,6 +11,7 @@ import { habitsProgram } from '../programs/habits.program.ts';
 import { historyProgram } from '../programs/history.program.ts';
 import { streamsProgram } from '../programs/streams.program.ts';
 import { stateProgram } from '../programs/state.program.ts';
+import { scriptProgram } from '../programs/script.program.ts';
 import { noteProgram } from '../programs/note.program.ts';
 import { playheadProgram } from '../programs/playhead.program.ts';
 import { paintProgram } from '../programs/paint.program.ts';
@@ -99,6 +100,14 @@ const specs: readonly Spec[] = [
             { id: 'written', title: 'Written', settings: { kind: 'note', note: 'note-1' } },
             { id: 'blank', title: 'Blank', empty: true },
         ],
+    },
+    {
+        program: scriptProgram,
+        title: 'Script',
+        elements: ['hks-script'],
+        description:
+            'Commands kept as text and run in a session of their own: Run, Step and Stop above the lines, the replies in its terminal below.',
+        variants: normal,
     },
     {
         program: focusProgram,

@@ -17,6 +17,7 @@ export const PORT_TYPES = [
     'theme',
     'component',
     'session',
+    'script',
 ] as const;
 
 export type PortType = (typeof PORT_TYPES)[number];

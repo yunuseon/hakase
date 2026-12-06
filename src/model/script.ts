@@ -1,0 +1,55 @@
+export type Script = { readonly text: string };
+
+export type ScriptCommand = { readonly kind: 'edit'; readonly text: string };
+
+export const emptyScript: Script = { text: '' };
+
+export const reduceScript = (script: Script, command: ScriptCommand): Script =>
+    command.text === script.text ? script : { text: command.text };
+
+export const parseScript = (value: unknown): Script =>
+    typeof value === 'object' && value !== null && 'text' in value && typeof value.text === 'string'
+        ? { text: value.text }
+        : emptyScript;
+
+export const linesOf = (text: string): readonly string[] =>
+    text
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line !== '' && !line.startsWith('#'));
+
+export const MAX_WAIT = 60;
+
+export const waitOf = (line: string): number | null => {
+    const match = /^wait\s+(\d+(?:\.\d+)?)\s*s?$/i.exec(line.trim());
+    const seconds = Number(match?.[1]);
+
+    return match === null || !Number.isFinite(seconds) ? null : Math.min(MAX_WAIT, seconds);
+};
+
+export type Run = { readonly kind: 'run' | 'step' | 'stop' };
+
+export type Ran =
+    { readonly kind: 'lines'; readonly lines: readonly string[] } | { readonly kind: 'stop' };
+
+export const ran = (
+    cursor: number,
+    lines: readonly string[],
+    run: Run,
+): { readonly cursor: number; readonly ran: Ran } => {
+    switch (run.kind) {
+        case 'run':
+            return { cursor: 0, ran: { kind: 'lines', lines } };
+        case 'step': {
+            const at = cursor < lines.length ? cursor : 0;
+            const line = lines[at];
+
+            return {
+                cursor: at + 1,
+                ran: { kind: 'lines', lines: line === undefined ? [] : [line] },
+            };
+        }
+        case 'stop':
+            return { cursor, ran: { kind: 'stop' } };
+    }
+};

@@ -1,0 +1,39 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    block-size: 100%;
+    min-block-size: 0;
+    min-inline-size: 0;
+}
+
+.bar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--space-1-5);
+}
+
+.text {
+    flex: 1 1 50%;
+    min-block-size: 6rem;
+    margin: 0;
+    padding: var(--space-2-5) var(--space-3);
+    font: var(--text-sm) / 1.55 var(--font-mono);
+    border-radius: var(--radius-xl);
+    resize: none;
+    white-space: pre;
+}
+
+slot[name='session'] {
+    display: flex;
+    flex: 1 1 40%;
+    flex-direction: column;
+    min-block-size: 0;
+    border-block-start: 1px solid var(--rule);
+}
+
+slot[name='session']::slotted(*) {
+    flex: 1;
+    min-block-size: 0;
+}

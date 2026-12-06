@@ -87,6 +87,7 @@ export const HOLDING: Readonly<Record<ProgramId, Holding | null>> = {
     streams: null,
     state: null,
     terminal: document,
+    script: stage,
     storybook: null,
 };
 

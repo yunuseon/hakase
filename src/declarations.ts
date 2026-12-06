@@ -325,6 +325,13 @@ export const declarations = {
         icon: ICONS.terminal,
         inputs: {},
     },
+    script: {
+        id: 'script',
+        title: 'script',
+        category: 'system',
+        icon: ICONS.script,
+        inputs: {},
+    },
     storybook: {
         id: 'storybook',
         title: 'storybook',

@@ -1,8 +1,12 @@
-import { combineLatest, merge, of, type Observable } from 'rxjs';
+import { combineLatest, concat, from, merge, of, timer, type Observable } from 'rxjs';
 import {
+    concatMap,
     distinctUntilChanged,
+    groupBy,
+    ignoreElements,
     map,
     mergeMap,
+    switchMap,
     scan,
     share,
     shareReplay,
@@ -27,6 +31,7 @@ import {
     type Terminals,
 } from '../model/terminal.ts';
 import type { TerminalView } from '../components/terminal/terminal.ts';
+import { emptyScript, linesOf, ran, waitOf } from '../model/script.ts';
 import type { AppSignal, ProcessId } from '../protocol.ts';
 import type { Section } from '../shared/properties.ts';
 import type { Told } from './windows.graph.ts';
@@ -61,6 +66,14 @@ type Asked = {
         | TerminalAsk
         | { readonly kind: 'submit'; readonly text: string; readonly id: string | null };
 };
+
+type Started = {
+    readonly speaker: ProcessId;
+    readonly store: string;
+    readonly lines: readonly string[] | null;
+};
+
+const LINE_MS = 16;
 
 type Surfacing = { readonly id: ProcessId; readonly sections: readonly Section[] };
 
@@ -113,7 +126,61 @@ export const terminalOf = ({
         })),
     );
 
+    const scripted$: Observable<Asked> = inputs$.pipe(
+        mergeMap(({ from: speaker, store, input }) =>
+            input.kind === 'script-run' ? [{ speaker, store, run: input.run }] : [],
+        ),
+        withLatestFrom(documents$),
+        scan(
+            (
+                {
+                    cursors,
+                }: { readonly cursors: ReadonlyMap<string, number>; readonly last: Started | null },
+                [{ speaker, store, run }, documents],
+            ) => {
+                const lines = linesOf((documents.scripts.get(store) ?? emptyScript).text);
+                const next = ran(cursors.get(store) ?? 0, lines, run);
+
+                return {
+                    cursors: new Map(cursors).set(store, next.cursor),
+                    last: {
+                        speaker,
+                        store,
+                        lines:
+                            next.ran.kind === 'stop'
+                                ? null
+                                : run.kind === 'run'
+                                  ? ['cd ..', ...next.ran.lines]
+                                  : next.ran.lines,
+                    },
+                };
+            },
+            { cursors: new Map<string, number>(), last: null },
+        ),
+        mergeMap(({ last }) => (last === null ? [] : [last])),
+        groupBy(({ store }) => store),
+        mergeMap(runs$ =>
+            runs$.pipe(
+                switchMap(({ speaker, store, lines }) =>
+                    from(lines ?? []).pipe(
+                        concatMap(line =>
+                            concat(
+                                of<Asked>({
+                                    key: store,
+                                    speaker,
+                                    ask: { kind: 'submit', text: line, id: null },
+                                }),
+                                timer((waitOf(line) ?? 0) * 1000 + LINE_MS).pipe(ignoreElements()),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ),
+    );
+
     const heard$: Observable<Heard> = merge(
+        scripted$,
         terminal.changes$.pipe(map((ask): Asked => ({ key: DROP_DOWN, speaker: null, ask }))),
         picked$.pipe(
             mergeMap((picked): Asked[] =>

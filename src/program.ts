@@ -12,6 +12,7 @@ import type { ThemeName } from './model/sketch/themes/registry.ts';
 import type { Frame, Size } from './layout/frame.ts';
 import type { Aspect } from './model/sketch/export.ts';
 import type { Notes } from './model/note.ts';
+import type { Script } from './model/script.ts';
 import type { Focus, Plan } from './model/focus.ts';
 import type { Agenda } from './model/agenda.ts';
 import type { Habits } from './model/habits.ts';
@@ -92,6 +93,7 @@ export type AppState = {
     readonly tasks$: Observable<readonly Task[]>;
     readonly tickets$: Observable<Tickets>;
     readonly notes$: Observable<Notes>;
+    readonly script$: Observable<Script>;
     readonly focus$: Observable<Focus>;
     readonly agenda$: Observable<Agenda>;
     readonly habits$: Observable<Habits>;

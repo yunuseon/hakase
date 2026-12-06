@@ -290,6 +290,7 @@ const OWN_TYPES = {
     theme: 'theme',
     box: 'component',
     terminal: 'session',
+    script: 'script',
 } as const satisfies Partial<Record<ProgramId, PortType>>;
 
 export const madeBy = (program: ProgramId): PortType | null =>

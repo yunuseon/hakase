@@ -13,6 +13,7 @@ import {
 import { boxReading, EMPTY_BOX } from '../boxes.ts';
 import { defaultBookmarks } from '../model/bookmarks.ts';
 import { emptyNotes } from '../model/note.ts';
+import { emptyScript } from '../model/script.ts';
 import type { Reading } from '../model/reading.ts';
 import { themes, type ThemeName } from '../model/sketch/themes/registry.ts';
 import { previewSideOf } from '../engine/moment.ts';
@@ -58,6 +59,7 @@ type StoreKey =
     | 'clock$'
     | 'tickets$'
     | 'notes$'
+    | 'script$'
     | 'focus$'
     | 'agenda$'
     | 'habits$'
@@ -109,6 +111,7 @@ export const scopedOf = ({
     settings$,
     tickets$,
     notes$,
+    scripts$,
     agendas$,
     habits$,
     clocks$,
@@ -313,6 +316,7 @@ export const scopedOf = ({
     };
 
     const notesIn = inStore(notes$, emptyNotes);
+    const scriptIn = inStore(scripts$, emptyScript);
     const bookmarksIn = inStore(bookmarks$, defaultBookmarks);
 
     const documentIn: Readonly<
@@ -484,6 +488,7 @@ export const scopedOf = ({
             ),
             tickets$: named('tickets', narrowed(ticketsIn)),
             notes$: named('notes', narrowed(notesIn)),
+            script$: named('script', narrowed(scriptIn)),
             focus$: named('focus', narrowed(timerIn)),
             plan$: named('plan', narrowed(planIn)),
             agenda$: named('agenda', narrowed(agendaIn)),

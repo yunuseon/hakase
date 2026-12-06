@@ -23,6 +23,7 @@ const scene = (): Documents => ({
     agendas: new Map(),
     habits: new Map(),
     terminals: new Map(),
+    scripts: new Map(),
     clocks: new Map(),
     bookmarks: new Map(),
     signals: new Map(),

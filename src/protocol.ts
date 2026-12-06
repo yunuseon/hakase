@@ -9,6 +9,7 @@ import type { Theme } from './model/sketch/theme.ts';
 import type { ThemeName } from './model/sketch/themes/registry.ts';
 import type { Aspect } from './model/sketch/export.ts';
 import type { TerminalAsk } from './model/terminal.ts';
+import type { Run, ScriptCommand } from './model/script.ts';
 import type { NoteCommand } from './model/note.ts';
 import type { FocusCommand } from './model/focus.ts';
 import type { AgendaCommand } from './model/agenda.ts';
@@ -104,6 +105,7 @@ export const PROGRAM_IDS = [
     'streams',
     'state',
     'terminal',
+    'script',
     'storybook',
 ] as const;
 
@@ -117,6 +119,8 @@ export type ProcessId = string;
 export type AppInput =
     | { readonly kind: 'terminal'; readonly ask: TerminalAsk }
     | { readonly kind: 'console'; readonly ask: TerminalAsk }
+    | { readonly kind: 'script'; readonly command: ScriptCommand }
+    | { readonly kind: 'script-run'; readonly run: Run }
     | { readonly kind: 'scrub'; readonly phase: Phase; readonly at: number }
     | { readonly kind: 'transport'; readonly command: TransportCommand }
     | { readonly kind: 'duration'; readonly seconds: number }

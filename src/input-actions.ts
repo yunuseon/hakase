@@ -21,6 +21,8 @@ export const documentActionsOf = ({
             return [{ kind: 'tickets', store, command: input.command }];
         case 'note':
             return [{ kind: 'notes', store, command: input.command }];
+        case 'script':
+            return [{ kind: 'scripts', store, command: input.command }];
         case 'agenda':
             return [{ kind: 'agendas', store, command: input.command }];
         case 'habit':

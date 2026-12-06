@@ -7,6 +7,7 @@ import { defaultPicture } from './shared/picture.ts';
 import { asPaint } from './settings.ts';
 import { settingsKey } from './stores.ts';
 import { storeInputOf } from './inputs.ts';
+import { waitOf } from './model/script.ts';
 import { actionsOf, pressedOf, shownOf, settingsOf, toldOf } from './model/surface.ts';
 import type { PropertyChange, Section } from './shared/properties.ts';
 import { isPedalKind, PEDALS } from './pedals.ts';
@@ -107,6 +108,7 @@ export const COMMANDS: readonly Spec[] = [
     spec('fit', [], 'fit', 'fit every window in view'),
     spec('home', [], 'home', 'zoom to 100%', ['reset']),
     spec('tidy', [], 'tidy', 'nudge overlapping windows apart'),
+    spec('wait', ['count'], 'wait <seconds>', 'in a script, pause before the next line'),
     spec('undo', ['count'], 'undo [n]', 'undo the last step, or n of them'),
     spec('redo', ['count'], 'redo [n]', 'redo the last step undone, or n of them'),
     spec('play', ['clock'], 'play [clock]', 'play a clock, the main one unless named'),
@@ -1164,6 +1166,13 @@ export const said = (text: string, world: World, context: Context = SESSION): Sa
             return ok([{ kind: 'run', id: 'workspace:reset', text: null }]);
         case 'tidy':
             return ok([{ kind: 'run', id: 'workspace:tidy', text: null }], 'tidied');
+        case 'wait': {
+            const seconds = waitOf(text);
+
+            return seconds === null
+                ? refused('wait <seconds>, up to 60')
+                : ok([], `waiting ${String(seconds)} s`);
+        }
         case 'undo':
         case 'redo': {
             const count = countOf(first);

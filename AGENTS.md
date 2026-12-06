@@ -4164,6 +4164,26 @@ window (`console:<id>`) with the context pinned to that window (`fixed`), so it
 speaks only to it and `cd` is refused there; its prompt names the window. A
 folded or far window hides its drawer with its body.
 
+**A script is commands kept as text.** `script` (System) is a private
+document (`Documents.scripts`, `Script = { text }`, `model/script.ts`), one
+command a line, `#` for a comment, edited like a note (per keystroke, joined
+into one step, written back only when it differs). Its window is the editor
+over a terminal on its own state, so the script's session is that terminal's:
+its replies show there, and you can type into the same place. **Run, Step and
+Stop** are a `script-run` input, never a document change; the terminal graph
+folds them per script with `ran` (a cursor for Step, which wraps; Run from the
+top) and says each line into the script's session, one after another, a frame
+apart (`LINE_MS`) so each line sees what the one before did (a window opened,
+its surface published), or after its `wait <seconds>` (`waitOf`, at most a
+minute; typed anywhere else, `wait` only replies). A run starts with `cd ..`,
+written into the log like any line, so it does the same thing however the
+session was left. Runs are kept per script (`groupBy`), a new Run or Stop
+replacing the one going (`switchMap`). Every line is dispatched exactly as if
+typed, so a run is as many undo steps as it made changes, each named: placing
+Groovebox, letting its cutoff go, setting it and closing the mixer was four
+steps, taken back one ⌘Z at a time. A refused line is logged in red and the run
+goes on.
+
 **The door from outside.** In development the language reaches the live
 session from a shell: `npm run say -- place groovebox`, or lines on stdin
 (`scripts/hakase.mjs`, which re-quotes any word the shell unquoted). The
