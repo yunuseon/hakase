@@ -225,6 +225,46 @@ describe('a terminal window', () => {
         expect(completed('set do', speaking, 'terminal-1').candidates).toEqual(['"dot size"']);
     });
 
+    it("offers only what acts on its state, and points the session's commands elsewhere", () => {
+        const fit = said('fit', speaking, 'terminal-1').reply;
+
+        expect(fit.error).toBe(true);
+        expect(fit.lines[0]).toContain('drop-down');
+        expect(said('help', speaking, 'terminal-1').reply.lines.join(' ')).not.toContain('place');
+        expect(said('play', speaking, 'terminal-1').reply.lines[0]).toContain('is for a clock');
+        expect(completed('', speaking, 'terminal-1').candidates).toEqual([
+            'help',
+            'show',
+            'set',
+            'link',
+            'follow',
+            'rename',
+        ]);
+    });
+
+    it('names its own state and window without being told which', () => {
+        expect(said('link k1 sweep', speaking, 'terminal-1').requests).toEqual([
+            {
+                kind: 'document',
+                action: { kind: 'link', store: shown, param: 'k1', source: 'store-2' },
+            },
+        ]);
+        expect(said('rename Waves', speaking, 'terminal-1').requests).toEqual([
+            {
+                kind: 'document',
+                action: {
+                    kind: 'stores',
+                    command: { kind: 'rename', store: shown, name: 'Waves' },
+                },
+            },
+        ]);
+        expect(completed('link k', speaking, 'terminal-1').candidates).toContain('k1');
+    });
+
+    it('speaks to the session while it follows nothing', () => {
+        expect(said('fit', world, 'terminal-1').requests).toHaveLength(1);
+    });
+
     it('needs a name like any other, while it follows nothing', () => {
         expect(hereOf(world, 'terminal-1')).toBe(null);
         expect(said('set dot size 4', world, 'terminal-1').reply.error).toBe(true);

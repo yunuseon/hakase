@@ -51,7 +51,10 @@ type Arg =
     | 'text'
     | 'place'
     | 'count'
-    | 'clock';
+    | 'clock'
+    | 'own-setting'
+    | 'own-link'
+    | 'own-follow';
 
 type Spec = {
     readonly name: string;
@@ -603,9 +606,140 @@ const set = (world: World, target: string | undefined, value: string | undefined
           );
 };
 
+type Near = {
+    readonly name: string;
+    readonly args: readonly Arg[];
+    readonly usage: string;
+    readonly summary: string;
+    readonly clock?: true;
+};
+
+const near = (
+    name: string,
+    args: readonly Arg[],
+    usage: string,
+    summary: string,
+    clock?: true,
+): Near =>
+    clock === undefined ? { name, args, usage, summary } : { name, args, usage, summary, clock };
+
+export const CONNECTED: readonly Near[] = [
+    near('help', [], 'help [command]', 'what this terminal can say'),
+    near('show', [], 'show', 'its settings, and what each takes'),
+    near(
+        'set',
+        ['own-setting', 'text'],
+        'set <setting> <value…>',
+        'change a setting as its control would',
+    ),
+    near(
+        'link',
+        ['own-link', 'store'],
+        'link <input> <source|none>',
+        'make its state follow another, or let go',
+    ),
+    near(
+        'follow',
+        ['own-follow', 'store'],
+        'follow <input> <state|none>',
+        "choose what its window's input follows",
+    ),
+    near('rename', ['text'], 'rename <name…>', 'rename its state'),
+    near('play', [], 'play', 'play this clock', true),
+    near('pause', [], 'pause', 'pause this clock', true),
+    near('stop', [], 'stop', 'stop this clock and rewind it', true),
+];
+
+const nearOf = (here: Here) =>
+    CONNECTED.filter(({ clock }) => clock === undefined || here.store?.program === 'timeline');
+
+const nearHelp = (here: Here, word: string | undefined): readonly string[] => {
+    const all = nearOf(here);
+    const one = all.find(({ name }) => name === word);
+
+    return one !== undefined
+        ? [one.usage, `  ${one.summary}`]
+        : [
+              `speaks to ${promptOf(here)}; the drop-down (\`) or a terminal that follows nothing speaks to the session`,
+              ...all.map(({ usage, summary }) => `${pad(usage, 30)} ${summary}`),
+          ];
+};
+
+const saidHere = (here: Here, words: readonly string[], world: World, from: ProcessId): Said => {
+    const [word = '', ...rest] = words;
+    const verb = norm(word);
+    const command = nearOf(here).find(({ name }) => name === verb);
+    const { window, store } = here;
+
+    if (command === undefined) {
+        return refused(
+            specOf(verb) === undefined
+                ? `no command ${word}; help lists them`
+                : CONNECTED.some(({ name }) => name === verb)
+                  ? `${word} is for a clock; ${promptOf(here)} is not one`
+                  : `${word} is the session's; say it in the drop-down (\`) or a terminal that follows nothing`,
+        );
+    }
+    switch (command.name) {
+        case 'help':
+            return ok([], ...nearHelp(here, rest[0]));
+        case 'show':
+            return shown(world, undefined, here);
+        case 'set': {
+            const setting = rest.slice(0, -1).join(' ');
+            const value = rest.at(-1);
+
+            if (setting === '' || value === undefined) return refused('set <setting> <value…>');
+            return window !== undefined && world.surfaces.has(window.id)
+                ? (toldTo(world, `${window.id}.${setting}`, value, from) ??
+                      refused(`nothing called ${setting} to set`))
+                : store !== undefined
+                  ? set(world, `${store.id}.${setting}`, value)
+                  : refused('nothing to set');
+        }
+        case 'link':
+            return store === undefined
+                ? refused('it follows no state')
+                : linked(world, `${store.id}.${rest[0] ?? ''}`, rest[1]);
+        case 'follow':
+            return window === undefined
+                ? refused(`no window shows ${store?.name ?? 'its state'}`)
+                : followed(world, `${window.id}.${rest[0] ?? ''}`, rest[1]);
+        case 'rename': {
+            const name = rest.join(' ').trim();
+
+            return store === undefined || name === ''
+                ? refused('rename <name…>')
+                : ok(
+                      [
+                          {
+                              kind: 'document',
+                              action: {
+                                  kind: 'stores',
+                                  command: { kind: 'rename', store: store.id, name },
+                              },
+                          },
+                      ],
+                      `${store.name} is ${name} now`,
+                  );
+        }
+        case 'play':
+        case 'pause':
+        case 'stop':
+            return transported(world, store?.id, command.name);
+        default:
+            return refused(`no command ${word}`);
+    }
+};
+
 export const said = (text: string, world: World, from: ProcessId | null = null): Said => {
     const here = hereOf(world, from);
-    const [word, ...rest] = tokensOf(text);
+    const words = tokensOf(text);
+    const [word, ...rest] = words;
+
+    if (here !== null && from !== null && word !== undefined) {
+        return saidHere(here, words, world, from);
+    }
 
     if (word === undefined) {
         return ok([]);
@@ -734,25 +868,12 @@ export const said = (text: string, world: World, from: ProcessId | null = null):
             return linked(world, first, rest[1]);
         case 'follow':
             return followed(world, first, rest[1]);
-        case 'set': {
-            const named = toldTo(world, first, rest.slice(1).join(' '), from);
-            const setting = rest.slice(0, -1).join(' ');
-            const value = rest.at(-1) ?? '';
-
+        case 'set':
             return (
-                named ??
-                (here?.window !== undefined && world.surfaces.has(here.window.id)
-                    ? toldTo(world, `${here.window.id}.${setting}`, value, from)
-                    : null) ??
-                (here?.store !== undefined &&
-                rest.length > 1 &&
-                storesCalled(world, first ?? '').length === 0
-                    ? set(world, `${here.store.id}.${setting}`, value)
-                    : set(world, first, rest[1]))
+                toldTo(world, first, rest.slice(1).join(' '), from) ?? set(world, first, rest[1])
             );
-        }
         case 'show':
-            return shown(world, rest.length === 0 ? undefined : tail, here);
+            return shown(world, rest.length === 0 ? undefined : tail);
         case 'rename': {
             const stores = first === undefined ? [] : storesCalled(world, first);
             const store = stores[0];
@@ -801,7 +922,27 @@ const candidatesFor = (
     const windows = namedWindows(world.workspace);
     const stores = world.workspace.stores;
 
+    const nearby = here?.window === undefined ? undefined : world.surfaces.get(here.window.id);
+
     switch (arg) {
+        case 'own-setting':
+            return names(settingsOf(nearby ?? []).flatMap(({ name, label }) => [name, label]));
+        case 'own-link':
+            return here?.store === undefined
+                ? []
+                : names(
+                      Object.values(inputsFor(here.store.program)).flatMap(input =>
+                          input.from === 'store' ? [input.param] : [],
+                      ),
+                  );
+        case 'own-follow':
+            return here?.window === undefined
+                ? []
+                : names(
+                      Object.entries(inputsFor(here.window.program)).flatMap(([name, input]) =>
+                          input.from === 'followed' ? [name] : [],
+                      ),
+                  );
         case 'window':
         case 'windows':
             return names(windows.map(({ name }) => name));
@@ -844,14 +985,6 @@ const candidatesFor = (
 
                 return names(settingsOf(found.sections).map(({ name }) => `${head}${name}`));
             }
-            const nearby =
-                here?.window === undefined ? undefined : world.surfaces.get(here.window.id);
-
-            if (nearby !== undefined && !typed.includes('.')) {
-                const own = names(settingsOf(nearby).flatMap(({ name, label }) => [name, label]));
-
-                if (own.length > 0) return own;
-            }
             if (!typed.includes('.')) {
                 const surfaced = names(
                     windows
@@ -891,20 +1024,23 @@ export const completed = (
     const from = /\S*$/.exec(text)?.index ?? text.length;
     const typed = text.slice(from);
     const before = tokensOf(text.slice(0, from));
-    const command = before[0] === undefined ? undefined : specOf(norm(before[0]));
+    const here = speaker === null ? null : hereOf(world, speaker);
+    const commands: readonly { readonly name: string; readonly args: readonly Arg[] }[] =
+        here === null ? COMMANDS : nearOf(here);
+    const command = commands.find(({ name }) => name === norm(before[0] ?? ''));
 
     if (before.length === 0) {
         return {
             from,
-            candidates: COMMANDS.map(({ name }) => name).filter(name =>
-                name.startsWith(typed.toLowerCase()),
-            ),
+            candidates: commands
+                .map(({ name }) => name)
+                .filter(name => name.startsWith(typed.toLowerCase())),
         };
     }
 
     const arg =
         command?.args[Math.min(before.length - 1, Math.max(0, (command?.args.length ?? 1) - 1))];
-    const quoted = candidatesFor(arg, world, typed, hereOf(world, speaker)).map(name =>
+    const quoted = candidatesFor(arg, world, typed, here).map(name =>
         name.includes(' ') ? `"${name}"` : name,
     );
 

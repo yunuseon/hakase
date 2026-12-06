@@ -4036,10 +4036,16 @@ follows a state of any program, so a terminal is aimed the way any window's
 input is (its tab in state mode, or `follow "terminal 1.target" "sketch 1"`).
 That input takes the port type `state`, which every type converts to with
 nothing to choose, since the terminal reads no value from what it follows.
-Its commands without a name mean that state (`hereOf`): `show` lists the
-settings of the window in front on it, `set dot size 4` sets one (the last
-word is the value, quoted if it has spaces), Tab completes its settings by id
-or label, and a pedal with no window is set through its state. The prompt
+**A terminal that follows a state speaks only to it.** Its commands are
+`CONNECTED`, not `COMMANDS`, parsed by `saidHere` with the state and the window
+in front on it (`hereOf`) implied: `show`, `set dot size 4` (the last word is
+the value, quoted if it has spaces), `link k1 sweep` for its state's inputs,
+`follow <input> <state>` for its window's, `rename`, and `play`, `pause` and
+`stop` only when it follows a clock. `help` and Tab list only those. A
+session's command (`fit`, `open`, `place`, `undo`…) is refused with a pointer
+to the drop-down or a terminal that follows nothing, which speak the whole
+language; `undo` is among them, because it takes back the session's last
+step, not the program's. The prompt
 names it. A window's asks reach the core as a `terminal` input, which the core
 ignores and the terminal graph folds with the drop-down's into one
 `reduceTerminals` map keyed by window (the drop-down is `DROP_DOWN`), with
