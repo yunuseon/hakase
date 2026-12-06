@@ -1,0 +1,64 @@
+:host {
+    position: fixed;
+    inset: 0;
+    z-index: 190;
+    pointer-events: none;
+}
+
+.caption {
+    position: absolute;
+    inset-block-end: calc(var(--space-12) * 2.5);
+    inset-inline-start: calc(
+        var(--viewport-left, 0px) + min(100%, var(--viewport-width, 100%)) / 2
+    );
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: min(
+        calc(var(--spacing) * 160),
+        calc(min(100%, var(--viewport-width, 100%)) - var(--space-6))
+    );
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--elevation-overlay);
+    opacity: 0;
+    translate: -50% var(--rise);
+    transition:
+        opacity var(--duration-quick) var(--ease-in),
+        translate var(--duration-quick) var(--ease-in);
+}
+
+:host([data-shown]) .caption {
+    opacity: 1;
+    translate: -50% 0;
+    pointer-events: auto;
+    transition:
+        opacity var(--duration-base) var(--ease-out),
+        translate var(--duration-base) var(--ease-out);
+}
+
+.text {
+    margin: 0;
+    font: var(--text-md) / 1.5 var(--font-ui);
+    color: var(--ink);
+}
+
+.keys {
+    display: flex;
+    flex: none;
+    gap: var(--space-1);
+    align-items: center;
+}
+
+.end svg {
+    inline-size: var(--space-2-5);
+    block-size: var(--space-2-5);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}

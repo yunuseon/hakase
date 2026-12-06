@@ -4,6 +4,7 @@ import { parseBookmarks } from './model/bookmarks.ts';
 import { parseClocks } from './model/clocks.ts';
 import { parseHabits } from './model/habits.ts';
 import { parseNotes } from './model/note.ts';
+import { parseScript } from './model/script.ts';
 import { parsePen, type Pen } from './model/pen.ts';
 import { parseScene, type Scene } from './model/scene.ts';
 import { parseParticles, type Particles } from './model/particles.ts';
@@ -59,6 +60,7 @@ import {
 type HeldKind =
     | 'tickets'
     | 'notes'
+    | 'scripts'
     | 'agendas'
     | 'habits'
     | 'clocks'
@@ -268,6 +270,7 @@ export const blueprintOf = (
         held: {
             tickets: picked(documents.tickets, stores),
             notes: picked(documents.notes, stores),
+            scripts: picked(documents.scripts, stores),
             agendas: picked(documents.agendas, stores),
             habits: picked(documents.habits, stores),
             clocks: picked(documents.clocks, stores),
@@ -417,6 +420,7 @@ export const placed = (
                 : { items: formulas.items, made: formulas.made },
         tickets: into(documents.tickets, held.tickets),
         notes: into(documents.notes, held.notes),
+        scripts: into(documents.scripts, held.scripts),
         agendas: into(documents.agendas, held.agendas),
         habits: into(documents.habits, held.habits),
         clocks: into(documents.clocks, held.clocks),
@@ -629,6 +633,7 @@ const blueprintFrom = (value: unknown, inputsFor: InputsFor): Blueprint[] => {
                     ...entriesOf(heldOf('boards'), parseTickets),
                 ].map(([id, tickets]) => [renamedStore(id), tickets] as const),
                 notes: entriesOf(heldOf('notes'), parseNotes),
+                scripts: entriesOf(heldOf('scripts'), parseScript),
                 agendas: entriesOf(heldOf('agendas'), parseAgenda),
                 habits: entriesOf(heldOf('habits'), parseHabits),
                 clocks: entriesOf(heldOf('clocks'), parseClocks),

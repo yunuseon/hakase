@@ -16,6 +16,7 @@ export const playing = (store: StoreId) => ({ playback: { kind: 'playback', stor
 export const held = {
     tickets: [],
     notes: [],
+    scripts: [],
     agendas: [],
     habits: [],
     clocks: [],

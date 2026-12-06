@@ -8,31 +8,36 @@ next. An idea that is not decided yet belongs in a conversation, not here.
 ## Scripts, and what they make possible
 
 Decided after the terminal sessions: the command language becomes something
-you can keep, share and run, in this order. Scripts themselves are built (see
-"A script is commands kept as text" in AGENTS.md); what they make possible
-follows. Every step dispatches through the
+you can keep, share and run, in this order. Scripts and tours are built (see "A script
+is commands kept as text" and "A tour is a script that talks and waits" in
+AGENTS.md); what they make possible follows. Every step dispatches through the
 same path as a typed line, so the reducers, refusals, step labels and undo
 apply unchanged; a script never touches the app itself.
 
-1. **Tours.** A script with `say "…"` lines that put a sentence on screen
-   while `go`, close-ups and drawers move between windows, stepped with →.
-   Done looks like a tour that ships with LFO on a knob and explains why the
-   vortex breathes.
-2. **Copy as commands, and share links.** A selection copied as the script
+1. **Copy as commands, and share links.** A selection copied as the script
    that rebuilds it; a script shared as `#script=…`, parsed and shown, never
    run until Run is pressed. Done looks like Groovebox rebuilt in an empty
    profile from a pasted link.
-3. **Live coding.** Cue lines at loop times (`@0:08 …`), fired as the
+2. **Live coding.** Cue lines at loop times (`@0:08 …`), fired as the
    playhead crosses them and kept as ordinary steps; the window drawer as the
    instrument; a remote control over the local network, deliberately allowed
    per session. Done looks like a set played from a phone.
-4. **Lua.** A script's second mode, run in WebAssembly with no reach beyond
+3. **Lua.** A script's second mode, run in WebAssembly with no reach beyond
    a read-only world and `say(line)`, which only returns lines. Done looks like
    eight signals at eight rates made by one loop.
-5. **The assistant.** A window that turns words into a proposed script with
+4. **The assistant.** A window that turns words into a proposed script with
    read-only tools (`ls`, `show`), shown with Run, Edit and Discard; the API
    key stays behind a loopback endpoint on the dev server. Done looks like
    "make the canon calmer" proposing a script that does it.
+
+## Placed blueprints land in free space
+
+Found with the tours: a launch takes a free spot (`freeSpot`), but a placed
+blueprint, from the terminal, the palette or the welcome, lands at the centre
+of the view whatever is there, so LFO on a knob landed on Canon in D. Placing
+should look for a free spot for the whole footprint the same way, settled into
+the action. Done looks like a blueprint placed onto a full view landing beside
+what is there, and a replay landing it in the same place.
 
 ## Recipes that attach to what is selected
 

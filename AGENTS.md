@@ -4184,6 +4184,28 @@ Groovebox, letting its cutoff go, setting it and closing the mixer was four
 steps, taken back one ⌘Z at a time. A refused line is logged in red and the run
 goes on.
 
+**A tour is a script that talks and waits.** `say <sentence…>` puts a
+caption on screen (`hks-caption`, chrome, above the navigator: the sentence,
+Next and End) and writes the sentence into the log; `say` alone takes it away.
+A `next` line marks a stop: Run plays up to the first one, and Next, or →,
+plays on to the following (`ran` with `next`, which also says when nothing is
+left, so a last Next ends it). End, Esc, Stop, or a Next past the end take the
+caption away. A script with no `next` runs whole, as before. The caption
+carries the script it belongs to and who started it as data on its own
+element, the way a window's rows carry ids, so its Next and End become that
+script's `next` and `stop` runs without the graph reading itself back. **It
+claims → and Esc only while it shows**, listening on the window in the
+capture phase and calling `preventDefault`: the canvas steps sections on
+bare arrows and skips a key already claimed, and on the document it would
+hear the key first. `cd` takes a state's name too when exactly one window shows
+it, so a tour shipped in a blueprint can name its windows by their states
+(`go Swirl`, `cd Swing`) whatever numbers they get when placed. Blueprints carry
+scripts like any document (`Held.scripts`), and **LFO on a knob ships a tour**:
+it plays the clock, flies to the sketch, the signal and back, explains that the
+sketch's k1 follows the sine, sets the signal's depth to 0.15 (an ordinary
+undo step) and ends. Placing a blueprint does not yet look for free space, so
+one dropped from the terminal or the welcome can land on windows already there.
+
 **The door from outside.** In development the language reaches the live
 session from a shell: `npm run say -- place groovebox`, or lines on stdin
 (`scripts/hakase.mjs`, which re-quotes any word the shell unquoted). The

@@ -30,17 +30,31 @@ describe('a script', () => {
         const lines = ['a', 'b'];
 
         expect(ran(1, lines, { kind: 'run' })).toEqual({
-            cursor: 0,
-            ran: { kind: 'lines', lines },
+            cursor: 2,
+            ran: { kind: 'lines', lines, done: false },
         });
-        expect(ran(0, lines, { kind: 'step' })).toEqual({
-            cursor: 1,
-            ran: { kind: 'lines', lines: ['a'] },
+        expect(ran(0, lines, { kind: 'step' }).ran).toEqual({
+            kind: 'lines',
+            lines: ['a'],
+            done: false,
         });
-        expect(ran(2, lines, { kind: 'step' })).toEqual({
-            cursor: 1,
-            ran: { kind: 'lines', lines: ['a'] },
-        });
+        expect(ran(2, lines, { kind: 'step' }).cursor).toBe(1);
         expect(ran(1, lines, { kind: 'stop' })).toEqual({ cursor: 1, ran: { kind: 'stop' } });
+    });
+
+    it('plays a tour up to each next, and says when there is nothing left', () => {
+        const lines = ['say one', 'go Swirl', 'next', 'say two', 'next', 'say three'];
+        const first = ran(0, lines, { kind: 'run' });
+        const second = ran(first.cursor, lines, { kind: 'next' });
+        const third = ran(second.cursor, lines, { kind: 'next' });
+
+        expect(first.ran).toEqual({ kind: 'lines', lines: ['say one', 'go Swirl'], done: false });
+        expect(second.ran).toEqual({ kind: 'lines', lines: ['say two'], done: false });
+        expect(third.ran).toEqual({ kind: 'lines', lines: ['say three'], done: false });
+        expect(ran(third.cursor, lines, { kind: 'next' }).ran).toEqual({
+            kind: 'lines',
+            lines: [],
+            done: true,
+        });
     });
 });

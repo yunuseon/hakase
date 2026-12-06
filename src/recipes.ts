@@ -34,6 +34,26 @@ const linked = (rest: Partial<(typeof unlinkedSketch)['sources']>) => ({
 
 const learn = { kind: 'learn', medium: null, featured: false } as const;
 
+const LFO_TOUR = [
+    '# A tour: press Run, then Next (or →) to go on. End (or Esc) stops it.',
+    'play LFO',
+    'go Swirl',
+    'say This vortex breathes: it swells and settles once a loop, and nothing in its formula moves by itself.',
+    'next',
+    'go Swing',
+    'say What moves it is this signal: a slow sine, set at 0.5 with a depth of 0.45, one cycle a loop.',
+    'next',
+    'go Swirl',
+    "say The sketch's first knob, k1, follows Swing. Its formula reads k1 to size the vortex, so the vortex plays the wave.",
+    'next',
+    'cd Swing',
+    'set depth 0.15',
+    'cd ..',
+    'say Smaller swings, smaller breaths: depth is now 0.15. ⌘Z takes it back.',
+    'next',
+    'say Any level can stand where the signal is: a gate, a converter, another signal. That is the whole idea.',
+].join('\n');
+
 export const RECIPES: readonly Starter[] = [
     {
         ...learn,
@@ -42,7 +62,7 @@ export const RECIPES: readonly Starter[] = [
         featured: true,
         summary:
             'A slow sine plays a sketch knob, so the vortex breathes in and out. Any level can stand where the signal is: try a gate, a converter, another signal.',
-        size: { width: 784, height: 524 },
+        size: { width: 784, height: 820 },
         windows: [
             opened('loop', 'timeline', 'loop', { x: 24, y: 48, width: 360, height: 120 }),
             opened('swing', 'signal', 'swing', { x: 24, y: 184, width: 360, height: 236 }, LOOP),
@@ -51,11 +71,18 @@ export const RECIPES: readonly Starter[] = [
                 formula: 'vortex',
                 theme: 'ice',
             }),
+            opened('tour', 'script', 'tour', { x: 24, y: 436, width: 360, height: 360 }),
         ],
-        stores: [loop('LFO'), own('swing', 'signal', 'Swing'), own('swirl', 'sketch', 'Swirl')],
+        stores: [
+            loop('LFO'),
+            own('swing', 'signal', 'Swing'),
+            own('swirl', 'sketch', 'Swirl'),
+            own('tour', 'script', 'Tour'),
+        ],
         held: {
             ...held,
             signals: [['swing', { ...defaultSignal, offset: 0.5, depth: 0.45 }]],
+            scripts: [['tour', { text: LFO_TOUR }]],
             sketchLinks: [['swirl', linked({ k1: 'swing' })]],
         },
         formulas: [],

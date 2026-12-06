@@ -27,10 +27,22 @@ export const waitOf = (line: string): number | null => {
     return match === null || !Number.isFinite(seconds) ? null : Math.min(MAX_WAIT, seconds);
 };
 
-export type Run = { readonly kind: 'run' | 'step' | 'stop' };
+export type Run = { readonly kind: 'run' | 'step' | 'next' | 'stop' };
 
 export type Ran =
-    { readonly kind: 'lines'; readonly lines: readonly string[] } | { readonly kind: 'stop' };
+    | { readonly kind: 'lines'; readonly lines: readonly string[]; readonly done: boolean }
+    | { readonly kind: 'stop' };
+
+const NEXT = 'next';
+
+const isNext = (line: string) => line.trim().toLowerCase() === NEXT;
+
+const segmentFrom = (lines: readonly string[], at: number) => {
+    const stop = lines.findIndex((line, index) => index >= at && isNext(line));
+    const end = stop < 0 ? lines.length : stop;
+
+    return { lines: lines.slice(at, end), cursor: stop < 0 ? lines.length : stop + 1 };
+};
 
 export const ran = (
     cursor: number,
@@ -39,14 +51,30 @@ export const ran = (
 ): { readonly cursor: number; readonly ran: Ran } => {
     switch (run.kind) {
         case 'run':
-            return { cursor: 0, ran: { kind: 'lines', lines } };
+        case 'next': {
+            const at = run.kind === 'run' ? 0 : cursor;
+            const segment = segmentFrom(lines, at);
+
+            return {
+                cursor: segment.cursor,
+                ran: {
+                    kind: 'lines',
+                    lines: segment.lines,
+                    done: run.kind === 'next' && at >= lines.length,
+                },
+            };
+        }
         case 'step': {
             const at = cursor < lines.length ? cursor : 0;
             const line = lines[at];
 
             return {
                 cursor: at + 1,
-                ran: { kind: 'lines', lines: line === undefined ? [] : [line] },
+                ran: {
+                    kind: 'lines',
+                    lines: line === undefined || isNext(line) ? [] : [line],
+                    done: false,
+                },
             };
         }
         case 'stop':

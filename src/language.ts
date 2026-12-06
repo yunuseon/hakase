@@ -33,7 +33,8 @@ export type Request =
     | { readonly kind: 'place'; readonly blueprint: string }
     | { readonly kind: 'told'; readonly to: ProcessId; readonly change: PropertyChange }
     | { readonly kind: 'workspace'; readonly action: WorkspaceAction }
-    | { readonly kind: 'cd'; readonly at: ProcessId | null };
+    | { readonly kind: 'cd'; readonly at: ProcessId | null }
+    | { readonly kind: 'caption'; readonly text: string };
 
 export type Reply = { readonly lines: readonly string[]; readonly error: boolean };
 
@@ -109,6 +110,8 @@ export const COMMANDS: readonly Spec[] = [
     spec('home', [], 'home', 'zoom to 100%', ['reset']),
     spec('tidy', [], 'tidy', 'nudge overlapping windows apart'),
     spec('wait', ['count'], 'wait <seconds>', 'in a script, pause before the next line'),
+    spec('say', ['text'], 'say <sentence…>', 'put a sentence on screen; say alone takes it away'),
+    spec('next', [], 'next', 'in a script, stop here until Next or →'),
     spec('undo', ['count'], 'undo [n]', 'undo the last step, or n of them'),
     spec('redo', ['count'], 'redo [n]', 'redo the last step undone, or n of them'),
     spec('play', ['clock'], 'play [clock]', 'play a clock, the main one unless named'),
@@ -1042,18 +1045,38 @@ const cdSaid = (world: World, word: string): Said => {
     if (word === '' || word === '..' || word === '/') {
         return ok([{ kind: 'cd', at: null }], 'back in the session');
     }
-    const window = windowCalled(world, word);
+    const named = windowCalled(world, word);
+    const showing = windowsCalled(world, word);
+    const window = named ?? (showing.length === 1 ? showing[0] : undefined);
 
-    return window === undefined
-        ? refused(`no window ${word}; ls lists them`)
-        : ok([{ kind: 'cd', at: window.id }], `in ${window.name}; help lists what it takes`);
+    return window !== undefined
+        ? ok([{ kind: 'cd', at: window.id }], `in ${window.name}; help lists what it takes`)
+        : showing.length > 1
+          ? refused(
+                `${word} names ${String(showing.length)} windows: ${listOf(showing.map(({ name }) => name))}`,
+            )
+          : refused(`no window ${word}; ls lists them`);
 };
+
+const NEXT_LINE = 'next stops a script here until Next or →';
 
 export const said = (text: string, world: World, context: Context = SESSION): Said => {
     const here = hereOf(world, context.at);
     const words = tokensOf(text);
     const [word, ...rest] = words;
 
+    if (word !== undefined && norm(word) === 'say') {
+        const sentence = text
+            .trim()
+            .slice(word.length)
+            .trim()
+            .replace(/^"(.*)"$/s, '$1');
+
+        return ok([{ kind: 'caption', text: sentence }], ...(sentence === '' ? [] : [sentence]));
+    }
+    if (word !== undefined && norm(word) === 'next') {
+        return ok([], NEXT_LINE);
+    }
     if (word !== undefined && norm(word) === 'cd') {
         return context.fixed === true
             ? refused('this terminal belongs to its window; the drop-down (`) can cd anywhere')

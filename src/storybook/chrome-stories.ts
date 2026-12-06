@@ -32,6 +32,7 @@ import { HksWelcome } from '../components/welcome/welcome.component.ts';
 import { HksGallery } from '../components/gallery/gallery.component.ts';
 import { HksTerminal } from '../components/terminal/terminal.component.ts';
 import { HksNotice } from '../components/notice/notice.component.ts';
+import { HksCaption } from '../components/caption/caption.component.ts';
 import type { NoticeView } from '../components/notice/notice.ts';
 import { NOTICE_MS } from '../notices.ts';
 import { completed, said, type World } from '../language.ts';
@@ -553,6 +554,36 @@ export const chromeStories: readonly Story[] = [
                         ),
                     ),
                 ),
+            };
+        },
+    },
+    {
+        id: 'caption',
+        title: 'Caption',
+        group: 'Workspace',
+        description:
+            "A tour's sentence at the bottom of the screen, with Next (→) and End (Esc). A script puts it there with say; here Next and End are logged.",
+        elements: ['hks-caption'],
+        variants: normal,
+        controls: [],
+        defaults,
+        height: 200,
+        action: null,
+        code: "const caption = new HksCaption();\nconst lifetime$ = caption.connect$(view$); // { text, shown, key, speaker }\nconst asks$ = caption.changes$; // { kind: 'next' | 'end', key, speaker }",
+        create: () => {
+            const element = new HksCaption();
+
+            return {
+                element,
+                run$: element.connect$(
+                    of({
+                        text: 'This vortex breathes: it swells and settles once a loop.',
+                        shown: true,
+                        key: 'tour',
+                        speaker: null,
+                    }),
+                ),
+                events$: element.changes$.pipe(map(ask => recorded(ask.kind, ask))),
             };
         },
     },

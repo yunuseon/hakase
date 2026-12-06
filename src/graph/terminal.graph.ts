@@ -31,7 +31,8 @@ import {
     type Terminals,
 } from '../model/terminal.ts';
 import type { TerminalView } from '../components/terminal/terminal.ts';
-import { emptyScript, linesOf, ran, waitOf } from '../model/script.ts';
+import { emptyScript, linesOf, ran, waitOf, type Run } from '../model/script.ts';
+import { hidden, type CaptionView } from '../components/caption/caption.ts';
 import type { AppSignal, ProcessId } from '../protocol.ts';
 import type { Section } from '../shared/properties.ts';
 import type { Told } from './windows.graph.ts';
@@ -44,7 +45,7 @@ import type { Projections } from './projections.graph.ts';
 import type { Timekeeping } from './timekeeping.graph.ts';
 import type { Intents } from './intents.graph.ts';
 
-type Reads = Pick<Chrome, 'terminal'> &
+type Reads = Pick<Chrome, 'terminal' | 'caption'> &
     Pick<Projections, 'workspace$' | 'blueprints$' | 'documents$' | 'history$'> &
     Pick<Timekeeping, 'playbacks$'> &
     Pick<Intents, 'picked$'> & {
@@ -67,10 +68,13 @@ type Asked = {
         | { readonly kind: 'submit'; readonly text: string; readonly id: string | null };
 };
 
+type Asking = { readonly speaker: ProcessId | null; readonly store: string; readonly run: Run };
+
 type Started = {
-    readonly speaker: ProcessId;
+    readonly speaker: ProcessId | null;
     readonly store: string;
     readonly lines: readonly string[] | null;
+    readonly done: boolean;
 };
 
 const LINE_MS = 16;
@@ -79,6 +83,7 @@ type Surfacing = { readonly id: ProcessId; readonly sections: readonly Section[]
 
 type Heard = {
     readonly key: string;
+    readonly speaker?: ProcessId | null;
     readonly event: TerminalEvent;
     readonly requests: readonly Request[];
     readonly id: string | null;
@@ -86,6 +91,7 @@ type Heard = {
 
 export const terminalOf = ({
     terminal,
+    caption,
     workspace$,
     blueprints$,
     playbacks$,
@@ -126,10 +132,20 @@ export const terminalOf = ({
         })),
     );
 
-    const scripted$: Observable<Asked> = inputs$.pipe(
-        mergeMap(({ from: speaker, store, input }) =>
-            input.kind === 'script-run' ? [{ speaker, store, run: input.run }] : [],
+    const runs$ = merge(
+        inputs$.pipe(
+            mergeMap(({ from: speaker, store, input }): Asking[] =>
+                input.kind === 'script-run' ? [{ speaker, store, run: input.run }] : [],
+            ),
         ),
+        caption.changes$.pipe(
+            map(({ kind, key, speaker }): Asking => ({
+                speaker,
+                store: key,
+                run: { kind: kind === 'next' ? 'next' : 'stop' },
+            })),
+        ),
+    ).pipe(
         withLatestFrom(documents$),
         scan(
             (
@@ -152,12 +168,21 @@ export const terminalOf = ({
                                 : run.kind === 'run'
                                   ? ['cd ..', ...next.ran.lines]
                                   : next.ran.lines,
+                        done: next.ran.kind === 'lines' && next.ran.done,
                     },
                 };
             },
             { cursors: new Map<string, number>(), last: null },
         ),
         mergeMap(({ last }) => (last === null ? [] : [last])),
+        share(),
+    );
+
+    const ended$ = runs$.pipe(
+        mergeMap(({ store, lines, done }) => (lines === null || done ? [store] : [])),
+    );
+
+    const scripted$: Observable<Asked> = runs$.pipe(
         groupBy(({ store }) => store),
         mergeMap(runs$ =>
             runs$.pipe(
@@ -227,6 +252,7 @@ export const terminalOf = ({
 
                     return {
                         key,
+                        speaker,
                         event: { kind: 'said', text: ask.text, reply },
                         requests: [
                             ...requests.map((request): Request =>
@@ -325,12 +351,50 @@ export const terminalOf = ({
             ),
         ).pipe(map(([terminal, prompt]): TerminalView => ({ ...terminal, open: true, prompt })));
 
+    const captionView$ = merge(
+        heard$.pipe(
+            mergeMap(({ key, speaker, requests }) =>
+                requests.flatMap(request =>
+                    request.kind === 'caption'
+                        ? [
+                              {
+                                  kind: 'say' as const,
+                                  key,
+                                  speaker: speaker ?? null,
+                                  text: request.text,
+                              },
+                          ]
+                        : [],
+                ),
+            ),
+        ),
+        ended$.pipe(map(key => ({ kind: 'end' as const, key }))),
+    ).pipe(
+        scan(
+            (view: CaptionView, event): CaptionView =>
+                event.kind === 'say'
+                    ? {
+                          text: event.text === '' ? view.text : event.text,
+                          shown: event.text !== '',
+                          key: event.key,
+                          speaker: event.speaker,
+                      }
+                    : event.key === view.key
+                      ? { ...view, shown: false }
+                      : view,
+            hidden,
+        ),
+        startWith(hidden),
+        distinctUntilChanged(),
+    );
+
     const requests$ = heard$.pipe(
         mergeMap(({ requests }) => requests),
         share(),
     );
 
     return {
+        captionView$,
         terminalView$,
         terminal$,
         console$,

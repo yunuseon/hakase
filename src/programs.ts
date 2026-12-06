@@ -113,7 +113,6 @@ export const programs = {
     storybook: storybookProgram,
 } satisfies { readonly [K in ProgramId]: Program<K> };
 
-// In toolbar order: a record keeps its keys in the order they were written.
 export const programList = Object.values(programs);
 
 export const programOf = (id: ProgramId) => programs[id];

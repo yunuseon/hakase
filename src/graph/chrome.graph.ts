@@ -20,6 +20,7 @@ import { HksWelcome } from '../components/welcome/welcome.component.ts';
 import { HksGallery } from '../components/gallery/gallery.component.ts';
 import { HksTerminal } from '../components/terminal/terminal.component.ts';
 import { HksNotice } from '../components/notice/notice.component.ts';
+import { HksCaption } from '../components/caption/caption.component.ts';
 import { noticed, quiet } from '../components/notice/notice.ts';
 import { NOTICE_MS, noticeOf } from '../notices.ts';
 import type { TerminalGraph } from './terminal.graph.ts';
@@ -105,6 +106,10 @@ export const mountChrome = () => {
     notice.slot = 'chrome';
     canvas.append(notice);
 
+    const caption = new HksCaption();
+    caption.slot = 'chrome';
+    canvas.append(caption);
+
     const framing$ = combineLatest([
         viewport$,
         observeResize$(navigator).pipe(startWith(null)),
@@ -130,6 +135,7 @@ export const mountChrome = () => {
         gallery,
         terminal,
         notice,
+        caption,
         framing$,
     };
 };
@@ -146,7 +152,7 @@ type Shown = Chrome &
     Pick<StateMode, 'mode$' | 'wiringView$'> &
     Pick<PreviewsGraph, 'previews$' | 'previewAt$'> &
     Pick<SoundState, 'listening$'> &
-    Pick<TerminalGraph, 'terminalView$'>;
+    Pick<TerminalGraph, 'terminalView$' | 'captionView$'>;
 
 export const connectChrome$ = ({
     canvas,
@@ -164,7 +170,9 @@ export const connectChrome$ = ({
     gallery,
     terminal,
     terminalView$,
+    captionView$,
     notice,
+    caption,
     paletteOpen$,
     drawing$,
     workspace$,
@@ -196,6 +204,7 @@ export const connectChrome$ = ({
             workspace$.pipe(map(({ processes }) => welcomeOf(processes.length, STARTERS))),
         ),
         terminal.connect$(terminalView$),
+        caption.connect$(captionView$),
         notice.connect$(
             history$.pipe(
                 pairwise(),
