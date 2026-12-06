@@ -1332,7 +1332,6 @@ export const storeFrom = (value: unknown): StoreEntry[] => {
 
     const id = renamedStore(stored);
     const program = renamed(was);
-    // A program's Main that is not the Main of the program it became keeps a name of its own.
     const name =
         called === MAIN && program !== was && id !== program
             ? `${was.charAt(0).toUpperCase()}${was.slice(1)}`

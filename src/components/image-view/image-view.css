@@ -54,3 +54,9 @@ canvas {
 .samples[hidden] {
     display: none;
 }
+
+/* Presented: the picture is the screen, with nothing of the window's well around it. */
+.viewport:fullscreen {
+    border-radius: 0;
+    background: var(--well);
+}

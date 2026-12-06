@@ -2,6 +2,7 @@ import { declarations } from '../declarations.ts';
 import { combineLatest, merge, of } from 'rxjs';
 import {
     distinctUntilChanged,
+    filter,
     ignoreElements,
     map,
     mergeMap,
@@ -16,7 +17,8 @@ import {
     type SceneView,
 } from '../components/scene/scene-sections.ts';
 import type { SceneControlsEvent } from '../components/scene/scene.component.ts';
-import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
+import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
+import { PRESENT, presentMenu } from '../shared/present.ts';
 import { sceneChecked$, view$ } from '../engine/view.ts';
 import { SCENE_KNOBS } from '../model/scene.ts';
 import { exampleOf, sceneMenu } from '../components/scene/scene-menu.ts';
@@ -98,11 +100,12 @@ export const sceneProgram = {
                                 chainShowing$(
                                     clock$,
                                     aspect$,
-                                    previewSide$,
+                                    presentedSide$(previewSide$, view.presenting$),
                                     view.sizes$,
-                                    viewRatio$(zoom$),
+                                    viewRatio$(presentedZoom$(zoom$, view.presenting$)),
                                 ),
                             ).pipe(map(shownOf('Nothing to trace.'))),
+                            menu.picks$.pipe(filter(({ id }) => id === PRESENT)),
                         )
                         .pipe(ignoreElements()),
                     controls
@@ -139,7 +142,10 @@ export const sceneProgram = {
                     ),
                     controls.whys$.pipe(map((input): AppInput => ({ kind: 'why', input }))),
                     menu
-                        .connect$(of(sceneMenu(declarations.scene.icon)), 'scene actions')
+                        .connect$(
+                            of([...sceneMenu(declarations.scene.icon), presentMenu]),
+                            'scene actions',
+                        )
                         .pipe(ignoreElements()),
                     menu.picks$.pipe(
                         mergeMap(({ id }): AppInput[] => {

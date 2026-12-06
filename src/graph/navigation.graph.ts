@@ -2,6 +2,7 @@ import { animationFrames, EMPTY, merge, of, type Observable } from 'rxjs';
 import {
     map,
     mergeMap,
+    scan,
     share,
     switchMap,
     takeUntil,
@@ -10,7 +11,7 @@ import {
 } from 'rxjs/operators';
 import { steppedSection } from '../commands.ts';
 import type { AppSignal } from '../protocol.ts';
-import { centredOn, fitted, flight, IDENTITY } from '../shared/camera.ts';
+import { centredOn, closeUp, fitted, flight, IDENTITY, type Camera } from '../shared/camera.ts';
 import { boxOf, type WorkspaceAction } from '../workspace.ts';
 import type { Chrome } from './chrome.graph.ts';
 import type { Intents } from './intents.graph.ts';
@@ -22,7 +23,8 @@ import type { Rect } from '../shared/camera.ts';
 
 type Jump =
     | { readonly kind: 'section' | 'window'; readonly id: string }
-    | { readonly kind: 'area'; readonly rect: Rect };
+    | { readonly kind: 'area'; readonly rect: Rect }
+    | { readonly kind: 'camera'; readonly camera: Camera };
 
 type Reads = Pick<Chrome, 'canvas' | 'navigator' | 'framing$'> &
     Pick<Intents, 'picked$' | 'zoomSteps$'> &
@@ -60,7 +62,28 @@ export const navigationOf = ({
         }),
     );
 
+    const closeUps$ = canvas.closeUps$.pipe(
+        withLatestFrom(workspace$, framing$),
+        scan(
+            (last: ReturnType<typeof closeUp>, [, { processes, camera }, viewport]) => {
+                const front = processes.at(-1);
+
+                return closeUp(
+                    last.memory,
+                    camera,
+                    front === undefined ? null : boxOf(front),
+                    viewport,
+                );
+            },
+            { target: null, memory: null },
+        ),
+        mergeMap(({ target }): Jump[] =>
+            target === null ? [] : [{ kind: 'camera', camera: target }],
+        ),
+    );
+
     const jumps$: Observable<Jump> = merge(
+        closeUps$,
         located$.pipe(map((id): Jump => ({ kind: 'window', id }))),
         placed$,
         merge(
@@ -95,13 +118,15 @@ export const navigationOf = ({
                     : undefined;
             // At 100% unless it would not fit: where the view stood says nothing about how to read it.
             const target =
-                jump.kind === 'area'
-                    ? centredOn(IDENTITY, jump.rect, viewport)
-                    : section !== undefined
-                      ? fitted(section.rects, viewport)
-                      : process !== undefined
-                        ? centredOn(IDENTITY, boxOf(process), viewport)
-                        : null;
+                jump.kind === 'camera'
+                    ? jump.camera
+                    : jump.kind === 'area'
+                      ? centredOn(IDENTITY, jump.rect, viewport)
+                      : section !== undefined
+                        ? fitted(section.rects, viewport)
+                        : process !== undefined
+                          ? centredOn(IDENTITY, boxOf(process), viewport)
+                          : null;
 
             return target === null ? EMPTY : of(flight(camera, target, viewport));
         }),

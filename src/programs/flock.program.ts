@@ -1,6 +1,13 @@
 import { declarations } from '../declarations.ts';
 import { combineLatest, merge, of } from 'rxjs';
-import { distinctUntilChanged, ignoreElements, map, mergeMap, shareReplay } from 'rxjs/operators';
+import {
+    distinctUntilChanged,
+    filter,
+    ignoreElements,
+    map,
+    mergeMap,
+    shareReplay,
+} from 'rxjs/operators';
 import {
     flockCommandOf,
     flockExampleIn,
@@ -8,7 +15,8 @@ import {
     flockSections,
     type FlockView,
 } from '../components/flock/flock-sections.ts';
-import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
+import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
+import { PRESENT, presentMenu } from '../shared/present.ts';
 import { view$ } from '../engine/view.ts';
 import { FLOCK_DRIVES, type FlockDrive } from '../model/flock.ts';
 import { surfacing$ } from '../surfacing.ts';
@@ -101,11 +109,12 @@ export const flockProgram = {
                                 chainShowing$(
                                     clock$,
                                     aspect$,
-                                    previewSide$,
+                                    presentedSide$(previewSide$, view.presenting$),
                                     view.sizes$,
-                                    viewRatio$(zoom$),
+                                    viewRatio$(presentedZoom$(zoom$, view.presenting$)),
                                 ),
                             ).pipe(map(shownOf('No flock.'))),
+                            menu.picks$.pipe(filter(({ id }) => id === PRESENT)),
                         )
                         .pipe(ignoreElements()),
                     surfacing$(properties, flockView$.pipe(map(flockSections))),
@@ -114,7 +123,10 @@ export const flockProgram = {
                         map((command): AppInput => ({ kind: 'flock', command })),
                     ),
                     menu
-                        .connect$(of(flockMenu(declarations.flock.icon)), 'flock actions')
+                        .connect$(
+                            of([...flockMenu(declarations.flock.icon), presentMenu]),
+                            'flock actions',
+                        )
                         .pipe(ignoreElements()),
                     menu.picks$.pipe(
                         mergeMap(({ id }): AppInput[] => {

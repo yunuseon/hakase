@@ -1,6 +1,13 @@
 import { declarations } from '../declarations.ts';
 import { combineLatest, merge, of } from 'rxjs';
-import { distinctUntilChanged, ignoreElements, map, mergeMap, shareReplay } from 'rxjs/operators';
+import {
+    distinctUntilChanged,
+    filter,
+    ignoreElements,
+    map,
+    mergeMap,
+    shareReplay,
+} from 'rxjs/operators';
 import {
     particleCommandOf,
     particleExampleIn,
@@ -8,7 +15,8 @@ import {
     particlesMenu,
     type ParticlesView,
 } from '../components/particles/particle-sections.ts';
-import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
+import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
+import { PRESENT, presentMenu } from '../shared/present.ts';
 import { view$ } from '../engine/view.ts';
 import {
     PARTICLE_DRIVES,
@@ -104,11 +112,12 @@ export const particlesProgram = {
                                 chainShowing$(
                                     clock$,
                                     aspect$,
-                                    previewSide$,
+                                    presentedSide$(previewSide$, view.presenting$),
                                     view.sizes$,
-                                    viewRatio$(zoom$),
+                                    viewRatio$(presentedZoom$(zoom$, view.presenting$)),
                                 ),
                             ).pipe(map(shownOf('No particles.'))),
+                            menu.picks$.pipe(filter(({ id }) => id === PRESENT)),
                         )
                         .pipe(ignoreElements()),
                     surfacing$(properties, particlesView$.pipe(map(particleSections))),
@@ -118,7 +127,7 @@ export const particlesProgram = {
                     ),
                     menu
                         .connect$(
-                            of(particlesMenu(declarations.particles.icon)),
+                            of([...particlesMenu(declarations.particles.icon), presentMenu]),
                             'particles actions',
                         )
                         .pipe(ignoreElements()),

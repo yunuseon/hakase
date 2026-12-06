@@ -1,8 +1,16 @@
 import { pedalDeclaration } from '../declarations.ts';
 import { combineLatest, merge, of } from 'rxjs';
-import { distinctUntilChanged, ignoreElements, map, mergeMap, shareReplay } from 'rxjs/operators';
+import {
+    distinctUntilChanged,
+    filter,
+    ignoreElements,
+    map,
+    mergeMap,
+    shareReplay,
+} from 'rxjs/operators';
 import { pedalChangeOf, pedalSections, type PedalView } from '../components/pedal/pedal.ts';
-import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
+import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
+import { PRESENT, presentMenu } from '../shared/present.ts';
 import { view$ } from '../engine/view.ts';
 import { PEDALS, valueOf, type PedalKind } from '../pedals.ts';
 import { surfacing$ } from '../surfacing.ts';
@@ -19,11 +27,14 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
         size: { width: 300, height: 380 },
         minimum: { width: 200, height: 280 },
         launch: async () => {
-            const [{ HksImageView }, { HksPedal }, { HksProperties }] = await Promise.all([
-                import('../components/image-view/image-view.component.ts'),
-                import('../components/pedal/pedal.component.ts'),
-                import('../shared/ui/properties.component.ts'),
-            ]);
+            const [{ HksImageView }, { HksPedal }, { HksProperties }, { HksMenu }] =
+                await Promise.all([
+                    import('../components/image-view/image-view.component.ts'),
+                    import('../components/pedal/pedal.component.ts'),
+                    import('../shared/ui/properties.component.ts'),
+                    import('../shared/ui/menu.component.ts'),
+                ]);
+            const menu = new HksMenu();
             const view = new HksImageView();
             const pedal = new HksPedal();
             const properties = new HksProperties();
@@ -33,6 +44,7 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
 
             return {
                 element: view,
+                actions: menu,
                 run$: (
                     {
                         image$,
@@ -88,9 +100,9 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                                     chainShowing$(
                                         clock$,
                                         aspect$,
-                                        previewSide$,
+                                        presentedSide$(previewSide$, view.presenting$),
                                         view.sizes$,
-                                        viewRatio$(zoom$),
+                                        viewRatio$(presentedZoom$(zoom$, view.presenting$)),
                                     ),
                                 ).pipe(
                                     map(
@@ -99,9 +111,11 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                                         ),
                                     ),
                                 ),
+                                menu.picks$.pipe(filter(({ id }) => id === PRESENT)),
                             )
                             .pipe(ignoreElements()),
                         pedal.connect$(pedalView$).pipe(ignoreElements()),
+                        menu.connect$(of([presentMenu]), 'picture actions').pipe(ignoreElements()),
                         surfacing$(properties, pedalView$.pipe(map(pedalSections))),
                         merge(properties.changes$, told$).pipe(
                             mergeMap(pedalChangeOf),

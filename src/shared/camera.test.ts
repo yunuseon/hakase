@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { centredOn, FAR_ZOOM, fitted, flight, framingOf, IDENTITY, isFar } from './camera.ts';
+import {
+    centredOn,
+    closeUp,
+    FAR_ZOOM,
+    fitted,
+    flight,
+    framingOf,
+    IDENTITY,
+    isFar,
+} from './camera.ts';
 
 const viewport = { width: 1400, height: 900 };
 const panned = (x: number) => ({ zoom: 1, x: -x, y: 0 });
@@ -46,5 +55,32 @@ describe('far away', () => {
         expect(isFar({ x: 0, y: 0, zoom: FAR_ZOOM - 0.01 })).toBe(true);
         expect(isFar({ x: 0, y: 0, zoom: FAR_ZOOM })).toBe(false);
         expect(isFar(IDENTITY)).toBe(false);
+    });
+});
+
+describe('a close-up', () => {
+    const viewport = { x: 0, y: 0, width: 1000, height: 800 };
+    const box = { x: 100, y: 100, width: 200, height: 100 };
+    const start = { x: 30, y: -20, zoom: 0.5 };
+
+    it('fills the view with the window, past 100% if it is small, and remembers where it came from', () => {
+        const { target, memory } = closeUp(null, start, box, viewport);
+
+        expect(target?.zoom).toBeGreaterThan(1);
+        expect(memory?.from).toEqual(start);
+    });
+
+    it('goes back with a second press only while the view stands where the first left it', () => {
+        const first = closeUp(null, start, box, viewport);
+        const landed = first.target === null ? start : flight(start, first.target, viewport).at(1);
+
+        expect(closeUp(first.memory, landed, box, viewport).target).toEqual(start);
+        expect(
+            closeUp(first.memory, { ...landed, x: landed.x + 40 }, box, viewport).target,
+        ).not.toEqual(start);
+    });
+
+    it('does nothing with no window to frame', () => {
+        expect(closeUp(null, start, null, viewport)).toEqual({ target: null, memory: null });
     });
 });

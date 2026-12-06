@@ -34,7 +34,8 @@ import type {
     SavedFile,
 } from '../components/sketch/export/export-panel.component.ts';
 import { imageExport$, imageStill$ } from '../engine/export.ts';
-import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
+import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
+import { PRESENT, presentMenu } from '../shared/present.ts';
 import { view$, type View } from '../engine/view.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
@@ -55,11 +56,14 @@ export const outputProgram = {
     size: { width: 480, height: 620 },
     minimum: { width: 220, height: 180 },
     launch: async () => {
-        const [{ HksImageView }, { HksFrameStrip }, { HksExportPanel }] = await Promise.all([
-            import('../components/image-view/image-view.component.ts'),
-            import('../components/sketch/strip/frame-strip.component.ts'),
-            import('../components/sketch/export/export-panel.component.ts'),
-        ]);
+        const [{ HksImageView }, { HksFrameStrip }, { HksExportPanel }, { HksMenu }] =
+            await Promise.all([
+                import('../components/image-view/image-view.component.ts'),
+                import('../components/sketch/strip/frame-strip.component.ts'),
+                import('../components/sketch/export/export-panel.component.ts'),
+                import('../shared/ui/menu.component.ts'),
+            ]);
+        const menu = new HksMenu();
         const view = new HksImageView();
         const strip = new HksFrameStrip();
         const exporter = new HksExportPanel();
@@ -69,6 +73,7 @@ export const outputProgram = {
 
         return {
             element: view,
+            actions: menu,
             run$: (
                 {
                     followedImage$,
@@ -98,7 +103,7 @@ export const outputProgram = {
                     map(aspect => aspectSize(aspect, ASPECT_SIDE)),
                     shareReplay({ bufferSize: 1, refCount: true }),
                 );
-                const ratio$ = viewRatio$(zoom$).pipe(
+                const ratio$ = viewRatio$(presentedZoom$(zoom$, view.presenting$)).pipe(
                     shareReplay({ bufferSize: 1, refCount: true }),
                 );
                 const geometry$ = combineLatest([
@@ -187,11 +192,18 @@ export const outputProgram = {
                 );
 
                 return merge(
+                    menu.connect$(of([presentMenu]), 'picture actions').pipe(ignoreElements()),
                     view
                         .connect$(
                             view$(
                                 image$,
-                                chainShowing$(clock$, aspect$, previewSide$, view.sizes$, ratio$),
+                                chainShowing$(
+                                    clock$,
+                                    aspect$,
+                                    presentedSide$(previewSide$, view.presenting$),
+                                    view.sizes$,
+                                    ratio$,
+                                ),
                             ).pipe(
                                 map(
                                     shownOf(
@@ -199,6 +211,7 @@ export const outputProgram = {
                                     ),
                                 ),
                             ),
+                            menu.picks$.pipe(filter(({ id }) => id === PRESENT)),
                         )
                         .pipe(ignoreElements()),
                     strip

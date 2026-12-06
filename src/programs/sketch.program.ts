@@ -54,7 +54,8 @@ import {
 } from '../model/sketch/params.ts';
 import { asSketch, controlsView, withControl, type SketchSettings } from '../settings.ts';
 import { devicePixelRatio$ } from '../lib/rx.ts';
-import { viewRatio$, windowShowing$ } from '../engine/moment.ts';
+import { presentedZoom$, viewRatio$, windowShowing$ } from '../engine/moment.ts';
+import { PRESENT, presentMenu } from '../shared/present.ts';
 import { checked$, view$ } from '../engine/view.ts';
 import { shownOf } from './output.program.ts';
 import type { Size } from '../layout/frame.ts';
@@ -72,14 +73,17 @@ export const sketchProgram = {
             { HksSketchControls },
             { HksFrameStrip },
             { HksExportPanel },
+            { HksMenu },
         ] = await Promise.all([
             import('../components/fps-counter/fps-counter.component.ts'),
             import('../components/sketch/sketch.component.ts'),
             import('../components/sketch/controls/sketch-controls.component.ts'),
             import('../components/sketch/strip/frame-strip.component.ts'),
             import('../components/sketch/export/export-panel.component.ts'),
+            import('../shared/ui/menu.component.ts'),
         ]);
         const sketch = new HksSketch();
+        const menu = new HksMenu();
 
         const fpsCounter = new HksFpsCounter();
         fpsCounter.slot = 'status';
@@ -97,6 +101,7 @@ export const sketchProgram = {
 
         return {
             element: sketch,
+            actions: menu,
             run$: (state, { settings$: stored$, told$ }) => {
                 const { playhead$, zoom$ } = state;
                 // Without the comparator, every resize observation would re-prepare the shader even at the same size.
@@ -153,7 +158,12 @@ export const sketchProgram = {
 
                 const shown$ = view$(
                     points$,
-                    windowShowing$(state.clock$, size$, viewRatio$(zoom$), pointer$),
+                    windowShowing$(
+                        state.clock$,
+                        size$,
+                        viewRatio$(presentedZoom$(zoom$, sketch.presenting$)),
+                        pointer$,
+                    ),
                 ).pipe(map(shownOf('This window shows no sketch.')));
 
                 const exportSettings$ = settings$.pipe(
@@ -327,7 +337,10 @@ export const sketchProgram = {
                 );
 
                 return merge(
-                    sketch.connect$(shown$).pipe(ignoreElements()),
+                    sketch
+                        .connect$(shown$, menu.picks$.pipe(filter(({ id }) => id === PRESENT)))
+                        .pipe(ignoreElements()),
+                    menu.connect$(of([presentMenu]), 'sketch actions').pipe(ignoreElements()),
                     surface$,
                     fpsCounter.connect$(playhead$).pipe(ignoreElements()),
                     controls

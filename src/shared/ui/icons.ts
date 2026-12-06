@@ -27,6 +27,7 @@ export const ICONS = {
     section: 'M4 6h16M4 12h10M4 18h6',
     blueprint: 'M4 5 H11 V12 H4 Z M13 5 H20 V9 H13 Z M13 11 H20 V19 H13 Z M4 14 H11 V19 H4 Z',
     terminal: 'M4 6 L9 11 L4 16 M11 17 H20',
+    present: 'M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15',
     look: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 3v18',
     link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
 } as const;

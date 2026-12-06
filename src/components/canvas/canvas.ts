@@ -78,3 +78,6 @@ export const keyStep = (key: string, modified: boolean, editing: boolean): KeySt
 
 export const keyStateHold = (code: string, modified: boolean, repeat: boolean, editing: boolean) =>
     code === 'KeyW' && !modified && !repeat && !editing;
+
+export const keyCloseUp = (code: string, modified: boolean, repeat: boolean, editing: boolean) =>
+    code === 'KeyZ' && !modified && !repeat && !editing;

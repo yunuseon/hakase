@@ -3960,6 +3960,34 @@ state travels in the command id, which a clicked row carries, so
 is why a note's `create` carries its text rather than being followed by an
 `edit`: different keys, so two steps.
 
+## Presenting and close-ups
+
+**A picture can be presented full screen.** The Sketch, every picture pedal,
+Scene, Particles, Flock and Output carry **Present full screen** in their ⋯
+(`presentMenu`, `shared/present.ts`); the pick reaches the component as its
+`connect$`'s second input, `present$`, and the component asks the browser to
+make its own viewport full screen, inside the click's activation. Esc leaves,
+as the browser decides. Nothing in the app holds a "presenting" flag: the
+component reports `presenting$` from `fullscreenchange` (`fullScreenOf$`,
+which compares against the host, since a full screen element inside a shadow
+root is reported as its host), and the program draws for the screen while it
+is true: no canvas zoom in the ratio (`presentedZoom$`) and, for a chain, the
+largest preview side (`presentedSide$`), so a picture shown at 41% on the
+canvas is not upscaled on a screen. The viewport is live and on its window's
+clock as before; its size stream simply follows the screen. The embedded
+browser pane never grants full screen (the request stays pending), so it is
+checked in a real browser.
+
+**Z is a close-up.** Unmodified Z, outside an editable field, flies the camera
+to fit the window in front into the framing area (`fitted` with a cap of
+`MAX_ZOOM`, so a small gate fills the view and a tall sketch is seen whole), and
+a second Z flies back to where the view stood. `closeUp` in `shared/camera.ts`
+is the whole rule, folded in the navigation graph: it remembers the camera it
+left and the one it went to, and goes back only while the camera still stands
+where the close-up put it (within half a pixel), so a pan or a zoom since
+starts a new close-up instead. It is a jump like a section's, so any gesture
+interrupts it.
+
 ## The command language and the terminal
 
 **Everything a client can ask has one text form**, parsed in the core:

@@ -74,7 +74,7 @@ export const sameArea = (a: Area, b: Area): boolean =>
     (a.left ?? 0) === (b.left ?? 0) &&
     (a.top ?? 0) === (b.top ?? 0);
 
-export const fitted = (rects: readonly Rect[], viewport: Area): Camera => {
+export const fitted = (rects: readonly Rect[], viewport: Area, most = 1): Camera => {
     if (rects.length === 0) {
         return IDENTITY;
     }
@@ -90,7 +90,7 @@ export const fitted = (rects: readonly Rect[], viewport: Area): Camera => {
             (viewport.height - 2 * FIT_MARGIN) / Math.max(bottom - top, 1),
         ),
         MIN_ZOOM,
-        1,
+        most,
     );
 
     const centre = centreOf(viewport);
@@ -169,4 +169,28 @@ export const flight = (from: Camera, to: Camera, viewport: Area): Flight => {
             return cameraAt(start.x + (dx / u1) * u, start.y + (dy / u1) * u, width);
         },
     };
+};
+
+export type CloseUp = { readonly from: Camera; readonly to: Camera };
+
+const STILL = 0.5;
+
+const sameCamera = (a: Camera, b: Camera) =>
+    Math.abs(a.x - b.x) < STILL && Math.abs(a.y - b.y) < STILL && Math.abs(a.zoom - b.zoom) < 1e-3;
+
+export const closeUp = (
+    last: CloseUp | null,
+    camera: Camera,
+    box: Rect | null,
+    viewport: Area,
+): { readonly target: Camera | null; readonly memory: CloseUp | null } => {
+    if (last !== null && sameCamera(camera, last.to)) {
+        return { target: last.from, memory: null };
+    }
+    if (box === null) {
+        return { target: null, memory: null };
+    }
+    const to = fitted([box], viewport, MAX_ZOOM);
+
+    return { target: to, memory: { from: camera, to } };
 };

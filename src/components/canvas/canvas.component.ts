@@ -17,6 +17,7 @@ import type { Camera } from '../../shared/camera.ts';
 import {
     gridOf,
     keyEdit,
+    keyCloseUp,
     keyStep,
     keyStateHold,
     keyZoom,
@@ -43,6 +44,7 @@ export class HksCanvas extends HTMLElement {
     readonly edits$: Observable<KeyEdit>;
     readonly clipboard$: Observable<'copy' | 'paste'>;
     readonly steps$: Observable<KeyStep>;
+    readonly closeUps$: Observable<void>;
     readonly selects$: Observable<PointerPhase>;
     readonly grounds$: Observable<void>;
     readonly shifts$: Observable<boolean>;
@@ -184,6 +186,18 @@ export class HksCanvas extends HTMLElement {
                 event.preventDefault();
             }),
             map(({ claimed }) => claimed),
+        );
+
+        this.closeUps$ = fromDocumentEvent$('keydown').pipe(
+            filter(event =>
+                keyCloseUp(
+                    event.code,
+                    event.ctrlKey || event.metaKey || event.altKey || event.shiftKey,
+                    event.repeat,
+                    event.defaultPrevented || isEditable(event.composedPath()[0] ?? null),
+                ),
+            ),
+            map(() => undefined),
         );
 
         this.steps$ = fromDocumentEvent$('keydown').pipe(

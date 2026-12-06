@@ -38,6 +38,14 @@ export const viewRatio$ = (zoom$: Observable<number>): Observable<number> =>
         ),
     );
 
+export const presentedZoom$ = (zoom$: Observable<number>, presenting$: Observable<boolean>) =>
+    combineLatest([zoom$, presenting$]).pipe(map(([zoom, presenting]) => (presenting ? 1 : zoom)));
+
+export const presentedSide$ = (side$: Observable<number>, presenting$: Observable<boolean>) =>
+    combineLatest([side$, presenting$]).pipe(
+        map(([side, presenting]) => (presenting ? MAX_SIDE : side)),
+    );
+
 export type Showing = { readonly moment: Moment; readonly slot: Size };
 
 const PREVIEW_SIDES = [256, 512, 1024, 2048] as const;

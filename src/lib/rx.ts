@@ -157,3 +157,11 @@ export const remScale$: Observable<number> = new Observable<number>(subscriber =
         probe.remove();
     };
 }).pipe(distinctUntilChanged(), shareReplay({ bufferSize: 1, refCount: true }));
+
+// The host, not the element: a full screen element in a shadow root is reported as its host.
+export const fullScreenOf$ = (host: Element): Observable<boolean> =>
+    fromDocumentEvent$('fullscreenchange').pipe(
+        map(() => document.fullscreenElement === host),
+        startWith(false),
+        distinctUntilChanged(),
+    );

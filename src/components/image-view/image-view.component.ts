@@ -1,10 +1,10 @@
 import { controlsSheet } from '../../shared/ui/controls.component.ts';
 import { html } from 'lit-html';
-import { merge, of, type Observable } from 'rxjs';
+import { EMPTY, merge, of, type Observable } from 'rxjs';
 import { filter, map, tap } from 'rxjs/operators';
 import { mountView, type Rendering } from '../../lib/lit.ts';
 import { requireChild, requireElement, styleSheet } from '../../lib/dom.ts';
-import { fromElementEvent$, observeResize$ } from '../../lib/rx.ts';
+import { fromElementEvent$, fullScreenOf$, observeResize$ } from '../../lib/rx.ts';
 import { pointerDelta$ } from '../../shared/drag.ts';
 import type { OrbitAction } from '../../model/sketch/space.ts';
 import type { Size } from '../../layout/frame.ts';
@@ -25,9 +25,11 @@ const TEMPLATE = () =>
 
 export class HksImageView extends HTMLElement {
     readonly sizes$: Observable<Size>;
+    readonly presenting$: Observable<boolean>;
     readonly orbits$: Observable<OrbitAction>;
 
     private readonly canvas: HTMLCanvasElement;
+    private readonly viewport: HTMLElement;
     private readonly message: HTMLElement;
     private readonly samples: HTMLElement;
     private readonly rendering: Rendering;
@@ -48,6 +50,8 @@ export class HksImageView extends HTMLElement {
             map((): Size => ({ width: viewport.clientWidth, height: viewport.clientHeight })),
             filter(({ width, height }) => width > 0 && height > 0),
         );
+        this.viewport = viewport;
+        this.presenting$ = fullScreenOf$(this);
 
         this.orbits$ = merge(
             pointerDelta$(this.canvas).pipe(
@@ -64,11 +68,17 @@ export class HksImageView extends HTMLElement {
         );
     }
 
-    connect$(shown$: Observable<Shown>): Observable<void> {
+    connect$(shown$: Observable<Shown>, present$: Observable<unknown> = EMPTY): Observable<void> {
         const context = this.canvas.getContext('bitmaprenderer');
 
         return merge(
             this.rendering.lifetime$,
+            present$.pipe(
+                tap(() => {
+                    void this.viewport.requestFullscreen().catch(() => undefined);
+                }),
+                map(() => undefined),
+            ),
             shown$.pipe(
                 tap(shown => {
                     this.message.hidden = shown.kind === 'frame';
