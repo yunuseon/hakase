@@ -5,27 +5,19 @@ says what done looks like. When an item lands, delete it here and describe the
 result in `AGENTS.md`, which says how the app _is_; this file says what is
 next. An idea that is not decided yet belongs in a conversation, not here.
 
-## A command language, and a terminal for the whole session
+## A window's text side, and the rest of the language
 
-Decided: one text language for everything a client can ask, parsed in the core
-(pure, tested) into the same `AppInput`s and document and workspace actions the
-windows send, so every command goes through the same reducers, refusals and
-undo, and the terminal adds no behaviour of its own. Its faces, in order:
+Decided with the terminal (see "The command language and the terminal" in
+AGENTS.md): the same language, narrowed to one window. `show <window>` lists
+its settings and what its inputs follow, and `set` reaches every program built
+on `hks-properties` through its sections and command mapping, not pedals
+alone; then commands of their own for the custom views (drums, agenda, tickets,
+paint), which is where the gaps in what can be said will show. Beside it: the
+palette as the language's fuzzy picker, and a reply for what a command did out
+of view (`undo` names the step it took back).
 
-1. **A door from outside**, local and in development only like the
-   recordings' middleware: a shell tool sends the same commands to the live
-   session, so the session can be driven with no browser pane at all.
-2. **A window's text side**: the terminal narrowed to one window, showing its
-   settings, what its inputs follow and the commands it sends, generic over
-   every program built on `hks-properties` (`set`, `link`, `undo`), then
-   commands of their own for the custom views (drums, agenda, tickets, paint),
-   which is where the gaps in what can be said will show.
-
-Done looks like placing Groovebox, retuning its filter, linking its cutoff and
-closing it again, all from a shell, with each step one undo in the browser. The drop-down terminal and `hakase.say` are built (see
-"The command language and the terminal" in AGENTS.md); open beside these: the
-palette as the language's fuzzy picker, and replies for what a command did out
-of view (an undo says nothing yet).
+Done looks like setting a voice's instrument, a sketch's dot size and a drum
+cell from a shell, and `show` listing what each window would let you set.
 
 ## Feinschliff 3: full screen and feel
 

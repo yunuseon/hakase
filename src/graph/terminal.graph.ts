@@ -4,6 +4,7 @@ import { completed, said, type Request, type World } from '../language.ts';
 import { closedTerminal, reduceTerminal, type TerminalEvent } from '../model/terminal.ts';
 import type { AppSignal } from '../protocol.ts';
 import type { TerminalAsk } from '../components/terminal/terminal.ts';
+import type { Answer, Say } from '../door.ts';
 import type { DocumentAction } from '../documents.ts';
 import { STARTERS } from '../starters.ts';
 import type { Chrome } from './chrome.graph.ts';
@@ -12,9 +13,16 @@ import type { Timekeeping } from './timekeeping.graph.ts';
 
 type Reads = Pick<Chrome, 'terminal'> &
     Pick<Projections, 'workspace$' | 'blueprints$'> &
-    Pick<Timekeeping, 'playbacks$'> & { readonly says$: Observable<string> };
+    Pick<Timekeeping, 'playbacks$'> & { readonly says$: Observable<Say> };
 
-type Heard = { readonly event: TerminalEvent; readonly requests: readonly Request[] };
+type Asked =
+    TerminalAsk | { readonly kind: 'submit'; readonly text: string; readonly id: string | null };
+
+type Heard = {
+    readonly event: TerminalEvent;
+    readonly requests: readonly Request[];
+    readonly id: string | null;
+};
 
 export const terminalOf = ({ terminal, workspace$, blueprints$, playbacks$, says$ }: Reads) => {
     const world$: Observable<World> = combineLatest([workspace$, playbacks$, blueprints$]).pipe(
@@ -27,7 +35,7 @@ export const terminalOf = ({ terminal, workspace$, blueprints$, playbacks$, says
 
     const heard$: Observable<Heard> = merge(
         terminal.changes$,
-        says$.pipe(map(text => ({ kind: 'submit', text }) satisfies TerminalAsk)),
+        says$.pipe(map(({ text, id }) => ({ kind: 'submit', text, id }) satisfies Asked)),
     ).pipe(
         withLatestFrom(world$),
         map(([ask, world]): Heard => {
@@ -35,15 +43,20 @@ export const terminalOf = ({ terminal, workspace$, blueprints$, playbacks$, says
                 case 'submit': {
                     const { requests, reply } = said(ask.text, world);
 
-                    return { event: { kind: 'said', text: ask.text, reply }, requests };
+                    return {
+                        event: { kind: 'said', text: ask.text, reply },
+                        requests,
+                        id: 'id' in ask ? ask.id : null,
+                    };
                 }
                 case 'complete':
                     return {
                         event: { kind: 'completed', text: ask.text, ...completed(ask.text, world) },
                         requests: [],
+                        id: null,
                     };
                 default:
-                    return { event: ask, requests: [] };
+                    return { event: ask, requests: [], id: null };
             }
         }),
         share(),
@@ -63,6 +76,13 @@ export const terminalOf = ({ terminal, workspace$, blueprints$, playbacks$, says
 
     return {
         terminalView$,
+        answers$: heard$.pipe(
+            mergeMap(({ event, id }): Answer[] =>
+                event.kind === 'said' && id !== null
+                    ? [{ id, lines: event.reply.lines, error: event.reply.error }]
+                    : [],
+            ),
+        ),
         terminalRuns$: requests$.pipe(
             mergeMap(request =>
                 request.kind === 'run' ? [{ id: request.id, text: request.text }] : [],

@@ -4,6 +4,7 @@ import './styles.css';
 import { browserPorts } from './browser-ports.ts';
 import { chime$ } from './chime.ts';
 import { console$, consoleRuns$, consoleSays$ } from './console-client.ts';
+import { door$, doorSays$ } from './door-client.ts';
 import { coreOf } from './core.ts';
 import { diagnosticsOf } from './graph/diagnostics.graph.ts';
 import { rewrites$ } from './rewrites.ts';
@@ -49,7 +50,7 @@ const bootstrap = () => {
     const terminal = terminalOf({
         ...chrome,
         ...core,
-        says$: import.meta.env.DEV ? consoleSays$ : EMPTY,
+        says$: import.meta.env.DEV ? merge(consoleSays$, doorSays$) : EMPTY,
     });
     const selection = selectionOf({
         ...chrome,
@@ -104,6 +105,7 @@ const bootstrap = () => {
         sound$(core, sound.listening$, sound.soloed$),
         core.persisted$,
         import.meta.env.DEV ? console$(diagnostics, core, terminal.terminalView$) : EMPTY,
+        import.meta.env.DEV ? door$(terminal.answers$) : EMPTY,
         connectChrome$({
             ...chrome,
             ...intents,

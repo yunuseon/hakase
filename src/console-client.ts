@@ -34,6 +34,7 @@ import { programList } from './programs.ts';
 import { STARTERS } from './starters.ts';
 import { displayable } from './shared/plain.ts';
 import type { Line, Terminal } from './model/terminal.ts';
+import type { Say } from './door.ts';
 
 const EVENT = 'hakase';
 const RUN = 'hakase:run';
@@ -93,9 +94,11 @@ export const consoleRuns$: Observable<Run> = fromEvent(window, RUN).pipe(
     filter(run => run !== null),
 );
 
-export const consoleSays$: Observable<string> = fromEvent(window, SAY).pipe(
+export const consoleSays$: Observable<Say> = fromEvent(window, SAY).pipe(
     mergeMap(event =>
-        event instanceof CustomEvent && typeof event.detail === 'string' ? [event.detail] : [],
+        event instanceof CustomEvent && typeof event.detail === 'string'
+            ? [{ text: event.detail, id: null }]
+            : [],
     ),
 );
 

@@ -1,6 +1,7 @@
 import { declarationOf, inputsFor } from './declarations.ts';
 import type { DocumentAction } from './documents.ts';
 import { storeInputOf } from './inputs.ts';
+import { isPedalKind, PEDALS } from './pedals.ts';
 import {
     isProgramId,
     PROGRAM_IDS,
@@ -39,6 +40,7 @@ type Arg =
     | 'program'
     | 'blueprint'
     | 'link'
+    | 'setting'
     | 'look'
     | 'wires'
     | 'text'
@@ -92,6 +94,12 @@ export const COMMANDS: readonly Spec[] = [
         ['link', 'store'],
         'link <state>.<input> <source|none>',
         'make a state follow another, or let go',
+    ),
+    spec(
+        'set',
+        ['setting', 'text'],
+        'set <state>.<knob> <number> | set <state> <choice>',
+        "turn a pedal's knob, or pick its choice",
     ),
     spec('rename', ['store', 'text'], 'rename <state> <name…>', 'rename a state'),
     spec('look', ['look'], 'look <paper|studio|night>', 'change the look of the app'),
@@ -377,6 +385,72 @@ const linked = (world: World, target: string | undefined, source: string | undef
           );
 };
 
+const set = (world: World, target: string | undefined, value: string | undefined): Said => {
+    const dot = target?.lastIndexOf('.') ?? -1;
+    const named = dot > 0 ? target?.slice(0, dot) : target;
+    const usage =
+        'set <state>.<knob> <number> | set <state> <choice>, for example: set tone.cutoff 0.3';
+
+    if (named === undefined || value === undefined) return refused(usage);
+    const stores = storesCalled(world, named);
+    const store = stores[0];
+
+    if (store === undefined || stores.length > 1) {
+        return refused(
+            stores.length > 1 ? several(world, named, stores) : `no state called ${named}`,
+        );
+    }
+    if (!isPedalKind(store.program)) {
+        return refused(`set turns a pedal's knobs; ${store.name} is a ${store.program}`);
+    }
+    const { knobs, choices } = PEDALS[store.program];
+    const name = dot > 0 ? target?.slice(dot + 1) : undefined;
+
+    if (name === undefined) {
+        const choice = choices.find(each => norm(each) === norm(value));
+
+        return choice === undefined
+            ? refused(`${store.name} has no choice ${value}`, `choices: ${listOf([...choices])}`)
+            : ok(
+                  [
+                      {
+                          kind: 'document',
+                          action: {
+                              kind: 'pedals',
+                              store: store.id,
+                              command: { kind: 'choice', choice },
+                          },
+                      },
+                  ],
+                  `${store.name} is ${choice}`,
+              );
+    }
+    const knob = knobs.find(each => norm(each.name) === norm(name));
+    const number = Number(value);
+
+    if (knob === undefined) {
+        return refused(
+            `${store.name} has no knob ${name}`,
+            `knobs: ${listOf(knobs.map(each => each.name))}`,
+        );
+    }
+    return value.trim() === '' || !Number.isFinite(number)
+        ? refused(`${value} is not a number`)
+        : ok(
+              [
+                  {
+                      kind: 'document',
+                      action: {
+                          kind: 'pedals',
+                          store: store.id,
+                          command: { kind: 'value', name: knob.name, value: number },
+                      },
+                  },
+              ],
+              `${store.name}.${knob.name} = ${String(Math.min(knob.max, Math.max(knob.min, number)))}`,
+          );
+};
+
 export const said = (text: string, world: World): Said => {
     const [word, ...rest] = tokensOf(text);
 
@@ -505,6 +579,8 @@ export const said = (text: string, world: World): Said => {
             return transported(world, rest.length === 0 ? undefined : tail, command.name);
         case 'link':
             return linked(world, first, rest[1]);
+        case 'set':
+            return set(world, first, rest[1]);
         case 'rename': {
             const stores = first === undefined ? [] : storesCalled(world, first);
             const store = stores[0];
@@ -580,6 +656,22 @@ const candidatesFor = (arg: Arg | undefined, world: World, typed: string): reado
                 : names(
                       Object.values(inputsFor(store.program)).flatMap(input =>
                           input.from === 'store' ? [`${typed.slice(0, dot)}.${input.param}`] : [],
+                      ),
+                  );
+        }
+        case 'setting': {
+            const dot = typed.lastIndexOf('.');
+            const store = dot <= 0 ? undefined : storesCalled(world, typed.slice(0, dot))[0];
+
+            return store === undefined || !isPedalKind(store.program)
+                ? names(
+                      stores
+                          .filter(({ program }) => isPedalKind(program))
+                          .map(({ name }) => `${name}.`),
+                  )
+                : names(
+                      PEDALS[store.program].knobs.map(
+                          ({ name }) => `${typed.slice(0, dot)}.${name}`,
                       ),
                   );
         }

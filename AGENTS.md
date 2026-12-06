@@ -4001,8 +4001,27 @@ requests in one shared step, so the log and what is done read the same reply;
 `main.ts` merges the requests into the intents' runs, `inputs$`, the documents
 and the placing fold, which places a blueprint at the centre of `framing$`.
 
-In development `hakase.say(text)` speaks the same language from the console and
-returns the reply, read back from the terminal's log in the same turn.
+`set` turns a pedal's knob (`set tone.cutoff 0.3`, clamped by the pedal's
+reducer, which the reply anticipates) or picks its choice (`set tone
+bandpass`); other programs' settings wait for a window's text side (backlog).
+
+**The door from outside.** In development the language reaches the live
+session from a shell: `npm run say -- place groovebox`, or lines on stdin
+(`scripts/hakase.mjs`, which re-quotes any word the shell unquoted). The
+script POSTs to `/__hakase/say` on the dev server, loopback only like the
+recordings' middleware; the `hakase-door` plugin in `vite.config.ts` sends the
+line over Vite's HMR socket (`hakase:say`, typed in `src/door.ts` by
+augmenting Vite's `CustomEventMap`) to **one** page, the one that last said
+`hakase:here`, which a page says on load, on focus and when it becomes
+visible: sent to every page, two tabs would each place the blueprint. The page
+says the line like a typed one (`doorSays$`, merged into the terminal's asks
+with an id), and `door$` sends the terminal's reply back as `hakase:said`; the
+script prints it and exits 1 on a refusal (422), with no page open (503) or
+when the page does not answer in five seconds (504). Placing Groovebox,
+setting its filter's cutoff and choice, linking the cutoff and closing its
+eight windows from a shell was thirteen steps in the browser's history, each
+one undo. `hakase.say(text)` is the same from the console, and returns the
+reply read back from the terminal's log in the same turn.
 
 ## Animation and export
 

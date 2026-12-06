@@ -97,6 +97,35 @@ describe('the command language', () => {
         ]);
     });
 
+    it("turns a pedal's knob or picks its choice, and names the knobs when one is wrong", () => {
+        expect(said('set tone.cutoff 0.3', world)).toEqual({
+            requests: [
+                {
+                    kind: 'document',
+                    action: {
+                        kind: 'pedals',
+                        store: 'store-1',
+                        command: { kind: 'value', name: 'cutoff', value: 0.3 },
+                    },
+                },
+            ],
+            reply: { lines: ['Tone.cutoff = 0.3'], error: false },
+        });
+        expect(said('set tone highpass', world).requests).toEqual([
+            {
+                kind: 'document',
+                action: {
+                    kind: 'pedals',
+                    store: 'store-1',
+                    command: { kind: 'choice', choice: 'highpass' },
+                },
+            },
+        ]);
+        expect(lines('set tone.wobble 1').join(' ')).toContain('resonance');
+        expect(said('set tone.cutoff loud', world).reply.error).toBe(true);
+        expect(said('set sweep.depth 2', world).reply.error).toBe(true);
+    });
+
     it('lists the states one name means, and takes a window name to settle it', () => {
         const twice: World = {
             ...world,
@@ -150,5 +179,6 @@ describe('completing a command', () => {
     it('completes a link from a state to its inputs', () => {
         expect(completed('link to', world).candidates).toEqual(['Tone.']);
         expect(completed('link Tone.cu', world).candidates).toEqual(['Tone.cutoff']);
+        expect(completed('set Tone.re', world).candidates).toEqual(['Tone.resonance']);
     });
 });
