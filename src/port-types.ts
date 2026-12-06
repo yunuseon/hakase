@@ -16,7 +16,7 @@ export const PORT_TYPES = [
     'formula',
     'theme',
     'component',
-    'state',
+    'session',
 ] as const;
 
 export type PortType = (typeof PORT_TYPES)[number];
@@ -35,6 +35,4 @@ export const CONVERSIONS = [
 ] as const satisfies readonly Conversion[];
 
 export const converts = (from: PortType, to: PortType): boolean =>
-    from === to ||
-    to === 'state' ||
-    CONVERSIONS.some(conversion => conversion.from === from && conversion.to === to);
+    from === to || CONVERSIONS.some(conversion => conversion.from === from && conversion.to === to);

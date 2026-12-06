@@ -614,6 +614,7 @@ export const chromeStories: readonly Story[] = [
                     agendas: new Map(),
                     paintings: new Map(),
                     settings: new Map(),
+                    terminals: new Map(),
                 },
                 now: 0,
                 steps: { labels: [], cursor: 0 },
@@ -646,7 +647,9 @@ export const chromeStories: readonly Story[] = [
                                         text: ask.text,
                                         ...completed(ask.text, world),
                                     }
-                                  : ask,
+                                  : ask.kind === 'recall'
+                                    ? { ...ask, history: [] }
+                                    : ask,
                         ),
                         scan(reduceTerminal, reduceTerminal(closedTerminal, opened)),
                         startWith(reduceTerminal(closedTerminal, opened)),

@@ -6,7 +6,7 @@ import { defaultTickets, isPriority } from './shared/tickets.ts';
 import { defaultPicture } from './shared/picture.ts';
 import { asPaint } from './settings.ts';
 import { settingsKey } from './stores.ts';
-import { followedBy, storeInputOf } from './inputs.ts';
+import { storeInputOf } from './inputs.ts';
 import { actionsOf, pressedOf, shownOf, settingsOf, toldOf } from './model/surface.ts';
 import type { PropertyChange, Section } from './shared/properties.ts';
 import { isPedalKind, PEDALS } from './pedals.ts';
@@ -31,7 +31,8 @@ export type Request =
     | { readonly kind: 'document'; readonly action: DocumentAction }
     | { readonly kind: 'place'; readonly blueprint: string }
     | { readonly kind: 'told'; readonly to: ProcessId; readonly change: PropertyChange }
-    | { readonly kind: 'workspace'; readonly action: WorkspaceAction };
+    | { readonly kind: 'workspace'; readonly action: WorkspaceAction }
+    | { readonly kind: 'cd'; readonly at: ProcessId | null };
 
 export type Reply = { readonly lines: readonly string[]; readonly error: boolean };
 
@@ -42,7 +43,10 @@ export type World = {
     readonly clocks: ReadonlyMap<StoreId, Clock>;
     readonly blueprints: readonly { readonly id: string; readonly name: string }[];
     readonly surfaces: ReadonlyMap<ProcessId, readonly Section[]>;
-    readonly documents: Pick<Documents, 'tickets' | 'agendas' | 'paintings' | 'settings'>;
+    readonly documents: Pick<
+        Documents,
+        'tickets' | 'agendas' | 'paintings' | 'settings' | 'terminals'
+    >;
     readonly now: number;
     readonly steps: { readonly labels: readonly string[]; readonly cursor: number };
 };
@@ -121,6 +125,12 @@ export const COMMANDS: readonly Spec[] = [
         "change a window's setting as its control would; show lists them",
     ),
     spec('show', ['window'], 'show [window]', "a window's settings, and what each takes"),
+    spec(
+        'cd',
+        ['window'],
+        'cd <window> | cd ..',
+        'speak to one window: its commands, with no name needed',
+    ),
     spec(
         'follow',
         ['window', 'store'],
@@ -204,20 +214,22 @@ const surfaceAt = (world: World, target: string) =>
 
 export type Here = { readonly window: Named | undefined; readonly store: StoreEntry | undefined };
 
-export const hereOf = (world: World, from: ProcessId | null): Here | null => {
+export type Context = { readonly at: ProcessId | null; readonly speaker: ProcessId | null };
+
+export const SESSION: Context = { at: null, speaker: null };
+
+export const hereOf = (world: World, at: ProcessId | null): Here | null => {
     const { processes, stores } = world.workspace;
-    const process = processes.find(({ id }) => id === from);
-    const target = process === undefined ? null : followedBy(process.follows, 'target');
+    const process = processes.find(({ id }) => id === at);
 
-    if (target === null) return null;
-    const front = processes.filter(({ id, store }) => store === target.store && id !== from).at(-1);
-
-    return {
-        window: namedWindows(world.workspace).find(({ id }) => id === front?.id),
-        store:
-            stores.find(({ id }) => id === target.store) ??
-            (isProgramId(target.store) ? mainStore(target.store) : undefined),
-    };
+    return process === undefined
+        ? null
+        : {
+              window: namedWindows(world.workspace).find(({ id }) => id === process.id),
+              store:
+                  stores.find(({ id }) => id === process.store) ??
+                  (isProgramId(process.store) ? mainStore(process.store) : undefined),
+          };
 };
 
 export const promptOf = (here: Here | null): string =>
@@ -649,6 +661,12 @@ const FRAME_ACTIONS = ['clear', 'invert', 'soften', 'noise'] as const;
 
 export const CONNECTED: readonly Near[] = [
     near('help', [], 'help [command]', 'what this terminal can say'),
+    near(
+        'cd',
+        ['window'],
+        'cd <window> | cd ..',
+        'speak to another window, or back to the session',
+    ),
     near('show', [], 'show', 'its settings, and what each takes'),
     near(
         'set',
@@ -898,12 +916,17 @@ const nearHelp = (here: Here, word: string | undefined): readonly string[] => {
     return one !== undefined
         ? [one.usage, `  ${one.summary}`]
         : [
-              `speaks to ${promptOf(here)}; the drop-down (\`) or a terminal that follows nothing speaks to the session`,
+              `in ${promptOf(here)}; cd .. goes back to the whole session`,
               ...all.map(({ usage, summary }) => `${pad(usage, 30)} ${summary}`),
           ];
 };
 
-const saidHere = (here: Here, words: readonly string[], world: World, from: ProcessId): Said => {
+const saidHere = (
+    here: Here,
+    words: readonly string[],
+    world: World,
+    from: ProcessId | null,
+): Said => {
     const [word = '', ...rest] = words;
     const verb = norm(word);
     const command = nearOf(here).find(({ name }) => name === verb);
@@ -915,7 +938,7 @@ const saidHere = (here: Here, words: readonly string[], world: World, from: Proc
                 ? `${word} is for a ${listOf(CONNECTED.find(({ name }) => name === verb)?.only ?? [])}; ${promptOf(here)} is not one`
                 : specOf(verb) === undefined
                   ? `no command ${word}; help lists them`
-                  : `${word} is the session's; say it in the drop-down (\`) or a terminal that follows nothing`,
+                  : `${word} is the session's; cd .. first`,
         );
     }
     switch (command.name) {
@@ -940,7 +963,7 @@ const saidHere = (here: Here, words: readonly string[], world: World, from: Proc
                 : pressed.ok
                   ? ok(
                         [
-                            { kind: 'workspace', action: { kind: 'raise', id: from } },
+                            { kind: 'workspace', action: { kind: 'raise', id: from ?? window.id } },
                             { kind: 'told', to: window.id, change: pressed.change },
                         ],
                         `pressed ${pressed.shown}`,
@@ -1009,13 +1032,27 @@ const saidHere = (here: Here, words: readonly string[], world: World, from: Proc
     }
 };
 
-export const said = (text: string, world: World, from: ProcessId | null = null): Said => {
-    const here = hereOf(world, from);
+const cdSaid = (world: World, word: string): Said => {
+    if (word === '' || word === '..' || word === '/') {
+        return ok([{ kind: 'cd', at: null }], 'back in the session');
+    }
+    const window = windowCalled(world, word);
+
+    return window === undefined
+        ? refused(`no window ${word}; ls lists them`)
+        : ok([{ kind: 'cd', at: window.id }], `in ${window.name}; help lists what it takes`);
+};
+
+export const said = (text: string, world: World, context: Context = SESSION): Said => {
+    const here = hereOf(world, context.at);
     const words = tokensOf(text);
     const [word, ...rest] = words;
 
-    if (here !== null && from !== null && word !== undefined) {
-        return saidHere(here, words, world, from);
+    if (word !== undefined && norm(word) === 'cd') {
+        return cdSaid(world, rest.join(' ').trim());
+    }
+    if (here !== null && word !== undefined) {
+        return saidHere(here, words, world, context.speaker);
     }
 
     if (word === undefined) {
@@ -1159,7 +1196,8 @@ export const said = (text: string, world: World, from: ProcessId | null = null):
             return followed(world, first, rest[1]);
         case 'set':
             return (
-                toldTo(world, first, rest.slice(1).join(' '), from) ?? set(world, first, rest[1])
+                toldTo(world, first, rest.slice(1).join(' '), context.speaker) ??
+                set(world, first, rest[1])
             );
         case 'show':
             return shown(world, rest.length === 0 ? undefined : tail);
@@ -1307,15 +1345,11 @@ const candidatesFor = (
 
 export type Completion = { readonly from: number; readonly candidates: readonly string[] };
 
-export const completed = (
-    text: string,
-    world: World,
-    speaker: ProcessId | null = null,
-): Completion => {
+export const completed = (text: string, world: World, context: Context = SESSION): Completion => {
     const from = /\S*$/.exec(text)?.index ?? text.length;
     const typed = text.slice(from);
     const before = tokensOf(text.slice(0, from));
-    const here = speaker === null ? null : hereOf(world, speaker);
+    const here = hereOf(world, context.at);
     const commands: readonly { readonly name: string; readonly args: readonly Arg[] }[] =
         here === null ? COMMANDS : nearOf(here);
     const command = commands.find(({ name }) => name === norm(before[0] ?? ''));

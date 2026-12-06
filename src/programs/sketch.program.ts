@@ -313,7 +313,7 @@ export const sketchProgram = {
                     controlsView$,
                     knobs$.pipe(startWith([])),
                     formulas$,
-                    driven$,
+                    driven$.pipe(startWith([])),
                     state.chains$.pipe(startWith(new Map<string, string>())),
                 ]).pipe(
                     map(([view, knobs, formulas, driven, chains]): Surfaced => {

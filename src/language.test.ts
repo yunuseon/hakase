@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { inputsFor } from './declarations.ts';
 import { completed, hereOf, namedWindows, said, tokensOf, type World } from './language.ts';
 import { initialClock } from './shared/playhead.ts';
-import { defaultWorkspace } from './workspace.ts';
+import { defaultWorkspace, reduceWorkspace } from './workspace.ts';
 
 const base = defaultWorkspace({ width: 1400, height: 900 }, inputsFor);
 
@@ -36,6 +36,7 @@ const world: World = {
         agendas: new Map(),
         paintings: new Map(),
         settings: new Map(),
+        terminals: new Map(),
     },
     now: Date.UTC(2026, 11, 6, 12),
     steps: { labels: ['Opened sketch', 'Placed blueprint Groovebox'], cursor: 2 },
@@ -181,25 +182,12 @@ describe('the command language', () => {
     });
 });
 
-describe('a terminal window', () => {
+describe('a terminal in a window', () => {
     const sketch = namedWindows(world.workspace).find(({ name }) => name === 'sketch 1');
+    const inSketch = { at: sketch?.id ?? null, speaker: 'terminal-1' };
     const shown = world.workspace.processes.find(({ id }) => id === sketch?.id)?.store ?? '';
     const speaking: World = {
         ...world,
-        workspace: {
-            ...world.workspace,
-            processes: [
-                ...world.workspace.processes,
-                {
-                    id: 'terminal-1',
-                    program: 'terminal',
-                    store: 'terminal',
-                    frame: { x: 0, y: 0, z: 0, width: 400, height: 300 },
-                    measured: { width: 400, height: 300 },
-                    follows: { target: { kind: 'sketch', store: shown } },
-                },
-            ],
-        },
         surfaces: new Map([
             [
                 sketch?.id ?? '',
@@ -226,26 +214,27 @@ describe('a terminal window', () => {
         ]),
     };
 
-    it('speaks to the window in front on the state it follows, with no name needed', () => {
-        expect(hereOf(speaking, 'terminal-1')?.window?.name).toBe('sketch 1');
-        expect(said('set dot size 4', speaking, 'terminal-1').requests.at(-1)).toEqual({
+    it('speaks to the window it is in, with no name needed', () => {
+        expect(hereOf(speaking, sketch?.id ?? null)?.window?.name).toBe('sketch 1');
+        expect(said('set dot size 4', speaking, inSketch).requests.at(-1)).toEqual({
             kind: 'told',
             to: sketch?.id,
             change: { id: 'baseSize', value: 4 },
         });
-        expect(said('show', speaking, 'terminal-1').reply.lines[0]).toContain('sketch 1');
-        expect(completed('set do', speaking, 'terminal-1').candidates).toEqual(['"dot size"']);
+        expect(said('show', speaking, inSketch).reply.lines[0]).toContain('sketch 1');
+        expect(completed('set do', speaking, inSketch).candidates).toEqual(['"dot size"']);
     });
 
     it("offers only what acts on its state, and points the session's commands elsewhere", () => {
-        const fit = said('fit', speaking, 'terminal-1').reply;
+        const fit = said('fit', speaking, inSketch).reply;
 
         expect(fit.error).toBe(true);
-        expect(fit.lines[0]).toContain('drop-down');
-        expect(said('help', speaking, 'terminal-1').reply.lines.join(' ')).not.toContain('place');
-        expect(said('play', speaking, 'terminal-1').reply.lines[0]).toContain('is for a timeline');
-        expect(completed('', speaking, 'terminal-1').candidates).toEqual([
+        expect(fit.lines[0]).toContain('cd ..');
+        expect(said('help', speaking, inSketch).reply.lines.join(' ')).not.toContain('place');
+        expect(said('play', speaking, inSketch).reply.lines[0]).toContain('is for a timeline');
+        expect(completed('', speaking, inSketch).candidates).toEqual([
             'help',
+            'cd',
             'show',
             'set',
             'link',
@@ -256,13 +245,13 @@ describe('a terminal window', () => {
     });
 
     it('names its own state and window without being told which', () => {
-        expect(said('link k1 sweep', speaking, 'terminal-1').requests).toEqual([
+        expect(said('link k1 sweep', speaking, inSketch).requests).toEqual([
             {
                 kind: 'document',
                 action: { kind: 'link', store: shown, param: 'k1', source: 'store-2' },
             },
         ]);
-        expect(said('rename Waves', speaking, 'terminal-1').requests).toEqual([
+        expect(said('rename Waves', speaking, inSketch).requests).toEqual([
             {
                 kind: 'document',
                 action: {
@@ -271,44 +260,56 @@ describe('a terminal window', () => {
                 },
             },
         ]);
-        expect(completed('link k', speaking, 'terminal-1').candidates).toContain('k1');
+        expect(completed('link k', speaking, inSketch).candidates).toContain('k1');
     });
 
-    it('speaks to the session while it follows nothing', () => {
-        expect(said('fit', world, 'terminal-1').requests).toHaveLength(1);
+    it('speaks to the session while it is in no window', () => {
+        expect(said('fit', world).requests).toHaveLength(1);
     });
 
-    it('needs a name like any other, while it follows nothing', () => {
-        expect(hereOf(world, 'terminal-1')).toBe(null);
-        expect(said('set dot size 4', world, 'terminal-1').reply.error).toBe(true);
+    it('needs a name like any other in the session, and nowhere is no window', () => {
+        expect(hereOf(world, 'nowhere')).toBe(null);
+        expect(said('set dot size 4', world).reply.error).toBe(true);
+    });
+});
+
+describe('cd', () => {
+    it('moves a terminal into a window by its name, and back out to the session', () => {
+        const sketch = namedWindows(world.workspace).find(({ name }) => name === 'sketch 1');
+
+        expect(said('cd "sketch 1"', world).requests).toEqual([{ kind: 'cd', at: sketch?.id }]);
+        expect(said('cd ..', world, { at: sketch?.id ?? null, speaker: null }).requests).toEqual([
+            { kind: 'cd', at: null },
+        ]);
+        expect(said('cd nowhere', world).reply.error).toBe(true);
     });
 });
 
 describe('verbs of their own', () => {
-    const aimedAt = (kind: 'agenda' | 'tickets' | 'paint', store: string): World => ({
+    const aimedAt = (program: 'agenda' | 'tickets' | 'paint'): World => ({
         ...world,
-        workspace: {
-            ...world.workspace,
-            processes: [
-                ...world.workspace.processes,
-                {
-                    id: 'terminal-2',
-                    program: 'terminal',
-                    store: 'terminal',
-                    frame: { x: 0, y: 0, z: 0, width: 400, height: 300 },
-                    measured: { width: 400, height: 300 },
-                    follows: { target: { kind, store } },
-                },
-            ],
-        },
+        workspace: reduceWorkspace(
+            world.workspace,
+            {
+                kind: 'launch',
+                program,
+                size: { width: 300, height: 300 },
+                viewport: { width: 1400, height: 900 },
+            },
+            inputsFor,
+        ),
+    });
+    const inside = (aimed: World) => ({
+        at: aimed.workspace.processes.at(-1)?.id ?? null,
+        speaker: 'terminal-2',
     });
     const signalled = (text: string, aimed: World) =>
-        said(text, aimed, 'terminal-2').requests.map(request =>
+        said(text, aimed, inside(aimed)).requests.map(request =>
             request.kind === 'signal' ? request.signal.input : request,
         );
 
     it('adds a block today, with its title, in one command', () => {
-        expect(signalled('block 9:30-11 Deep work', aimedAt('agenda', 'agenda'))).toEqual([
+        expect(signalled('block 9:30-11 Deep work', aimedAt('agenda'))).toEqual([
             {
                 kind: 'agenda',
                 command: {
@@ -322,14 +323,12 @@ describe('verbs of their own', () => {
             },
         ]);
         expect(
-            said('block 11-9 Backwards', aimedAt('agenda', 'agenda'), 'terminal-2').reply.error,
+            said('block 11-9 Backwards', aimedAt('agenda'), inside(aimedAt('agenda'))).reply.error,
         ).toBe(true);
     });
 
     it('adds a ticket with its tags and priority in one command', () => {
-        expect(
-            signalled('ticket Fix the seams #UI #canvas !high', aimedAt('tickets', 'tickets')),
-        ).toEqual([
+        expect(signalled('ticket Fix the seams #UI #canvas !high', aimedAt('tickets'))).toEqual([
             {
                 kind: 'ticket',
                 command: {
@@ -345,7 +344,7 @@ describe('verbs of their own', () => {
     });
 
     it('draws a stroke through points as one gesture, and acts on the frame', () => {
-        const stroke = signalled('stroke 0.1,0.1 0.5,0.5 0.9,0.1', aimedAt('paint', 'paint'));
+        const stroke = signalled('stroke 0.1,0.1 0.5,0.5 0.9,0.1', aimedAt('paint'));
 
         expect(stroke).toHaveLength(2);
         expect(
@@ -355,20 +354,22 @@ describe('verbs of their own', () => {
                     : null,
             ),
         ).toEqual([true, false]);
-        expect(signalled('invert', aimedAt('paint', 'paint'))).toEqual([
+        expect(signalled('invert', aimedAt('paint'))).toEqual([
             { kind: 'paint', command: { kind: 'invert', frame: 0 } },
         ]);
-        expect(said('stroke 0.1', aimedAt('paint', 'paint'), 'terminal-2').reply.error).toBe(true);
+        expect(said('stroke 0.1', aimedAt('paint'), inside(aimedAt('paint'))).reply.error).toBe(
+            true,
+        );
     });
 
     it('offers a verb only to the program it is for', () => {
         expect(
-            said('block 9-10 x', aimedAt('tickets', 'tickets'), 'terminal-2').reply.lines[0],
+            said('block 9-10 x', aimedAt('tickets'), inside(aimedAt('tickets'))).reply.lines[0],
         ).toContain('agenda');
-        expect(completed('', aimedAt('paint', 'paint'), 'terminal-2').candidates).toContain(
+        expect(completed('', aimedAt('paint'), inside(aimedAt('paint'))).candidates).toContain(
             'stroke',
         );
-        expect(completed('', aimedAt('paint', 'paint'), 'terminal-2').candidates).not.toContain(
+        expect(completed('', aimedAt('paint'), inside(aimedAt('paint'))).candidates).not.toContain(
             'block',
         );
     });

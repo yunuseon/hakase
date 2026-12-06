@@ -27,6 +27,7 @@ export const begunFrom = (stored: Restored): History => {
         notes: stored.notes,
         agendas: stored.agenda,
         habits: stored.habits,
+        terminals: stored.terminals,
         clocks: stored.clocks,
         bookmarks: stored.bookmarks,
         signals: stored.signals,

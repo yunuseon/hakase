@@ -11,6 +11,12 @@ import {
 } from './model/bookmarks.ts';
 import { defaultClocks, reduceClocks, type ClockCommand, type Clocks } from './model/clocks.ts';
 import { emptyHabits, reduceHabits, type HabitCommand, type Habits } from './model/habits.ts';
+import {
+    emptySession,
+    reduceSession,
+    type Session,
+    type SessionCommand,
+} from './model/terminal.ts';
 import { emptyNotes, reduceNotes, type NoteCommand, type Notes } from './model/note.ts';
 import type { Theme } from './model/sketch/theme.ts';
 import { reducePicture, type PaintCommand } from './model/paint.ts';
@@ -150,6 +156,7 @@ export type Documents = {
     readonly notes: ReadonlyMap<StoreId, Notes>;
     readonly agendas: ReadonlyMap<StoreId, Agenda>;
     readonly habits: ReadonlyMap<StoreId, Habits>;
+    readonly terminals: ReadonlyMap<StoreId, Session>;
     readonly clocks: ReadonlyMap<StoreId, Clocks>;
     readonly bookmarks: ReadonlyMap<StoreId, Bookmarks>;
     readonly signals: ReadonlyMap<StoreId, Signal>;
@@ -182,6 +189,7 @@ type StoreCommands = {
     readonly notes: NoteCommand;
     readonly agendas: AgendaCommand;
     readonly habits: HabitCommand;
+    readonly terminals: SessionCommand;
     readonly clocks: ClockCommand;
     readonly bookmarks: BookmarkCommand;
     readonly signals: SignalCommand;
@@ -275,6 +283,7 @@ const withEvent = (documents: Documents, event: StoreEvent): Documents => ({
     notes: storeEvent(documents.notes, event),
     agendas: storeEvent(documents.agendas, event),
     habits: storeEvent(documents.habits, event),
+    terminals: storeEvent(documents.terminals, event),
     clocks: storeEvent(documents.clocks, event),
     bookmarks: storeEvent(documents.bookmarks, event),
     signals: storeEvent(documents.signals, event),
@@ -746,6 +755,18 @@ export const reduceDocuments =
                         seq,
                     ),
                 };
+            case 'terminals':
+                return {
+                    ...documents,
+                    terminals: commanded(
+                        documents.terminals,
+                        action.store,
+                        emptySession,
+                        reduceSession,
+                        action.command,
+                        seq,
+                    ),
+                };
             case 'habits':
                 return {
                     ...documents,
@@ -1072,6 +1093,7 @@ const JOINING: Readonly<Record<StoreDocument, readonly string[]>> = {
     notes: ['edit'],
     agendas: ['move', 'resize', 'rename'],
     habits: ['rename'],
+    terminals: [],
     clocks: [],
     bookmarks: ['rename', 'readdress', 'rename-group'],
     signals: ['nudge', 'drag-wave', 'draw', 'set'],
@@ -1143,6 +1165,10 @@ export const stepOfDocument = (action: DocumentAction, before: Documents): StepK
                 };
             }
 
+            if (action.kind === 'terminals') {
+                return { key: null, breaks: false };
+            }
+
             if (action.kind === 'paintings' && action.command.kind === 'stroke') {
                 return { key: `paintings:${action.store}:stroke`, joins: !action.command.start };
             }
@@ -1160,6 +1186,7 @@ const TITLES: Readonly<Record<StoreDocument, string>> = {
     notes: 'notes',
     agendas: 'agenda',
     habits: 'habits',
+    terminals: 'terminal',
     clocks: 'world clock',
     bookmarks: 'bookmarks',
     signals: 'signal',

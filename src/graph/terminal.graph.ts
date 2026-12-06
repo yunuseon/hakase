@@ -1,4 +1,4 @@
-import { combineLatest, merge, type Observable } from 'rxjs';
+import { combineLatest, merge, of, type Observable } from 'rxjs';
 import {
     distinctUntilChanged,
     map,
@@ -9,9 +9,17 @@ import {
     startWith,
     withLatestFrom,
 } from 'rxjs/operators';
-import { completed, hereOf, promptOf, said, type Request, type World } from '../language.ts';
 import {
-    DROP_DOWN,
+    completed,
+    hereOf,
+    promptOf,
+    said,
+    type Context,
+    type Request,
+    type World,
+} from '../language.ts';
+import {
+    emptySession,
     reduceTerminals,
     terminalIn,
     type TerminalAsk,
@@ -41,8 +49,11 @@ type Reads = Pick<Chrome, 'terminal'> &
         readonly wall$: Observable<number>;
     };
 
+const DROP_DOWN = 'terminal';
+
 type Asked = {
     readonly key: string;
+    readonly speaker: ProcessId | null;
     readonly ask:
         | TerminalAsk
         | { readonly kind: 'submit'; readonly text: string; readonly id: string | null };
@@ -100,38 +111,68 @@ export const terminalOf = ({
     );
 
     const heard$: Observable<Heard> = merge(
-        terminal.changes$.pipe(map((ask): Asked => ({ key: DROP_DOWN, ask }))),
+        terminal.changes$.pipe(map((ask): Asked => ({ key: DROP_DOWN, speaker: null, ask }))),
         picked$.pipe(
             mergeMap((picked): Asked[] =>
                 picked.kind === 'say'
                     ? [
-                          { key: DROP_DOWN, ask: { kind: 'open' } },
-                          { key: DROP_DOWN, ask: { kind: 'submit', text: picked.text, id: null } },
+                          { key: DROP_DOWN, speaker: null, ask: { kind: 'open' } },
+                          {
+                              key: DROP_DOWN,
+                              speaker: null,
+                              ask: { kind: 'submit', text: picked.text, id: null },
+                          },
                       ]
                     : [],
             ),
         ),
         says$.pipe(
-            map(({ text, id }): Asked => ({ key: DROP_DOWN, ask: { kind: 'submit', text, id } })),
+            map(({ text, id }): Asked => ({
+                key: DROP_DOWN,
+                speaker: null,
+                ask: { kind: 'submit', text, id },
+            })),
         ),
         inputs$.pipe(
-            mergeMap(({ from, input }): Asked[] =>
-                input.kind === 'terminal' ? [{ key: from, ask: input.ask }] : [],
+            mergeMap(({ from, store, input }): Asked[] =>
+                input.kind === 'terminal' ? [{ key: store, speaker: from, ask: input.ask }] : [],
             ),
         ),
     ).pipe(
         withLatestFrom(world$),
-        map(([{ key, ask }, world]): Heard => {
-            const from = key === DROP_DOWN ? null : key;
+        map(([{ key, speaker, ask }, world]): Heard => {
+            const session = world.documents.terminals.get(key) ?? emptySession;
+            const context: Context = { at: session.at, speaker };
 
             switch (ask.kind) {
                 case 'submit': {
-                    const { requests, reply } = said(ask.text, world, from);
+                    const { requests, reply } = said(ask.text, world, context);
 
                     return {
                         key,
                         event: { kind: 'said', text: ask.text, reply },
-                        requests,
+                        requests: [
+                            ...requests.map((request): Request =>
+                                request.kind === 'cd'
+                                    ? {
+                                          kind: 'document',
+                                          action: {
+                                              kind: 'terminals',
+                                              store: key,
+                                              command: { kind: 'cd', at: request.at },
+                                          },
+                                      }
+                                    : request,
+                            ),
+                            {
+                                kind: 'document',
+                                action: {
+                                    kind: 'terminals',
+                                    store: key,
+                                    command: { kind: 'remember', text: ask.text },
+                                },
+                            },
+                        ],
                         id: 'id' in ask ? ask.id : null,
                     };
                 }
@@ -141,8 +182,15 @@ export const terminalOf = ({
                         event: {
                             kind: 'completed',
                             text: ask.text,
-                            ...completed(ask.text, world, from),
+                            ...completed(ask.text, world, context),
                         },
+                        requests: [],
+                        id: null,
+                    };
+                case 'recall':
+                    return {
+                        key,
+                        event: { ...ask, history: session.history },
                         requests: [],
                         id: null,
                     };
@@ -159,23 +207,34 @@ export const terminalOf = ({
         shareReplay({ bufferSize: 1, refCount: false }),
     );
 
-    const terminalView$ = terminals$.pipe(
-        map(all => terminalIn(all, DROP_DOWN)),
-        distinctUntilChanged(),
-        map((terminal): TerminalView => ({ ...terminal, prompt: '' })),
+    const promptIn$ = (store$: Observable<string>) =>
+        combineLatest([store$, world$]).pipe(
+            map(([store, world]) =>
+                promptOf(hereOf(world, (world.documents.terminals.get(store) ?? emptySession).at)),
+            ),
+            distinctUntilChanged(),
+        );
+
+    const viewIn$ = (store$: Observable<string>) =>
+        combineLatest([
+            combineLatest([store$, terminals$]).pipe(
+                map(([store, all]) => terminalIn(all, store)),
+                distinctUntilChanged(),
+            ),
+            promptIn$(store$),
+        ]);
+
+    const terminalView$ = viewIn$(of(DROP_DOWN)).pipe(
+        map(([terminal, prompt]): TerminalView => ({ ...terminal, prompt })),
     );
 
     const terminal$ = (id: ProcessId): Observable<TerminalView> =>
-        combineLatest([
-            terminals$.pipe(
-                map(all => terminalIn(all, id)),
+        viewIn$(
+            workspace$.pipe(
+                map(({ processes }) => processes.find(process => process.id === id)?.store ?? ''),
                 distinctUntilChanged(),
             ),
-            world$.pipe(
-                map(world => promptOf(hereOf(world, id))),
-                distinctUntilChanged(),
-            ),
-        ]).pipe(map(([terminal, prompt]): TerminalView => ({ ...terminal, open: true, prompt })));
+        ).pipe(map(([terminal, prompt]): TerminalView => ({ ...terminal, open: true, prompt })));
 
     const requests$ = heard$.pipe(
         mergeMap(({ requests }) => requests),

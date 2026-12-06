@@ -21,7 +21,6 @@ import {
     flockInputs,
     signalInputs,
     sourceInput,
-    targetInput,
     voiceInputs,
     type InputsFor,
     type ProgramInputs,
@@ -324,7 +323,7 @@ export const declarations = {
         title: 'terminal',
         category: 'system',
         icon: ICONS.terminal,
-        inputs: { target: targetInput },
+        inputs: {},
     },
     storybook: {
         id: 'storybook',

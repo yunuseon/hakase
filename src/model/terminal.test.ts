@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { closedTerminal, reduceTerminal, type TerminalEvent } from './terminal.ts';
+import {
+    closedTerminal,
+    emptySession,
+    parseSession,
+    reduceSession,
+    reduceTerminal,
+    type TerminalEvent,
+} from './terminal.ts';
 
 const run = (...events: readonly TerminalEvent[]) => events.reduce(reduceTerminal, closedTerminal);
 
@@ -10,7 +17,7 @@ const said = (text: string, ...lines: readonly string[]): TerminalEvent => ({
 });
 
 describe('the terminal', () => {
-    it('logs each command and its reply, and keeps the history without repeats', () => {
+    it('logs each command and its reply', () => {
         const terminal = run(said('ls', 'sketch 1'), said('fit'), said('ls', 'sketch 1'));
 
         expect(terminal.log.slice(1)).toEqual([
@@ -20,19 +27,16 @@ describe('the terminal', () => {
             { kind: 'in', text: 'ls' },
             { kind: 'out', text: 'sketch 1' },
         ]);
-        expect(terminal.history).toEqual(['fit', 'ls']);
     });
 
     it('recalls older commands with up and comes back to an empty line with down', () => {
+        const history = ['open sketch', 'fit'];
         const typed = run(said('open sketch'), said('fit'));
-        const up = reduceTerminal(typed, { kind: 'recall', direction: 'up' });
-        const upAgain = reduceTerminal(up, { kind: 'recall', direction: 'up' });
+        const up = reduceTerminal(typed, { kind: 'recall', direction: 'up', history });
+        const upAgain = reduceTerminal(up, { kind: 'recall', direction: 'up', history });
         const down = reduceTerminal(
-            reduceTerminal(upAgain, { kind: 'recall', direction: 'down' }),
-            {
-                kind: 'recall',
-                direction: 'down',
-            },
+            reduceTerminal(upAgain, { kind: 'recall', direction: 'down', history }),
+            { kind: 'recall', direction: 'down', history },
         );
 
         expect(up.draft.text).toBe('fit');
@@ -76,5 +80,29 @@ describe('the terminal', () => {
                 candidates: ['Tone.'],
             }).draft.text,
         ).toBe('link Tone.');
+    });
+});
+
+describe("a terminal's session", () => {
+    it('remembers commands without repeats, and moves with cd', () => {
+        const session = [
+            { kind: 'remember', text: 'ls' },
+            { kind: 'remember', text: 'fit' },
+            { kind: 'remember', text: 'ls' },
+            { kind: 'cd', at: 'sketch-4' },
+        ] as const;
+        const done = session.reduce(reduceSession, emptySession);
+
+        expect(done).toEqual({ at: 'sketch-4', history: ['fit', 'ls'] });
+        expect(reduceSession(done, { kind: 'cd', at: 'sketch-4' })).toBe(done);
+        expect(reduceSession(done, { kind: 'remember', text: 'ls' })).toBe(done);
+    });
+
+    it('reads a saved session back, and anything else as a fresh one', () => {
+        expect(parseSession({ at: 'sketch-4', history: ['ls', 3] })).toEqual({
+            at: 'sketch-4',
+            history: ['ls'],
+        });
+        expect(parseSession('nonsense')).toEqual(emptySession);
     });
 });

@@ -3,7 +3,6 @@ export type Line = { readonly kind: 'in' | 'out' | 'error'; readonly text: strin
 export type Terminal = {
     readonly open: boolean;
     readonly log: readonly Line[];
-    readonly history: readonly string[];
     readonly cursor: number | null;
     readonly draft: { readonly text: string; readonly version: number };
 };
@@ -25,7 +24,11 @@ export type TerminalEvent =
           readonly text: string;
           readonly reply: { readonly lines: readonly string[]; readonly error: boolean };
       }
-    | { readonly kind: 'recall'; readonly direction: 'up' | 'down' }
+    | {
+          readonly kind: 'recall';
+          readonly direction: 'up' | 'down';
+          readonly history: readonly string[];
+      }
     | {
           readonly kind: 'completed';
           readonly text: string;
@@ -40,7 +43,6 @@ const HISTORY = 100;
 export const closedTerminal: Terminal = {
     open: false,
     log: [{ kind: 'out', text: 'help lists the commands; Tab completes, ↑ and ↓ recall.' }],
-    history: [],
     cursor: null,
     draft: { text: '', version: 0 },
 };
@@ -82,15 +84,13 @@ export const reduceTerminal = (terminal: Terminal, event: TerminalEvent): Termin
                               text: line,
                           })),
                       ].slice(-LOG_LINES),
-                      history: [...terminal.history.filter(each => each !== text), text].slice(
-                          -HISTORY,
-                      ),
                       cursor: null,
                       draft: drafted(terminal, ''),
                   };
         }
         case 'recall': {
-            const { history, cursor } = terminal;
+            const { history } = event;
+            const { cursor } = terminal;
             const at =
                 event.direction === 'up'
                     ? Math.max(0, (cursor ?? history.length) - 1)
@@ -132,7 +132,45 @@ export const reduceTerminal = (terminal: Terminal, event: TerminalEvent): Termin
     }
 };
 
-export const DROP_DOWN = 'drop-down';
+export type Session = { readonly at: string | null; readonly history: readonly string[] };
+
+export type SessionCommand =
+    | { readonly kind: 'cd'; readonly at: string | null }
+    | { readonly kind: 'remember'; readonly text: string };
+
+export const emptySession: Session = { at: null, history: [] };
+
+export const reduceSession = (session: Session, command: SessionCommand): Session => {
+    switch (command.kind) {
+        case 'cd':
+            return command.at === session.at ? session : { ...session, at: command.at };
+        case 'remember': {
+            const text = command.text.trim();
+
+            return text === '' || session.history.at(-1) === text
+                ? session
+                : {
+                      ...session,
+                      history: [...session.history.filter(each => each !== text), text].slice(
+                          -HISTORY,
+                      ),
+                  };
+        }
+    }
+};
+
+export const parseSession = (value: unknown): Session => {
+    const at = typeof value === 'object' && value !== null && 'at' in value ? value.at : null;
+    const history =
+        typeof value === 'object' &&
+        value !== null &&
+        'history' in value &&
+        Array.isArray(value.history)
+            ? value.history.filter(each => typeof each === 'string').slice(-HISTORY)
+            : [];
+
+    return { at: typeof at === 'string' ? at : null, history };
+};
 
 export type Terminals = ReadonlyMap<string, Terminal>;
 

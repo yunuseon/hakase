@@ -289,6 +289,7 @@ const OWN_TYPES = {
     formula: 'formula',
     theme: 'theme',
     box: 'component',
+    terminal: 'session',
 } as const satisfies Partial<Record<ProgramId, PortType>>;
 
 export const madeBy = (program: ProgramId): PortType | null =>
@@ -336,15 +337,6 @@ export const spanOf = (definition: InputDefinition | undefined): Span =>
 export type InputDefinition = FollowedInput | OwnInput | StoreInput;
 export type ProgramInputs = { readonly [name: string]: InputDefinition };
 export type InputsFor = (program: ProgramId) => ProgramInputs;
-
-export const targetInput = {
-    title: 'Speaks to',
-    takes: 'state',
-    from: 'followed',
-    group: null,
-    sources: SOURCES,
-    initial: null,
-} as const satisfies FollowedInput;
 
 export const playbackInput = {
     title: 'Playback',

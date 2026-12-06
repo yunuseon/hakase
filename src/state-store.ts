@@ -24,6 +24,7 @@ import { parseNotes, type Notes } from './model/note.ts';
 import { parseFocus, parseFocusLink, type Focus, type FocusLink } from './model/focus.ts';
 import { parseAgenda, type Agenda } from './model/agenda.ts';
 import { parseHabits, type Habits } from './model/habits.ts';
+import { parseSession, type Session } from './model/terminal.ts';
 import { parseClocks, type Clocks } from './model/clocks.ts';
 import { parseBookmarks, type Bookmarks } from './model/bookmarks.ts';
 import { parseSignal, type Signal } from './shared/signal.ts';
@@ -73,6 +74,7 @@ export type Snapshot = {
     readonly focus: ReadonlyMap<StoreId, Focus>;
     readonly agenda: ReadonlyMap<StoreId, Agenda>;
     readonly habits: ReadonlyMap<StoreId, Habits>;
+    readonly terminals: ReadonlyMap<StoreId, Session>;
     readonly clocks: ReadonlyMap<StoreId, Clocks>;
     readonly bookmarks: ReadonlyMap<StoreId, Bookmarks>;
     readonly signals: ReadonlyMap<StoreId, Signal>;
@@ -209,6 +211,7 @@ const fresh: Restored = {
     focus: new Map(),
     agenda: new Map(),
     habits: new Map(),
+    terminals: new Map(),
     clocks: new Map(),
     bookmarks: new Map(),
     signals: new Map(),
@@ -367,6 +370,7 @@ const parsedSnapshot = (stored: unknown, inputsFor: InputsFor): Restored => {
         focus: byStore(field(stored, 'focus'), 'focus', parseFocus),
         agenda: byStore(field(stored, 'agenda'), 'agenda', parseAgenda),
         habits: byStore(field(stored, 'habits'), 'habits', parseHabits),
+        terminals: byStore(field(stored, 'terminals'), 'terminal', parseSession),
         clocks: byStore(field(stored, 'clocks'), 'clocks', parseClocks),
         bookmarks:
             field(stored, 'bookmarks') === undefined && field(stored, 'links') !== undefined
@@ -445,6 +449,7 @@ export const serialised = (snapshot: Snapshot): unknown => {
         focus: saved(snapshot.focus),
         agenda: saved(snapshot.agenda),
         habits: saved(snapshot.habits),
+        terminals: saved(snapshot.terminals),
         clocks: saved(snapshot.clocks),
         bookmarks: saved(snapshot.bookmarks),
         signals: saved(snapshot.signals),

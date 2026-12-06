@@ -4097,17 +4097,35 @@ two edits of its settings would otherwise join. A pedal with no window is still
 set by its state (`set tone.cutoff 0.3`), and a quoted name may sit inside a
 word (`"voice 1".instrument`).
 
-**A terminal is also a window.** `terminal` (System) is the same
-`hks-terminal`, made with `new HksTerminal(true)`: windowed, it fills its
-window, leaves the backquote and Escape to the drop-down and never takes focus
-by itself. It holds no store; its one input, **Speaks to** (`targetInput`),
-follows a state of any program, so a terminal is aimed the way any window's
-input is (its tab in state mode, or `follow "terminal 1.target" "sketch 1"`).
-That input takes the port type `state`, which every type converts to with
-nothing to choose, since the terminal reads no value from what it follows.
-**A terminal that follows a state speaks only to it.** Its commands are
-`CONNECTED`, not `COMMANDS`, parsed by `saidHere` with the state and the window
-in front on it (`hereOf`) implied: `show`, `set dot size 4` (the last word is
+**A terminal is a program with a state of its own: a session.** `terminal`
+(System) is the same `hks-terminal`, made with `new HksTerminal(true)`:
+windowed, it fills its window, leaves the backquote and Escape to the drop-down
+and never takes focus by itself. Its state is a document like a note's
+(`Documents.terminals`, `Session = { at, history }`, `model/terminal.ts`): where
+it is and the commands typed, saved and parsed like every document. Two
+terminal windows on one state share one session; another state is another
+session, so one terminal can be in `sketch 1` while another is in `sketch 2`,
+each with its chip like any window. **The drop-down is the terminal's Main
+state**, so a terminal window on Main shows the same log and stands in the same
+place. The log, the draft and whether the drop-down is open are transient,
+folded in the terminal graph by state (`reduceTerminals`, `refCount: false`,
+since a log outlives a moment with no reader) and empty after a reload, like
+the history; a window reads its own through `AppState.terminal$(id)`. Session
+commands are **saved but no step** (`stepOfDocument` passes `terminals` by),
+the view-only rule: ⌘Z takes back what you did through a terminal, never where
+it stood. **`cd <window>`** moves a session into a window, `cd ..` (or a bare
+`cd`) back to the whole session; `said` takes a `Context` (`at`, where the
+session is, and `speaker`, the window typing, or none for the drop-down and the
+door) and returns `cd` as a request the graph turns into that session's
+document action, since only the graph knows which state is speaking. A
+session in a window that closed is simply in the session again. It replaced a
+_Speaks to_ input that followed a state and spoke to the window in front on it:
+a follow means "reads from", the wire pointed the wrong way for a terminal,
+and it made a window of what is a place to stand.
+
+**A terminal in a window speaks only to it.** Its commands are
+`CONNECTED`, not `COMMANDS`, parsed by `saidHere` with the window and its
+state (`hereOf`) implied: `show`, `set dot size 4` (the last word is
 the value, quoted if it has spaces), `link k1 sweep` for its state's inputs,
 `follow <input> <state>` for its window's, `rename`, and `play`, `pause` and
 `stop` only when it follows a clock, `press <action>` for a window's buttons
@@ -4124,17 +4142,15 @@ frame being worked on. For an agenda or a ticket list `show` lists what it
 holds. These read the `World`'s documents (only the four they need) and its
 `now`, so the language stays pure. `help` and Tab list only those. A
 session's command (`fit`, `open`, `place`, `undo`…) is refused with a pointer
-to the drop-down or a terminal that follows nothing, which speak the whole
-language; `undo` is among them, because it takes back the session's last
-step, not the program's. The prompt
-names it. A window's asks reach the core as a `terminal` input, which the core
-ignores and the terminal graph folds with the drop-down's into one
-`reduceTerminals` map keyed by window (the drop-down is `DROP_DOWN`), with
-`refCount: false` because a log outlives a moment with no reader; a window
-reads its own through `AppState.terminal$(id)`. Logs are not saved: a reload
-starts every terminal afresh, like the history. **A terminal window raises
-itself, not its target,** to end the step before a set: raising the target
-put it over the terminal being typed in.
+to `cd ..`, and the session speaks the whole language; `undo` is among them, because it takes back the session's last
+step, not the program's. The prompt names the window. A window's asks reach
+the core as a `terminal` input, which the core ignores and the terminal graph
+reads with its state. **A terminal window raises itself, not its target,** to
+end the step before a set: raising the target put it over the terminal being
+typed in. **A sketch publishes its surface without waiting for what drives
+it**: the driven list comes from the picture recipe, which waits on the
+window's clock, and a window out of view is held back from its clock, so its
+surface never came and `show` found nothing to say.
 
 **The door from outside.** In development the language reaches the live
 session from a shell: `npm run say -- place groovebox`, or lines on stdin

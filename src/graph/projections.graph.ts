@@ -69,6 +69,10 @@ export const projectionsOf = (history$: Observable<History>) => {
         map(({ habits }) => habits),
         distinctUntilChanged(),
     );
+    const terminals$ = documents$.pipe(
+        map(({ terminals }) => terminals),
+        distinctUntilChanged(),
+    );
     const clocks$ = documents$.pipe(
         map(({ clocks }) => clocks),
         distinctUntilChanged(),
@@ -226,6 +230,7 @@ export const projectionsOf = (history$: Observable<History>) => {
         notes$,
         agendas$,
         habits$,
+        terminals$,
         clocks$,
         waves$,
         bookmarks$,

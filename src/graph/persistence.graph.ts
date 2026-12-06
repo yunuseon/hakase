@@ -22,6 +22,7 @@ type Saved = Pick<
     | 'notes$'
     | 'agendas$'
     | 'habits$'
+    | 'terminals$'
     | 'clocks$'
     | 'bookmarks$'
     | 'waves$'
@@ -58,6 +59,7 @@ export const snapshotOf = ({
     notes$,
     agendas$,
     habits$,
+    terminals$,
     clocks$,
     bookmarks$,
     waves$,
@@ -95,6 +97,7 @@ export const snapshotOf = ({
         playback: playbacksRested$,
         agenda: agendas$,
         habits: habits$,
+        terminals: terminals$,
         clocks: clocks$,
         bookmarks: bookmarks$,
         signals: waves$,
