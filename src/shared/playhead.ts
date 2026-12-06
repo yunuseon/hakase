@@ -240,7 +240,6 @@ export const createClocks$ = (
         | { readonly kind: 'keep'; readonly stores: ReadonlySet<string> }
     >,
     initial: Clocks,
-    // Where the day stands now, 0 to 1: passed in, since the wall clock lives at the edge.
     day$: Observable<number>,
     frames$: Observable<number>,
 ): Observable<Clocks> => {

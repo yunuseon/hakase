@@ -15,6 +15,8 @@ export type Extent = {
     readonly height: number;
 };
 
+export type Area = Extent & { readonly left?: number; readonly top?: number };
+
 export type Camera = Point & {
     readonly zoom: number;
 };
@@ -48,9 +50,27 @@ export const zoomedTo = (camera: Camera, zoom: number, screen: Point): Camera =>
 export const zoomedAround = (camera: Camera, factor: number, screen: Point): Camera =>
     zoomedTo(camera, camera.zoom * factor, screen);
 
-export const centreOf = ({ width, height }: Extent): Point => ({ x: width / 2, y: height / 2 });
+export const centreOf = ({ width, height, left = 0, top = 0 }: Area): Point => ({
+    x: left + width / 2,
+    y: top + height / 2,
+});
 
-export const fitted = (rects: readonly Rect[], viewport: Extent): Camera => {
+const FRAMING_GAP = 12;
+
+export const framingOf = (viewport: Extent, coveredFrom: number): Area => ({
+    left: 0,
+    top: 0,
+    width: viewport.width,
+    height: clamp(coveredFrom - FRAMING_GAP, viewport.height / 2, viewport.height),
+});
+
+export const sameArea = (a: Area, b: Area): boolean =>
+    a.width === b.width &&
+    a.height === b.height &&
+    (a.left ?? 0) === (b.left ?? 0) &&
+    (a.top ?? 0) === (b.top ?? 0);
+
+export const fitted = (rects: readonly Rect[], viewport: Area): Camera => {
     if (rects.length === 0) {
         return IDENTITY;
     }
@@ -69,20 +89,23 @@ export const fitted = (rects: readonly Rect[], viewport: Extent): Camera => {
         1,
     );
 
+    const centre = centreOf(viewport);
+
     return {
         zoom,
-        x: viewport.width / 2 - ((left + right) / 2) * zoom,
-        y: viewport.height / 2 - ((top + bottom) / 2) * zoom,
+        x: centre.x - ((left + right) / 2) * zoom,
+        y: centre.y - ((top + bottom) / 2) * zoom,
     };
 };
 
-export const centredOn = (camera: Camera, rect: Rect, viewport: Extent): Camera => {
+export const centredOn = (camera: Camera, rect: Rect, viewport: Area): Camera => {
     const zoom = Math.min(camera.zoom, fitted([rect], viewport).zoom);
+    const centre = centreOf(viewport);
 
     return {
         zoom,
-        x: viewport.width / 2 - (rect.x + rect.width / 2) * zoom,
-        y: viewport.height / 2 - (rect.y + rect.height / 2) * zoom,
+        x: centre.x - (rect.x + rect.width / 2) * zoom,
+        y: centre.y - (rect.y + rect.height / 2) * zoom,
     };
 };
 
@@ -98,7 +121,7 @@ const BASE_FLIGHT_MS = 700;
 const MS_PER_ROOT_UNIT = 520;
 const MAX_FLIGHT_MS = 2000;
 
-export const flight = (from: Camera, to: Camera, viewport: Extent): Flight => {
+export const flight = (from: Camera, to: Camera, viewport: Area): Flight => {
     const centre = centreOf(viewport);
     const start = worldAt(from, centre);
     const end = worldAt(to, centre);

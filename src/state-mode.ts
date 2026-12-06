@@ -23,7 +23,7 @@ import { CONVERTERS, isConverterKind } from './converters.ts';
 import type { Linked } from './shared/signal.ts';
 import type { Box } from './boxes.ts';
 import type { Traced } from './why.ts';
-import { boxOf, ownsInputs, type Draft, type Workspace } from './workspace.ts';
+import { boxOf, ownsInputs, windowZ, type Draft, type Workspace } from './workspace.ts';
 
 export type StateMode = { readonly active: boolean };
 
@@ -151,8 +151,6 @@ export const reduceEngaged = (engaged: Engaged, action: EngageAction): Engaged =
 export const modeOf = ({ pinned, held, locks }: ModeSession) => ({
     active: pinned.active || held || locks.length > 0,
 });
-
-export const windowZ = (index: number) => (index + 1) * 2;
 
 const behindWindow = (index: number) => windowZ(index) - 1;
 

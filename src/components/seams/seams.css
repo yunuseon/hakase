@@ -1,9 +1,8 @@
-/* Zero-sized at the world origin, so only the pills take pointer events. */
+/* Zero-sized at the world origin, so only the pills take pointer events. No z-index: each pill stacks among the windows by its own. */
 :host {
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
-    z-index: 100000;
     inline-size: 0;
     block-size: 0;
 }

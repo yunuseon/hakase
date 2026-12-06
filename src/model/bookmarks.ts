@@ -124,7 +124,6 @@ export const placeOf = (
     return group < 0 || index < 0 ? null : { group, index };
 };
 
-// Past either end of a group a step crosses into the next open one, so the keyboard reaches every group.
 export const stepped = (bookmarks: Bookmarks, id: string, step: Step): BookmarkCommand | null => {
     const place = placeOf(bookmarks, id);
     const home = place === null ? undefined : bookmarks.groups[place.group];

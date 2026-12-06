@@ -1251,7 +1251,12 @@ overrides the popover's hidden state and the menu shows while closed.
 **A window's menus hang inside its frame.** The state menu (from the chip,
 at its end) and the program switcher (from the title, at its start) are
 `.menu` panels positioned in the window, not popovers, so they pan and zoom
-with it like its tabs' choices; `opened$` only toggles `data-open`. One that
+with it like its tabs' choices; `opened$` only toggles `data-open`, and
+**takes focus into the panel itself** as it opens (`tabindex="-1"`, not its
+first control, which is + or fork and would act on Enter), so focus leaving
+the panel and its trigger is what closes it (`focusout`, `leaves`); a press on
+the title opens the switcher without taking focus, and the next Tab used to
+leave it open behind. One that
 would run off the bottom of the visible viewport, with more room above the
 window, opens above it instead (`opensAbove`, measured once as it opens).
 Opening one raises the window, from the chip's own press (which stops the
@@ -1444,6 +1449,14 @@ clipboard, and makes one undoable placement with fresh ids. Neither paste nor
 blueprint placement creates an area. `hks-window` draws its own selection outline at its normal depth. `hks-selection` displays the count
 and emits action intents; it has no document or program knowledge.
 
+**Framing leaves the navigator's band free.** Fit, reset, locating a window,
+stepping through sections, the flight to a placed blueprint and where the
+welcome drops one all frame against `framing$` (from `mountChrome`), the
+screen above the navigator card as it is now (`framingOf`, never less than
+half the screen), not the whole screen: framed against all of it, content
+landed under the card. `fitted`, `centredOn` and `flight` take that `Area`,
+whose centre `centreOf` reads with its offset.
+
 **Jumping to a section flies the camera there.** The navigator, with its map
 open, lists the sections; clicking one emits a jump, and `main.ts` turns it into
 a stream of `set-camera` actions. `flight()` in `shared/camera.ts` is van Wijk
@@ -1598,7 +1611,11 @@ another's edge snaps it flush or aligned, and wherever two windows touch,
 `hks-seams` puts a pill on the middle of the shared edge, oriented along it like
 the iOS drag handle — faint while unattached, longer and in ink once attached —
 inside a larger transparent button that is its hit area. Clicking it toggles the
-link. Linked windows form a group:
+link. **A pill stacks among the windows, just above the higher of its two**
+(`z` on `SeamView`, the odd depth above `windowZ`, as a window's tabs sit on
+the odd depth below), and the seams layer is no stacking context of its own:
+at one depth above every window, as it was, a pill poked through any window in
+front and through that window's menus. Linked windows form a group:
 moving one moves all of them, and raising one raises all of them, the dragged one
 on top. **Resizing an attached edge carries what is attached there**: a linked
 window on the side being resized (`sideOf`, judged as seams are) moves by exactly

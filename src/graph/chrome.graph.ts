@@ -1,5 +1,5 @@
 import { combineLatest, merge } from 'rxjs';
-import { map, scan, startWith, switchMap } from 'rxjs/operators';
+import { distinctUntilChanged, map, scan, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { variables } from '../appearance.ts';
 import { HksCanvas } from '../components/canvas/canvas.component.ts';
 import { HksNavigator } from '../components/navigator/navigator.component.ts';
@@ -21,13 +21,13 @@ import { HksStateWiring } from '../components/state-wiring/state-wiring.componen
 import { HksStateTraces } from '../components/state-traces/state-traces.component.ts';
 import { HksToolbar } from '../components/toolbar/toolbar.component.ts';
 import { commandsOf } from '../commands.ts';
-import { viewport$ } from '../lib/rx.ts';
+import { observeResize$, viewport$ } from '../lib/rx.ts';
 import { ghostOf } from '../placing.ts';
 import { categoriesOf } from '../program-categories.ts';
 import { programList } from '../programs.ts';
 import { selectionView } from '../selection.ts';
 import { canBox } from '../boxes.ts';
-import { zoomLabel } from '../shared/camera.ts';
+import { framingOf, sameArea, zoomLabel } from '../shared/camera.ts';
 import { blueprintIn, STARTERS } from '../starters.ts';
 import { boxOf, seamsOf } from '../workspace.ts';
 import type { Intents } from './intents.graph.ts';
@@ -83,6 +83,15 @@ export const mountChrome = () => {
     welcome.slot = 'chrome';
     canvas.append(welcome);
 
+    const framing$ = combineLatest([
+        viewport$,
+        observeResize$(navigator).pipe(startWith(null)),
+    ]).pipe(
+        map(([viewport]) => framingOf(viewport, navigator.getBoundingClientRect().top)),
+        distinctUntilChanged(sameArea),
+        shareReplay({ bufferSize: 1, refCount: true }),
+    );
+
     return {
         canvas,
         toolbar,
@@ -97,6 +106,7 @@ export const mountChrome = () => {
         placement,
         welcome,
         gallery,
+        framing$,
     };
 };
 

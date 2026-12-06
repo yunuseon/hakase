@@ -362,6 +362,10 @@ slot[name='actions']::slotted([data-open]) {
     inset-inline-start: var(--space-2);
 }
 
+.menu:focus {
+    outline: none;
+}
+
 .menu[data-above] {
     inset-block: auto calc(100% + var(--space-1));
 }

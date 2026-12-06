@@ -5,6 +5,7 @@ import {
     listed,
     seamBetween,
     seamsOf,
+    windowZ,
     labelOf,
     parseWorkspace,
     reduceWorkspace,
@@ -1003,7 +1004,7 @@ describe('many windows', () => {
 
     const allPairs = ({ processes, links }: Workspace) =>
         processes.flatMap((first, index) =>
-            processes.slice(index + 1).flatMap(second => {
+            processes.slice(index + 1).flatMap((second, after) => {
                 const seam = seamBetween(boxOf(first), boxOf(second));
 
                 return seam === null
@@ -1018,6 +1019,7 @@ describe('many windows', () => {
                                       (a === first.id && b === second.id) ||
                                       (a === second.id && b === first.id),
                               ),
+                              z: windowZ(index + 1 + after) + 1,
                           },
                       ];
             }),
@@ -1033,6 +1035,18 @@ describe('many windows', () => {
         });
 
         expect(Math.min(...found)).toBeGreaterThan(5);
+    });
+
+    it('puts a seam just above the higher of its two windows, under every window in front', () => {
+        const workspace = layout(60, 3);
+        const order = new Map(workspace.processes.map(({ id }, index) => [id, index]));
+
+        seamsOf(workspace).forEach(({ a, b, z }) => {
+            const higher = Math.max(order.get(a) ?? 0, order.get(b) ?? 0);
+
+            expect(z).toBeGreaterThan(windowZ(higher));
+            expect(z).toBeLessThan(windowZ(higher + 1));
+        });
     });
 
     it('numbers each program in launch order', () => {

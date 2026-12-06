@@ -80,6 +80,10 @@ const opened$ = (
         ),
         tap(above => {
             panel.toggleAttribute('data-above', above);
+            // The panel itself, not its first control: that is + or fork, and Enter would act on it. Leaving the panel then closes it.
+            if (!panel.matches(':focus-within')) {
+                panel.focus({ preventScroll: true });
+            }
         }),
         finalize(() => {
             panel.removeAttribute('data-open');
@@ -117,7 +121,7 @@ const TEMPLATE = () =>
             </button>
         </div>
         <div class="body"><slot></slot></div>
-        <div class="stores menu" role="dialog" aria-label="window state">
+        <div class="stores menu" role="dialog" aria-label="window state" tabindex="-1">
             <header
                 class="stores-head"
                 title="the state this window keeps: what it reads and writes"
@@ -162,7 +166,7 @@ const TEMPLATE = () =>
             <ul class="options"></ul>
             <div class="follows"></div>
         </div>
-        <div class="switcher menu" role="dialog" aria-label="change program">
+        <div class="switcher menu" role="dialog" aria-label="change program" tabindex="-1">
             <header class="stores-head">
                 <button
                     class="ui-icon back"
@@ -221,6 +225,9 @@ const reduceSwitching = (state: Switching, action: SwitchAction): Switching => {
 };
 
 // By attribute, not dataset: dataset wants camelCase, so a hyphenated key like follow-store never matched.
+const leaves = (next: EventTarget | null, ...owners: readonly Node[]): boolean =>
+    next instanceof Node && !owners.some(owner => owner === next || owner.contains(next));
+
 const dataOf = (target: EventTarget | null, key: string): string | undefined =>
     (target instanceof Element ? target.closest(`[data-${key}]`) : null)?.getAttribute(
         `data-${key}`,
@@ -493,6 +500,10 @@ export class HksWindow extends HTMLElement {
                 filter(({ key }) => key === 'Escape'),
                 map(() => 'close' as const),
             ),
+            merge(fromElementEvent$(popover, 'focusout'), fromElementEvent$(chip, 'focusout')).pipe(
+                filter(({ relatedTarget }) => leaves(relatedTarget, popover, chip)),
+                map(() => 'close' as const),
+            ),
             // Not after + or fork: the new store's name is focused next, so it can be named straight away.
             fromElementEvent$(popover, 'click').pipe(
                 filter(
@@ -586,6 +597,13 @@ export class HksWindow extends HTMLElement {
             ),
             fromDocumentEvent$('keydown').pipe(
                 filter(({ key }) => key === 'Escape'),
+                map((): SwitchAction => ({ kind: 'close' })),
+            ),
+            merge(
+                fromElementEvent$(switcher, 'focusout'),
+                fromElementEvent$(name, 'focusout'),
+            ).pipe(
+                filter(({ relatedTarget }) => leaves(relatedTarget, switcher, name)),
                 map((): SwitchAction => ({ kind: 'close' })),
             ),
             fromElementEvent$(requireChild(shadow, '.back'), 'click').pipe(

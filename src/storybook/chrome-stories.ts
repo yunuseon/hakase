@@ -272,7 +272,15 @@ export const chromeStories: readonly Story[] = [
                     seams.connect$(
                         linked$.pipe(
                             map(linked => [
-                                { a: 'one', b: 'two', x: 280, y: 205, vertical: true, linked },
+                                {
+                                    a: 'one',
+                                    b: 'two',
+                                    x: 280,
+                                    y: 205,
+                                    vertical: true,
+                                    linked,
+                                    z: 5,
+                                },
                             ]),
                         ),
                     ),

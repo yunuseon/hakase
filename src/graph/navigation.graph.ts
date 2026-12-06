@@ -9,7 +9,6 @@ import {
     withLatestFrom,
 } from 'rxjs/operators';
 import { steppedSection } from '../commands.ts';
-import { viewport$ } from '../lib/rx.ts';
 import type { AppSignal } from '../protocol.ts';
 import { centredOn, fitted, flight, IDENTITY } from '../shared/camera.ts';
 import { boxOf, type WorkspaceAction } from '../workspace.ts';
@@ -25,7 +24,7 @@ type Jump =
     | { readonly kind: 'section' | 'window'; readonly id: string }
     | { readonly kind: 'area'; readonly rect: Rect };
 
-type Reads = Pick<Chrome, 'canvas' | 'navigator'> &
+type Reads = Pick<Chrome, 'canvas' | 'navigator' | 'framing$'> &
     Pick<Intents, 'picked$' | 'zoomSteps$'> &
     Pick<Projections, 'workspace$' | 'blueprints$'> &
     Pick<Selection, 'placing$'> & { readonly inputs$: Observable<AppSignal> };
@@ -33,6 +32,7 @@ type Reads = Pick<Chrome, 'canvas' | 'navigator'> &
 export const navigationOf = ({
     canvas,
     navigator,
+    framing$,
     picked$,
     zoomSteps$,
     workspace$,
@@ -72,7 +72,7 @@ export const navigationOf = ({
                     mergeMap(picked => (picked.kind === 'step' ? of(picked.direction) : EMPTY)),
                 ),
             ).pipe(
-                withLatestFrom(workspace$, viewport$),
+                withLatestFrom(workspace$, framing$),
                 mergeMap(([direction, { sections: all, camera }, viewport]) => {
                     const id = steppedSection(all, camera, viewport, direction);
 
@@ -83,7 +83,7 @@ export const navigationOf = ({
     );
 
     const flights$: Observable<WorkspaceAction> = jumps$.pipe(
-        withLatestFrom(workspace$, viewport$),
+        withLatestFrom(workspace$, framing$),
         mergeMap(([jump, { sections: all, processes, camera }, viewport]) => {
             const section =
                 jump.kind === 'section'

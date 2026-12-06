@@ -30,6 +30,7 @@ import {
     ZOOM_STEP,
     zoomedAround,
     zoomedTo,
+    type Area,
     type Camera,
     type Extent,
     type Point,
@@ -135,7 +136,7 @@ export type WorkspaceAction =
       }
     | { readonly kind: 'pan'; readonly dx: number; readonly dy: number }
     | { readonly kind: 'zoom'; readonly factor: number; readonly at: Point }
-    | { readonly kind: 'zoom-step'; readonly command: ZoomCommand; readonly viewport: Extent }
+    | { readonly kind: 'zoom-step'; readonly command: ZoomCommand; readonly viewport: Area }
     | { readonly kind: 'place-toolbar'; readonly placement: Placement }
     | { readonly kind: 'retract-toolbar' }
     | { readonly kind: 'toggle-minimap' }
@@ -162,7 +163,7 @@ export type WorkspaceAction =
     // Back (negative) or forward through the history by that many steps.
     | { readonly kind: 'travel'; readonly offset: number }
     | { readonly kind: 'toggle-link'; readonly a: ProcessId; readonly b: ProcessId }
-    | { readonly kind: 'reveal'; readonly id: ProcessId; readonly viewport: Extent }
+    | { readonly kind: 'reveal'; readonly id: ProcessId; readonly viewport: Area }
     | { readonly kind: 'toolbar-window'; readonly gesture: WindowGesture }
     | (Exclude<WindowGesture, { readonly kind: 'resize' | 'move' | 'raise' }> & {
           readonly id: ProcessId;
@@ -286,7 +287,7 @@ export const defaultWorkspace = ({ width, height }: Extent, inputsFor: InputsFor
     };
 };
 
-const stepped = (workspace: Workspace, command: ZoomCommand, viewport: Extent): Camera => {
+const stepped = (workspace: Workspace, command: ZoomCommand, viewport: Area): Camera => {
     const { camera } = workspace;
     const centre = centreOf(viewport);
 
@@ -1585,6 +1586,8 @@ const touchingPairs = (boxes: readonly Rect[]): readonly (readonly [number, numb
     return pairs.sort(([a, b], [c, d]) => a - c || b - d);
 };
 
+export const windowZ = (index: number) => (index + 1) * 2;
+
 export const seamsOf = ({ processes, links }: Workspace): readonly SeamView[] => {
     const boxes = processes.map(boxOf);
 
@@ -1609,6 +1612,8 @@ export const seamsOf = ({ processes, links }: Workspace): readonly SeamView[] =>
                       y: seam.y,
                       vertical: seam.vertical,
                       linked: links.some(link => sameLink(link, first.id, second.id)),
+                      // Just above the higher of its two windows, so whatever is in front of both covers it.
+                      z: windowZ(Math.max(p, q)) + 1,
                   },
               ];
     });

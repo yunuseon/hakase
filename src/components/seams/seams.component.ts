@@ -37,7 +37,10 @@ export class HksSeams extends HTMLElement {
                         data-b=${ifDefined(seam.b)}
                         data-linked=${ifDefined(seam.linked ? '' : undefined)}
                         data-vertical=${ifDefined(seam.vertical ? '' : undefined)}
-                        style=${styleMap({ transform: `translate(${seam.x}px, ${seam.y}px)` })}
+                        style=${styleMap({
+                            transform: `translate(${seam.x}px, ${seam.y}px)`,
+                            'z-index': String(seam.z),
+                        })}
                         title=${ifDefined(seam.linked ? 'detach windows' : 'attach windows')}
                         aria-label=${ifDefined(seam.linked ? 'detach windows' : 'attach windows')}
                         aria-pressed=${ifDefined(seam.linked)}

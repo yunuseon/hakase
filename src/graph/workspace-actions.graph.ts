@@ -14,7 +14,7 @@ import type { Projections } from './projections.graph.ts';
 import type { Selection } from './selection.graph.ts';
 import type { StateMode } from './state-mode.graph.ts';
 
-type Reads = Pick<Chrome, 'canvas' | 'navigator' | 'seams' | 'sections'> &
+type Reads = Pick<Chrome, 'canvas' | 'navigator' | 'seams' | 'sections' | 'framing$'> &
     Pick<Intents, 'picked$' | 'launches$' | 'zoomSteps$' | 'drawing$' | 'selectionCommands$'> &
     Pick<Projections, 'camera$'> &
     Pick<Selection, 'selectedIds$'> &
@@ -29,6 +29,7 @@ export const workspaceActions$ = ({
     navigator,
     seams,
     sections,
+    framing$,
     picked$,
     launches$,
     zoomSteps$,
@@ -66,7 +67,7 @@ export const workspaceActions$ = ({
                         picked.action,
                     ),
             ),
-            withLatestFrom(viewport$),
+            withLatestFrom(framing$),
             mergeMap(([picked, viewport]) => {
                 const action = pickedAction(picked, viewport);
 
@@ -99,7 +100,7 @@ export const workspaceActions$ = ({
         ),
         inputs$.pipe(
             mergeMap(({ input }) => (input.kind === 'task' ? of(input) : EMPTY)),
-            withLatestFrom(viewport$),
+            withLatestFrom(framing$),
             map(([{ command, id }, viewport]): WorkspaceAction =>
                 command === 'close' ? { kind: 'quit', id } : { kind: 'reveal', id, viewport },
             ),

@@ -16,7 +16,7 @@ import {
     reduceDrawing,
     type DrawingAction,
 } from '../components/section-drawing/section-drawing.ts';
-import { viewport$, visibleViewport$ } from '../lib/rx.ts';
+import { visibleViewport$ } from '../lib/rx.ts';
 import { isProgramId } from '../protocol.ts';
 import { programOf } from '../programs.ts';
 import type { WorkspaceAction } from '../workspace.ts';
@@ -30,9 +30,10 @@ export const intentsOf = (
         palette,
         selection,
         sectionDrawing,
+        framing$,
     }: Pick<
         Chrome,
-        'canvas' | 'toolbar' | 'navigator' | 'palette' | 'selection' | 'sectionDrawing'
+        'canvas' | 'toolbar' | 'navigator' | 'palette' | 'selection' | 'sectionDrawing' | 'framing$'
     >,
     runs$: Observable<{ readonly id: string; readonly text: string | null }>,
 ) => {
@@ -73,7 +74,7 @@ export const intentsOf = (
     );
 
     const zoomSteps$ = merge(navigator.zooms$, canvas.keys$).pipe(
-        withLatestFrom(viewport$),
+        withLatestFrom(framing$),
         map(([command, viewport]): WorkspaceAction => ({
             kind: 'zoom-step',
             command,

@@ -5,6 +5,7 @@ export type SeamView = {
     readonly y: number;
     readonly vertical: boolean;
     readonly linked: boolean;
+    readonly z: number;
 };
 
 export type SeamToggle = {
@@ -24,6 +25,7 @@ export const sameSeams = (first: readonly SeamView[], second: readonly SeamView[
             seam.x === other.x &&
             seam.y === other.y &&
             seam.vertical === other.vertical &&
-            seam.linked === other.linked
+            seam.linked === other.linked &&
+            seam.z === other.z
         );
     });

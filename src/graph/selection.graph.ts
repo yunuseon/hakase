@@ -11,7 +11,6 @@ import {
 } from 'rxjs/operators';
 import { blueprintOf, type Blueprint } from '../blueprints.ts';
 import { worldRectangle } from '../components/section-drawing/section-drawing.ts';
-import { viewport$ } from '../lib/rx.ts';
 import { idle, reducePlacing, type PlacingAction } from '../placing.ts';
 import type { ProcessSignal } from '../process.ts';
 import type { AppSignal } from '../protocol.ts';
@@ -23,7 +22,7 @@ import type { Intents } from './intents.graph.ts';
 import type { Projections } from './projections.graph.ts';
 import type { Timekeeping } from './timekeeping.graph.ts';
 
-type Reads = Pick<Chrome, 'canvas' | 'placement' | 'welcome' | 'gallery'> &
+type Reads = Pick<Chrome, 'canvas' | 'placement' | 'welcome' | 'gallery' | 'framing$'> &
     Pick<Intents, 'drawing$' | 'selectionCommands$' | 'toolRequests$' | 'picked$'> &
     Pick<Projections, 'workspace$' | 'documents$'> &
     Pick<Timekeeping, 'playbacks$'> & {
@@ -38,6 +37,7 @@ export const selectionOf = ({
     placement,
     welcome,
     gallery,
+    framing$,
     drawing$,
     selectionCommands$,
     toolRequests$,
@@ -101,7 +101,7 @@ export const selectionOf = ({
     const placing$ = merge(
         inputs$.pipe(
             mergeMap(({ input }) => (input.kind === 'place-blueprint' ? [input.id] : [])),
-            withLatestFrom(viewport$),
+            withLatestFrom(framing$),
             map(([blueprint, viewport]): PlacingAction => ({
                 kind: 'start',
                 blueprint,
@@ -110,7 +110,7 @@ export const selectionOf = ({
         ),
         selectionCommands$.pipe(
             filter(command => command === 'paste'),
-            withLatestFrom(clipboard$, viewport$),
+            withLatestFrom(clipboard$, framing$),
             mergeMap(([, blueprint, viewport]): PlacingAction[] =>
                 blueprint === null ? [] : [{ kind: 'start', blueprint, at: centreOf(viewport) }],
             ),
@@ -119,7 +119,7 @@ export const selectionOf = ({
             gallery.changes$.pipe(mergeMap(change => (change.kind === 'pick' ? [change.id] : []))),
             picked$.pipe(mergeMap(picked => (picked.kind === 'place' ? [picked.blueprint] : []))),
         ).pipe(
-            withLatestFrom(viewport$),
+            withLatestFrom(framing$),
             map(([blueprint, viewport]): PlacingAction => ({
                 kind: 'start',
                 blueprint,
@@ -127,7 +127,7 @@ export const selectionOf = ({
             })),
         ),
         welcome.picks$.pipe(
-            withLatestFrom(viewport$),
+            withLatestFrom(framing$),
             map(([blueprint, viewport]): PlacingAction => ({
                 kind: 'place',
                 blueprint,
