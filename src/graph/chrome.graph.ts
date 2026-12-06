@@ -9,6 +9,8 @@ import { HksPalette } from '../components/palette/palette.component.ts';
 import { HksPlacement } from '../components/placement/placement.component.ts';
 import { HksWelcome } from '../components/welcome/welcome.component.ts';
 import { HksGallery } from '../components/gallery/gallery.component.ts';
+import { HksTerminal } from '../components/terminal/terminal.component.ts';
+import type { TerminalGraph } from './terminal.graph.ts';
 import { ICONS } from '../shared/ui/icons.ts';
 import { galleryView, reduceGallery, startGallery } from '../model/gallery.ts';
 import { welcomeOf } from '../welcome.ts';
@@ -83,6 +85,10 @@ export const mountChrome = () => {
     welcome.slot = 'chrome';
     canvas.append(welcome);
 
+    const terminal = new HksTerminal();
+    terminal.slot = 'chrome';
+    canvas.append(terminal);
+
     const framing$ = combineLatest([
         viewport$,
         observeResize$(navigator).pipe(startWith(null)),
@@ -106,6 +112,7 @@ export const mountChrome = () => {
         placement,
         welcome,
         gallery,
+        terminal,
         framing$,
     };
 };
@@ -121,7 +128,8 @@ type Shown = Chrome &
     Pick<Selection, 'selectedIds$' | 'clipboard$' | 'placing$'> &
     Pick<StateMode, 'mode$' | 'wiringView$'> &
     Pick<PreviewsGraph, 'previews$' | 'previewAt$'> &
-    Pick<SoundState, 'listening$'>;
+    Pick<SoundState, 'listening$'> &
+    Pick<TerminalGraph, 'terminalView$'>;
 
 export const connectChrome$ = ({
     canvas,
@@ -137,6 +145,8 @@ export const connectChrome$ = ({
     placement,
     welcome,
     gallery,
+    terminal,
+    terminalView$,
     paletteOpen$,
     drawing$,
     workspace$,
@@ -167,6 +177,7 @@ export const connectChrome$ = ({
         welcome.connect$(
             workspace$.pipe(map(({ processes }) => welcomeOf(processes.length, STARTERS))),
         ),
+        terminal.connect$(terminalView$),
         gallery.connect$(
             { title: 'Blueprints', icon: ICONS.blueprint },
             combineLatest([

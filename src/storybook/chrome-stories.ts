@@ -4,6 +4,7 @@ import { coarsePointer$, fromDocumentEvent$, remScale$ } from '../lib/rx.ts';
 import {
     filter,
     map,
+    mergeMap,
     scan,
     share,
     shareReplay,
@@ -29,6 +30,11 @@ import {
 import { HksPlacement } from '../components/placement/placement.component.ts';
 import { HksWelcome } from '../components/welcome/welcome.component.ts';
 import { HksGallery } from '../components/gallery/gallery.component.ts';
+import { HksTerminal } from '../components/terminal/terminal.component.ts';
+import { completed, said, type World } from '../language.ts';
+import { closedTerminal, reduceTerminal, type TerminalEvent } from '../model/terminal.ts';
+import { defaultWorkspace } from '../workspace.ts';
+import { inputsFor } from '../declarations.ts';
 import { galleryView, isGalleryTab, reduceGallery, startGallery } from '../model/gallery.ts';
 import { STARTERS } from '../starters.ts';
 import { welcomeOf } from '../welcome.ts';
@@ -543,6 +549,67 @@ export const chromeStories: readonly Story[] = [
                             change.kind === 'pick' ? change.id : JSON.stringify(change),
                         ),
                     ),
+                ),
+            };
+        },
+    },
+    {
+        id: 'terminal',
+        title: 'Terminal',
+        group: 'Workspace',
+        description:
+            'The whole session in words: type a command, Tab completes, ↑ and ↓ recall, ` toggles it. Here it speaks to a sample workspace, and what each command would ask of the session is logged instead of done.',
+        elements: ['hks-terminal'],
+        variants: normal,
+        controls: [],
+        defaults,
+        height: 420,
+        action: null,
+        code: 'const terminal = new HksTerminal();\nconst lifetime$ = terminal.connect$(terminalView$);\n// terminalOf turns terminal.changes$ into the fold and the requests: runs, signals, documents and placements.',
+        create: () => {
+            const element = new HksTerminal();
+            const world: World = {
+                workspace: defaultWorkspace({ width: 1400, height: 900 }, inputsFor),
+                clocks: new Map(),
+                blueprints: STARTERS.map(({ id, name }) => ({ id, name })),
+            };
+            const heard$ = element.changes$.pipe(
+                map(ask =>
+                    ask.kind === 'submit'
+                        ? { ask, said: said(ask.text, world) }
+                        : { ask, said: null },
+                ),
+                share(),
+            );
+            const opened: TerminalEvent = { kind: 'toggle' };
+
+            return {
+                element,
+                run$: element.connect$(
+                    heard$.pipe(
+                        filter(({ ask }) => ask.kind !== 'toggle'),
+                        map(({ ask, said: reply }): TerminalEvent =>
+                            ask.kind === 'submit'
+                                ? {
+                                      kind: 'said',
+                                      text: ask.text,
+                                      reply: reply?.reply ?? { lines: [], error: false },
+                                  }
+                                : ask.kind === 'complete'
+                                  ? {
+                                        kind: 'completed',
+                                        text: ask.text,
+                                        ...completed(ask.text, world),
+                                    }
+                                  : ask,
+                        ),
+                        scan(reduceTerminal, reduceTerminal(closedTerminal, opened)),
+                        startWith(reduceTerminal(closedTerminal, opened)),
+                    ),
+                ),
+                events$: heard$.pipe(
+                    mergeMap(({ said: reply }) => reply?.requests ?? []),
+                    map(request => recorded(request.kind, JSON.stringify(request))),
                 ),
             };
         },

@@ -9,6 +9,7 @@
         "src/core.ts",
         "src/declarations.ts",
         "src/input-actions.ts",
+        "src/language.ts",
         "src/protocol.ts",
         "src/ports.ts"
     ]

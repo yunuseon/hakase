@@ -3960,6 +3960,50 @@ state travels in the command id, which a clicked row carries, so
 is why a note's `create` carries its text rather than being followed by an
 `edit`: different keys, so two steps.
 
+## The command language and the terminal
+
+**Everything a client can ask has one text form**, parsed in the core:
+`said(text, world)` in `src/language.ts` (pure, tested, a core entry point)
+turns a line into `Request`s and a reply, and does nothing itself. A request
+is always something another control already sends: a palette id (`run`, routed
+through `pickedOf` like a pick), an `AppSignal` stamped `from: 'terminal'` (a
+window's `locate`, the task manager's `close`, a timeline's `transport`), a
+document action (`link`, `stores`), or a blueprint to place. So every command
+goes through the same reducers, refusals, labels and undo, and a command is
+one undo step exactly when the same act by hand is. The `World` it reads is
+the workspace, the clocks and the blueprints; a new command is a `spec` in
+`COMMANDS` and a case in `said`, and completion (`completed`) reads the same
+specs, so `help`, Tab and the parser cannot disagree.
+
+- **Names are what people read.** A window is named as the task manager names
+  it (`namedWindows`, from `listed`: `sketch 2`); a state by its id, then by
+  the name of a window on it, then by its own name. Blueprints copy state
+  names, so `tone` may name four states: the reply lists each with its id and
+  the windows on it, and a window's name settles it (`link "filter 2.cutoff"
+none`). Quotes keep a name with spaces as one word.
+- **A link names its state and input** as `<state>.<input>`, checked against
+  the state's program's store inputs (`storeInputOf`), and a wrong input name
+  lists the right ones. `none` lets go.
+- **Play and pause are idempotent**: the transport only toggles, so `play`
+  sends a toggle only to a clock that is paused, and says so otherwise.
+
+**The terminal** (`hks-terminal`, workspace chrome) drops from the top on the
+key left of 1 (`` ` ``, `^` on a German keyboard, matched by `event.code`,
+with the character as the fallback for input that reports no code), never
+inside an editable field but its own, and Escape closes it. Its fold is
+`reduceTerminal` (`model/terminal.ts`): the log, the history without repeats,
+↑/↓ recall, and a `draft` the component writes into the line only when its
+version moves, so a recalled or completed command replaces what was typed and
+typing is never written over. Tab completes one candidate (a state's ends in
+`.` so its input follows), or the shared start of several and lists them.
+`terminalOf` (`graph/terminal.graph.ts`) maps each ask to its event and its
+requests in one shared step, so the log and what is done read the same reply;
+`main.ts` merges the requests into the intents' runs, `inputs$`, the documents
+and the placing fold, which places a blueprint at the centre of `framing$`.
+
+In development `hakase.say(text)` speaks the same language from the console and
+returns the reply, read back from the terminal's log in the same turn.
+
 ## Animation and export
 
 A sketch's controls have three tabs, **Parameters**, **Scene** and **Animation**,

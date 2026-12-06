@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { inputsFor } from './declarations.ts';
+import { completed, namedWindows, said, tokensOf, type World } from './language.ts';
+import { initialClock } from './shared/playhead.ts';
+import { defaultWorkspace } from './workspace.ts';
+
+const base = defaultWorkspace({ width: 1400, height: 900 }, inputsFor);
+
+const store = (id: string, program: 'filter' | 'signal' | 'timeline', name: string) => ({
+    id,
+    program,
+    name,
+    kept: true,
+    copy: null,
+    clock: null,
+});
+
+const world: World = {
+    workspace: {
+        ...base,
+        stores: [
+            ...base.stores,
+            store('store-1', 'filter', 'Tone'),
+            store('store-2', 'signal', 'Sweep'),
+            store('store-3', 'timeline', 'Groove'),
+        ],
+    },
+    clocks: new Map([
+        ['timeline', initialClock],
+        ['store-3', { ...initialClock, playing: true }],
+    ]),
+    blueprints: [{ id: 'starter-groovebox', name: 'Groovebox' }],
+};
+
+const lines = (text: string) => said(text, world).reply.lines;
+
+describe('the command language', () => {
+    it('keeps a quoted name with spaces as one word', () => {
+        expect(tokensOf('rename "light show" Lights  on')).toEqual([
+            'rename',
+            'light show',
+            'Lights',
+            'on',
+        ]);
+    });
+
+    it('lists the windows by the names the task manager gives them, the front one starred', () => {
+        const named = namedWindows(world.workspace);
+
+        expect(lines('ls')).toHaveLength(named.length);
+        expect(lines('ls').filter(line => line.startsWith('*'))).toHaveLength(1);
+        expect(named.map(({ name }) => name)).toContain('sketch 1');
+    });
+
+    it('turns a command into what the palette or a window already sends, and says what it did', () => {
+        expect(said('open sketch', world)).toEqual({
+            requests: [{ kind: 'run', id: 'launch:sketch', text: null }],
+            reply: { lines: ['opened sketch'], error: false },
+        });
+        expect(said('place groovebox', world).requests).toEqual([
+            { kind: 'place', blueprint: 'starter-groovebox' },
+        ]);
+        expect(said('undo 3', world).requests).toHaveLength(3);
+        expect(said('todo oat milk', world).requests).toEqual([
+            { kind: 'run', id: 'capture:todo:tickets', text: 'oat milk' },
+        ]);
+    });
+
+    it('closes windows by name, and refuses a name that means more than one', () => {
+        const sketch = namedWindows(world.workspace).find(({ name }) => name === 'sketch 1');
+        const closing = said('close "sketch 1"', world).requests[0];
+
+        expect(closing?.kind === 'signal' ? closing.signal.input : null).toEqual({
+            kind: 'task',
+            command: 'close',
+            id: sketch?.id,
+        });
+        expect(said('close nowhere', world).reply.error).toBe(true);
+    });
+
+    it('links an input by state and input name, lists the inputs when the name is wrong, and lets go', () => {
+        expect(said('link tone.cutoff sweep', world).requests).toEqual([
+            {
+                kind: 'document',
+                action: { kind: 'link', store: 'store-1', param: 'cutoff', source: 'store-2' },
+            },
+        ]);
+        const wrong = said('link tone.wobble sweep', world).reply;
+
+        expect(wrong.error).toBe(true);
+        expect(wrong.lines.join(' ')).toContain('cutoff');
+        expect(said('link tone.cutoff none', world).requests).toEqual([
+            {
+                kind: 'document',
+                action: { kind: 'link', store: 'store-1', param: 'cutoff', source: null },
+            },
+        ]);
+    });
+
+    it('lists the states one name means, and takes a window name to settle it', () => {
+        const twice: World = {
+            ...world,
+            workspace: {
+                ...world.workspace,
+                stores: [...world.workspace.stores, store('store-9', 'filter', 'Tone')],
+            },
+        };
+        const sketch = namedWindows(twice.workspace).find(({ name }) => name === 'sketch 1');
+        const shown = twice.workspace.processes.find(({ id }) => id === sketch?.id)?.store;
+        const refusal = said('link tone.cutoff none', twice).reply;
+
+        expect(refusal.error).toBe(true);
+        expect(refusal.lines.join(' ')).toContain('store-1 (no window)');
+        expect(refusal.lines.join(' ')).toContain('store-9 (no window)');
+        expect(said('link "sketch 1.k1" sweep', twice).requests).toEqual([
+            {
+                kind: 'document',
+                action: { kind: 'link', store: shown, param: 'k1', source: 'store-2' },
+            },
+        ]);
+    });
+
+    it('plays a clock only if it is paused, and pauses it only if it plays', () => {
+        expect(said('play', world).requests).toHaveLength(1);
+        expect(said('play groove', world)).toEqual({
+            requests: [],
+            reply: { lines: ['Groove is already playing'], error: false },
+        });
+        expect(said('pause groove', world).requests).toHaveLength(1);
+    });
+
+    it('refuses what it does not know, and says where to look', () => {
+        expect(said('fly away', world).reply).toEqual({
+            lines: ['no command fly; help lists them'],
+            error: true,
+        });
+        expect(said('undo lots', world).reply.error).toBe(true);
+        expect(said('', world)).toEqual({ requests: [], reply: { lines: [], error: false } });
+    });
+});
+
+describe('completing a command', () => {
+    it('offers commands first, then what each argument can be', () => {
+        expect(completed('pl', world).candidates).toEqual(['place', 'play']);
+        expect(completed('open sk', world)).toEqual({ from: 5, candidates: ['sketch'] });
+        expect(completed('place gr', world).candidates).toEqual(['Groovebox']);
+        expect(completed('play gr', world).candidates).toEqual(['Groove']);
+    });
+
+    it('completes a link from a state to its inputs', () => {
+        expect(completed('link to', world).candidates).toEqual(['Tone.']);
+        expect(completed('link Tone.cu', world).candidates).toEqual(['Tone.cutoff']);
+    });
+});

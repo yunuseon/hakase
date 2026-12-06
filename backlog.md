@@ -12,21 +12,20 @@ Decided: one text language for everything a client can ask, parsed in the core
 windows send, so every command goes through the same reducers, refusals and
 undo, and the terminal adds no behaviour of its own. Its faces, in order:
 
-1. **A drop-down terminal** (`~`): typed commands with completion and history,
-   and the session's replies as text. The palette becomes its fuzzy picker and
-   `hakase.run` the browser console's face of it. Names are what people read
-   (store names, `sketch 2`), with an answer when a name matches two things.
-2. **A door from outside**, local and in development only like the
+1. **A door from outside**, local and in development only like the
    recordings' middleware: a shell tool sends the same commands to the live
    session, so the session can be driven with no browser pane at all.
-3. **A window's text side**: the terminal narrowed to one window, showing its
+2. **A window's text side**: the terminal narrowed to one window, showing its
    settings, what its inputs follow and the commands it sends, generic over
    every program built on `hks-properties` (`set`, `link`, `undo`), then
    commands of their own for the custom views (drums, agenda, tickets, paint),
    which is where the gaps in what can be said will show.
 
 Done looks like placing Groovebox, retuning its filter, linking its cutoff and
-closing it again, all from a shell, with each step one undo in the browser.
+closing it again, all from a shell, with each step one undo in the browser. The drop-down terminal and `hakase.say` are built (see
+"The command language and the terminal" in AGENTS.md); open beside these: the
+palette as the language's fuzzy picker, and replies for what a command did out
+of view (an undo says nothing yet).
 
 ## Feinschliff 3: full screen and feel
 

@@ -3,7 +3,7 @@ import { html } from 'lit-html';
 import { mountView, type Rendering } from '../../lib/lit.ts';
 import { EMPTY, fromEvent, merge, of, type Observable } from 'rxjs';
 import { distinctUntilChanged, filter, map, mergeMap, tap } from 'rxjs/operators';
-import { requireChild, styleSheet } from '../../lib/dom.ts';
+import { requireChild, styleSheet, isEditable } from '../../lib/dom.ts';
 import { wheelGesture, type ViewGesture } from '../../shared/wheel.ts';
 import { fromDocumentEvent$, fromElementEvent$, visibleViewport$ } from '../../lib/rx.ts';
 import {
@@ -16,7 +16,6 @@ import {
 import type { Camera } from '../../shared/camera.ts';
 import {
     gridOf,
-    isEditable,
     keyEdit,
     keyStep,
     keyStateHold,

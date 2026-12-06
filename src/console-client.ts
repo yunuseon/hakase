@@ -8,6 +8,7 @@ import {
     finalize,
     ignoreElements,
     map,
+    mergeMap,
     scan,
     startWith,
     switchMap,
@@ -32,10 +33,12 @@ import type { Diagnostics } from './graph/diagnostics.graph.ts';
 import { programList } from './programs.ts';
 import { STARTERS } from './starters.ts';
 import { displayable } from './shared/plain.ts';
+import type { Line, Terminal } from './model/terminal.ts';
 
 const EVENT = 'hakase';
 const RUN = 'hakase:run';
 const RECORD = 'hakase:record';
+const SAY = 'hakase:say';
 
 const HELP = `hakase, from the console. Every call returns plain data.
   hakase.report()        streams: rate, last value, how often each fired twice in one turn; the last turns in order
@@ -47,6 +50,7 @@ const HELP = `hakase, from the console. Every call returns plain data.
   hakase.quiet()         stop logging
   hakase.commands(word)  every command the palette offers now: id, label, group; only those naming a word, if given
   hakase.run(id, text)   run one as if picked in the palette, e.g. run('launch:scene'), run('capture:todo:todo', 'milk')
+  hakase.say(text)       say a line to the terminal (\` opens it), e.g. say('place groovebox'), say('help'); returns its reply
   hakase.record()        start recording everything the core receives, from the state as it is now
   hakase.stop(name)      stop; saves the recording as the module src/recordings/<name>.ts (lowercase, digits, -)
                          for a test to replay in Node with replayed() from src/replay.ts; without a name, returns it
@@ -89,7 +93,14 @@ export const consoleRuns$: Observable<Run> = fromEvent(window, RUN).pipe(
     filter(run => run !== null),
 );
 
+export const consoleSays$: Observable<string> = fromEvent(window, SAY).pipe(
+    mergeMap(event =>
+        event instanceof CustomEvent && typeof event.detail === 'string' ? [event.detail] : [],
+    ),
+);
+
 type Mirror = {
+    readonly terminal: readonly Line[];
     readonly report: Report;
     readonly history: History;
     readonly recording: Recording | null;
@@ -137,6 +148,15 @@ const apiOf = (mirror: () => Mirror) => {
             window.dispatchEvent(new CustomEvent(RUN, { detail: { id, text } }));
             return `ran ${id}`;
         },
+        say: (text: string) => {
+            window.dispatchEvent(new CustomEvent(SAY, { detail: text }));
+            const log = mirror().terminal;
+
+            return log
+                .slice(log.map(({ kind }) => kind).lastIndexOf('in') + 1)
+                .map(({ text: line }) => line)
+                .join('\n');
+        },
         record: () => {
             window.dispatchEvent(new CustomEvent(RECORD, { detail: true }));
             return 'recording';
@@ -179,6 +199,7 @@ declare global {
 export const console$ = (
     { report$, turns$ }: Diagnostics,
     { history$, snapshot$, received$ }: Pick<Core, 'history$' | 'snapshot$' | 'received$'>,
+    terminalView$: Observable<Terminal>,
 ): Observable<never> => {
     const listening$ = fromEvent(window, EVENT).pipe(map(listeningOf), startWith(null));
     const recording$ = fromEvent(window, RECORD).pipe(
@@ -210,7 +231,12 @@ export const console$ = (
     );
 
     return merge(
-        combineLatest({ report: report$, history: history$, recording: recording$ }).pipe(
+        combineLatest({
+            terminal: terminalView$.pipe(map(({ log }) => log)),
+            report: report$,
+            history: history$,
+            recording: recording$,
+        }).pipe(
             tap(mirror => {
                 window.hakaseMirror = mirror;
                 window.hakase ??= apiOf(() => window.hakaseMirror ?? mirror);

@@ -1,0 +1,615 @@
+import { declarationOf, inputsFor } from './declarations.ts';
+import type { DocumentAction } from './documents.ts';
+import { storeInputOf } from './inputs.ts';
+import {
+    isProgramId,
+    PROGRAM_IDS,
+    type AppSignal,
+    type ProcessId,
+    type ProgramId,
+} from './protocol.ts';
+import type { Clock } from './shared/playhead.ts';
+import { MAIN, type StoreEntry, type StoreId } from './stores.ts';
+import { listed, type Workspace } from './workspace.ts';
+
+export const LOOKS = ['paper', 'studio', 'night'] as const;
+export const WIRE_STYLES = ['curves', 'traces'] as const;
+type CaptureTarget = 'todo' | 'ticket' | 'note';
+
+export type Request =
+    | { readonly kind: 'run'; readonly id: string; readonly text: string | null }
+    | { readonly kind: 'signal'; readonly signal: AppSignal }
+    | { readonly kind: 'document'; readonly action: DocumentAction }
+    | { readonly kind: 'place'; readonly blueprint: string };
+
+export type Reply = { readonly lines: readonly string[]; readonly error: boolean };
+
+export type Said = { readonly requests: readonly Request[]; readonly reply: Reply };
+
+export type World = {
+    readonly workspace: Workspace;
+    readonly clocks: ReadonlyMap<StoreId, Clock>;
+    readonly blueprints: readonly { readonly id: string; readonly name: string }[];
+};
+
+type Arg =
+    | 'window'
+    | 'windows'
+    | 'store'
+    | 'program'
+    | 'blueprint'
+    | 'link'
+    | 'look'
+    | 'wires'
+    | 'text'
+    | 'place'
+    | 'count'
+    | 'clock';
+
+type Spec = {
+    readonly name: string;
+    readonly aliases: readonly string[];
+    readonly args: readonly Arg[];
+    readonly usage: string;
+    readonly summary: string;
+};
+
+const spec = (
+    name: string,
+    args: readonly Arg[],
+    usage: string,
+    summary: string,
+    aliases: readonly string[] = [],
+): Spec => ({ name, args, usage, summary, aliases });
+
+export const COMMANDS: readonly Spec[] = [
+    spec('help', [], 'help [command]', 'what the commands are, or how one is used'),
+    spec('ls', [], 'ls', 'the windows: name, state, id; * is the one in front', ['windows']),
+    spec('stores', ['program'], 'stores [program]', 'the states, of one program or all'),
+    spec('programs', [], 'programs', 'every program that can be opened'),
+    spec('blueprints', [], 'blueprints', 'every blueprint that can be placed'),
+    spec('open', ['program'], 'open <program>', 'open a new window of a program', [
+        'new',
+        'launch',
+    ]),
+    spec('close', ['windows'], 'close <window>…', 'close windows by name, state or id', ['quit']),
+    spec(
+        'place',
+        ['blueprint'],
+        'place <blueprint>',
+        'place a blueprint in the middle of the view',
+    ),
+    spec('go', ['place'], 'go <window or section>', 'fly to a window or a section', ['locate']),
+    spec('fit', [], 'fit', 'fit every window in view'),
+    spec('home', [], 'home', 'zoom to 100%', ['reset']),
+    spec('undo', ['count'], 'undo [n]', 'undo the last step, or n of them'),
+    spec('redo', ['count'], 'redo [n]', 'redo the last step undone, or n of them'),
+    spec('play', ['clock'], 'play [clock]', 'play a clock, the main one unless named'),
+    spec('pause', ['clock'], 'pause [clock]', 'pause a clock'),
+    spec('stop', ['clock'], 'stop [clock]', 'stop a clock and rewind it'),
+    spec(
+        'link',
+        ['link', 'store'],
+        'link <state>.<input> <source|none>',
+        'make a state follow another, or let go',
+    ),
+    spec('rename', ['store', 'text'], 'rename <state> <name…>', 'rename a state'),
+    spec('look', ['look'], 'look <paper|studio|night>', 'change the look of the app'),
+    spec('wires', ['wires'], 'wires <curves|traces>', 'draw wires as curves or traces'),
+    spec('todo', ['text'], 'todo <text…>', 'add a to-do to the tickets in front, or Main'),
+    spec('ticket', ['text'], 'ticket <text…>', 'add a ticket to the tickets in front, or Main'),
+    spec('note', ['text'], 'note <text…>', 'jot a note'),
+];
+
+const norm = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
+
+export const tokensOf = (text: string): readonly string[] =>
+    [...text.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map(
+        ([, double, single, plain]) => double ?? single ?? plain ?? '',
+    );
+
+const specOf = (word: string): Spec | undefined =>
+    COMMANDS.find(({ name, aliases }) => name === word || aliases.includes(word));
+
+const ok = (requests: readonly Request[], ...lines: readonly string[]): Said => ({
+    requests,
+    reply: { lines, error: false },
+});
+
+const refused = (...lines: readonly string[]): Said => ({
+    requests: [],
+    reply: { lines, error: true },
+});
+
+export type Named = {
+    readonly id: ProcessId;
+    readonly name: string;
+    readonly store: string;
+    readonly program: ProgramId;
+    readonly front: boolean;
+};
+
+export const namedWindows = ({ processes, stores }: Workspace): readonly Named[] =>
+    listed(processes).map(({ process, ordinal, focused }) => ({
+        id: process.id,
+        name: `${process.program} ${ordinal}`,
+        store:
+            stores.find(({ id }) => id === process.store)?.name ??
+            (isProgramId(process.store) ? MAIN : ''),
+        program: process.program,
+        front: focused,
+    }));
+
+const windowsCalled = (world: World, word: string): readonly Named[] => {
+    const wanted = norm(word);
+    const all = namedWindows(world.workspace);
+    const exact = all.filter(({ id, name }) => id === word || norm(name) === wanted);
+
+    return exact.length > 0
+        ? exact
+        : all.filter(({ store, program }) => norm(store) === wanted || program === wanted);
+};
+
+const storesCalled = (world: World, word: string): readonly StoreEntry[] => {
+    const { stores, processes } = world.workspace;
+    const wanted = norm(word);
+    const byId = stores.filter(({ id }) => id === word);
+    const window = namedWindows(world.workspace).find(({ name }) => norm(name) === wanted);
+    const shown = processes.find(({ id }) => id === window?.id)?.store;
+    const byWindow = stores.filter(({ id }) => id === shown);
+
+    return byId.length > 0
+        ? byId
+        : byWindow.length > 0
+          ? byWindow
+          : stores.filter(({ name }) => norm(name) === wanted);
+};
+
+const several = (world: World, word: string, found: readonly StoreEntry[]): string => {
+    const windows = namedWindows(world.workspace);
+    const shown = (store: StoreId) =>
+        world.workspace.processes.flatMap(process =>
+            process.store === store
+                ? windows.filter(({ id }) => id === process.id).map(({ name }) => name)
+                : [],
+        );
+
+    return `${word} names ${found.length} states: ${found
+        .map(({ id }) => `${id} (${shown(id).join(', ') || 'no window'})`)
+        .join(', ')}; use a window's name or an id`;
+};
+
+const listOf = (names: readonly string[]) =>
+    names.length <= 6
+        ? names.join(', ')
+        : `${names.slice(0, 6).join(', ')} and ${names.length - 6} more`;
+
+const programCalled = (word: string): ProgramId | null => {
+    const wanted = norm(word);
+
+    return (
+        PROGRAM_IDS.find(id => id === wanted || norm(declarationOf(id).title) === wanted) ?? null
+    );
+};
+
+const pad = (text: string, width: number) => text.padEnd(width, ' ');
+
+const lsLines = (world: World): readonly string[] => {
+    const all = namedWindows(world.workspace);
+    const wide = Math.max(4, ...all.map(({ name }) => name.length));
+    const wider = Math.max(5, ...all.map(({ store }) => store.length));
+
+    return all.length === 0
+        ? ['no windows open']
+        : all.map(
+              ({ id, name, store, front }) =>
+                  `${front ? '*' : ' '} ${pad(name, wide)}  ${pad(store, wider)}  ${id}`,
+          );
+};
+
+const storeLines = (world: World, program: ProgramId | null): readonly string[] => {
+    const all = world.workspace.stores.filter(
+        store => program === null || store.program === program,
+    );
+    const using = (id: StoreId) =>
+        world.workspace.processes.filter(({ store }) => store === id).length;
+
+    return all.length === 0
+        ? ['no states']
+        : all.map(
+              ({ id, name, program: of }) =>
+                  `${pad(name, 18)} ${pad(of, 14)} ${pad(id, 16)} ${using(id)} window${using(id) === 1 ? '' : 's'}`,
+          );
+};
+
+const helpLines = (word: string | undefined): readonly string[] => {
+    const one = word === undefined ? undefined : specOf(word);
+
+    return one !== undefined
+        ? [
+              one.usage,
+              `  ${one.summary}`,
+              ...(one.aliases.length > 0 ? [`  also: ${one.aliases.join(', ')}`] : []),
+          ]
+        : COMMANDS.map(({ usage, summary }) => `${pad(usage, 36)} ${summary}`);
+};
+
+const countOf = (word: string | undefined): number | null => {
+    if (word === undefined) {
+        return 1;
+    }
+
+    const count = Number(word);
+
+    return Number.isInteger(count) && count > 0 && count <= 100 ? count : null;
+};
+
+const signalTo = (
+    store: StoreId,
+    input: AppSignal['input'],
+    program: ProgramId = 'timeline',
+): Request => ({
+    kind: 'signal',
+    signal: {
+        to: 'app',
+        from: 'terminal',
+        store,
+        clock: { kind: 'playback', store },
+        program,
+        input,
+    },
+});
+
+const clockCalled = (world: World, word: string | undefined): StoreEntry | StoreId | null => {
+    if (word === undefined) {
+        return 'timeline';
+    }
+
+    const found = storesCalled(world, word).filter(({ program }) => program === 'timeline');
+
+    return found[0] ?? null;
+};
+
+const transported = (
+    world: World,
+    word: string | undefined,
+    verb: 'play' | 'pause' | 'stop',
+): Said => {
+    const clock = clockCalled(world, word);
+
+    if (clock === null) {
+        return refused(
+            `no clock called ${word ?? ''}`,
+            'clocks: ' +
+                listOf(
+                    world.workspace.stores
+                        .filter(({ program }) => program === 'timeline')
+                        .map(({ name }) => name),
+                ),
+        );
+    }
+
+    const id = typeof clock === 'string' ? clock : clock.id;
+    const name = typeof clock === 'string' ? 'the main clock' : clock.name;
+    const playing = world.clocks.get(id)?.playing ?? false;
+
+    if (verb === 'stop') {
+        return ok([signalTo(id, { kind: 'transport', command: 'stop' })], `stopped ${name}`);
+    }
+
+    return (verb === 'play') === playing
+        ? ok([], `${name} is already ${playing ? 'playing' : 'paused'}`)
+        : ok(
+              [signalTo(id, { kind: 'transport', command: 'toggle' })],
+              `${verb === 'play' ? 'playing' : 'paused'} ${name}`,
+          );
+};
+
+const captured = (world: World, target: CaptureTarget, text: string): Said => {
+    if (text.trim() === '') {
+        return refused(`${target} needs some text: ${target} buy oat milk`);
+    }
+
+    const program = target === 'note' ? 'note' : 'tickets';
+    const front = [...world.workspace.processes]
+        .reverse()
+        .find(process => process.program === program);
+    const store = front?.store ?? program;
+
+    return ok(
+        [{ kind: 'run', id: `capture:${target}:${store}`, text }],
+        `added to ${storesCalled(world, store)[0]?.name ?? MAIN}: ${text}`,
+    );
+};
+
+const linked = (world: World, target: string | undefined, source: string | undefined): Said => {
+    const dot = target?.lastIndexOf('.') ?? -1;
+
+    if (target === undefined || dot <= 0 || source === undefined) {
+        return refused('link <state>.<input> <source|none>, for example: link tone.cutoff sweep');
+    }
+
+    const stores = storesCalled(world, target.slice(0, dot));
+    const param = target.slice(dot + 1);
+    const store = stores[0];
+
+    if (store === undefined || stores.length > 1) {
+        return refused(
+            stores.length > 1
+                ? several(world, target.slice(0, dot), stores)
+                : `no state called ${target.slice(0, dot)}`,
+        );
+    }
+
+    const inputs = Object.values(inputsFor(store.program)).filter(({ from }) => from === 'store');
+
+    if (storeInputOf(inputsFor(store.program), param) === undefined) {
+        return refused(
+            `${store.name} has no input ${param}`,
+            inputs.length === 0
+                ? `${store.name} follows nothing`
+                : `inputs: ${listOf(inputs.flatMap(input => (input.from === 'store' ? [input.param] : [])))}`,
+        );
+    }
+
+    if (norm(source) === 'none') {
+        return ok(
+            [{ kind: 'document', action: { kind: 'link', store: store.id, param, source: null } }],
+            `${store.name}.${param} follows nothing now`,
+        );
+    }
+
+    const sources = storesCalled(world, source);
+    const from = sources[0];
+
+    return from === undefined || sources.length > 1
+        ? refused(
+              sources.length > 1 ? several(world, source, sources) : `no state called ${source}`,
+          )
+        : ok(
+              [
+                  {
+                      kind: 'document',
+                      action: { kind: 'link', store: store.id, param, source: from.id },
+                  },
+              ],
+              `${store.name}.${param} ← ${from.name}`,
+          );
+};
+
+export const said = (text: string, world: World): Said => {
+    const [word, ...rest] = tokensOf(text);
+
+    if (word === undefined) {
+        return ok([]);
+    }
+
+    const command = specOf(norm(word));
+    const tail = rest.join(' ');
+    const first = rest[0];
+
+    switch (command?.name) {
+        case undefined:
+            return refused(`no command ${word}; help lists them`);
+        case 'help':
+            return ok([], ...helpLines(first));
+        case 'ls':
+            return ok([], ...lsLines(world));
+        case 'stores': {
+            const program = first === undefined ? null : programCalled(first);
+
+            return first !== undefined && program === null
+                ? refused(`no program ${first}`)
+                : ok([], ...storeLines(world, program));
+        }
+        case 'programs':
+            return ok(
+                [],
+                ...Array.from({ length: Math.ceil(PROGRAM_IDS.length / 8) }, (_, row) =>
+                    PROGRAM_IDS.slice(row * 8, row * 8 + 8).join('  '),
+                ),
+            );
+        case 'blueprints':
+            return ok([], ...world.blueprints.map(({ name }) => name));
+        case 'open': {
+            const program = programCalled(tail);
+
+            return program === null
+                ? refused(`no program ${tail}; programs lists them`)
+                : ok([{ kind: 'run', id: `launch:${program}`, text: null }], `opened ${program}`);
+        }
+        case 'close': {
+            const found = rest.map(name => ({ name, windows: windowsCalled(world, name) }));
+            const missing = found.filter(({ windows }) => windows.length === 0);
+            const ambiguous = found.filter(
+                ({ name, windows }) =>
+                    windows.length > 1 &&
+                    windows.some(window => window.id !== name && norm(window.name) !== norm(name)),
+            );
+
+            return rest.length === 0
+                ? refused('close <window>…; ls lists them')
+                : missing.length > 0
+                  ? refused(`no window ${missing.map(({ name }) => name).join(', ')}`)
+                  : ambiguous.length > 0
+                    ? refused(
+                          ...ambiguous.map(
+                              ({ name, windows }) =>
+                                  `${name} names ${windows.length} windows: ${listOf(windows.map(each => each.name))}`,
+                          ),
+                      )
+                    : ok(
+                          found
+                              .flatMap(({ windows }) => windows)
+                              .map(({ id }) =>
+                                  signalTo(id, { kind: 'task', command: 'close', id }),
+                              ),
+                          `closed ${found.flatMap(({ windows }) => windows.map(({ name }) => name)).join(', ')}`,
+                      );
+        }
+        case 'place': {
+            const wanted = norm(tail);
+            const blueprint = world.blueprints.find(
+                ({ id, name }) => id === tail || norm(name) === wanted,
+            );
+
+            return blueprint === undefined
+                ? refused(`no blueprint ${tail}; blueprints lists them`)
+                : ok([{ kind: 'place', blueprint: blueprint.id }], `placed ${blueprint.name}`);
+        }
+        case 'go': {
+            const windows = windowsCalled(world, tail);
+            const section = world.workspace.sections.find(
+                ({ id, name }) => id === tail || norm(name) === norm(tail),
+            );
+            const window = windows[0];
+
+            return windows.length === 1 && window !== undefined
+                ? ok([signalTo(window.id, { kind: 'locate', id: window.id })], `at ${window.name}`)
+                : section !== undefined
+                  ? ok(
+                        [{ kind: 'run', id: `section:${section.id}`, text: null }],
+                        `at ${section.name}`,
+                    )
+                  : refused(
+                        windows.length > 1
+                            ? `${tail} names ${windows.length} windows: ${listOf(windows.map(({ name }) => name))}`
+                            : `no window or section ${tail}`,
+                    );
+        }
+        case 'fit':
+            return ok([{ kind: 'run', id: 'workspace:fit', text: null }]);
+        case 'home':
+            return ok([{ kind: 'run', id: 'workspace:reset', text: null }]);
+        case 'undo':
+        case 'redo': {
+            const count = countOf(first);
+
+            return count === null
+                ? refused(`${command.name} takes a count from 1 to 100`)
+                : ok(
+                      Array.from(
+                          { length: count },
+                          () =>
+                              ({
+                                  kind: 'run',
+                                  id: `workspace:${command.name}`,
+                                  text: null,
+                              }) as const,
+                      ),
+                  );
+        }
+        case 'play':
+        case 'pause':
+        case 'stop':
+            return transported(world, rest.length === 0 ? undefined : tail, command.name);
+        case 'link':
+            return linked(world, first, rest[1]);
+        case 'rename': {
+            const stores = first === undefined ? [] : storesCalled(world, first);
+            const store = stores[0];
+            const name = rest.slice(1).join(' ').trim();
+
+            return store === undefined || stores.length > 1 || name === ''
+                ? refused('rename <state> <name…>; quote a state whose name has spaces')
+                : ok(
+                      [
+                          {
+                              kind: 'document',
+                              action: {
+                                  kind: 'stores',
+                                  command: { kind: 'rename', store: store.id, name },
+                              },
+                          },
+                      ],
+                      `${store.name} is ${name} now`,
+                  );
+        }
+        case 'look':
+            return LOOKS.some(look => look === first)
+                ? ok([{ kind: 'run', id: `look:${first ?? ''}`, text: null }])
+                : refused(`look ${LOOKS.join('|')}`);
+        case 'wires':
+            return WIRE_STYLES.some(style => style === first)
+                ? ok([{ kind: 'run', id: `wires:${first ?? ''}`, text: null }])
+                : refused(`wires ${WIRE_STYLES.join('|')}`);
+        case 'todo':
+        case 'ticket':
+        case 'note':
+            return captured(world, command.name, tail);
+        default:
+            return refused(`no command ${word}`);
+    }
+};
+
+const candidatesFor = (arg: Arg | undefined, world: World, typed: string): readonly string[] => {
+    const names = (all: readonly string[]) =>
+        [...new Set(all)].filter(name => name.toLowerCase().startsWith(typed.toLowerCase()));
+    const windows = namedWindows(world.workspace);
+    const stores = world.workspace.stores;
+
+    switch (arg) {
+        case 'window':
+        case 'windows':
+            return names(windows.map(({ name }) => name));
+        case 'place':
+            return names([
+                ...windows.map(({ name }) => name),
+                ...world.workspace.sections.map(({ name }) => name),
+            ]);
+        case 'store':
+            return names(stores.map(({ name }) => name));
+        case 'clock':
+            return names(
+                stores.filter(({ program }) => program === 'timeline').map(({ name }) => name),
+            );
+        case 'program':
+            return names([...PROGRAM_IDS]);
+        case 'blueprint':
+            return names(world.blueprints.map(({ name }) => name));
+        case 'look':
+            return names([...LOOKS]);
+        case 'wires':
+            return names([...WIRE_STYLES]);
+        case 'link': {
+            const dot = typed.lastIndexOf('.');
+            const store = dot <= 0 ? undefined : storesCalled(world, typed.slice(0, dot))[0];
+
+            return store === undefined
+                ? names(stores.map(({ name }) => `${name}.`))
+                : names(
+                      Object.values(inputsFor(store.program)).flatMap(input =>
+                          input.from === 'store' ? [`${typed.slice(0, dot)}.${input.param}`] : [],
+                      ),
+                  );
+        }
+        default:
+            return [];
+    }
+};
+
+export type Completion = { readonly from: number; readonly candidates: readonly string[] };
+
+export const completed = (text: string, world: World): Completion => {
+    const from = /\S*$/.exec(text)?.index ?? text.length;
+    const typed = text.slice(from);
+    const before = tokensOf(text.slice(0, from));
+    const command = before[0] === undefined ? undefined : specOf(norm(before[0]));
+
+    if (before.length === 0) {
+        return {
+            from,
+            candidates: COMMANDS.map(({ name }) => name).filter(name =>
+                name.startsWith(typed.toLowerCase()),
+            ),
+        };
+    }
+
+    const arg =
+        command?.args[Math.min(before.length - 1, Math.max(0, (command?.args.length ?? 1) - 1))];
+    const quoted = candidatesFor(arg, world, typed).map(name =>
+        name.includes(' ') ? `"${name}"` : name,
+    );
+
+    return { from, candidates: quoted };
+};

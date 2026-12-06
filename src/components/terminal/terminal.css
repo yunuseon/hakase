@@ -1,0 +1,91 @@
+/* Fixed and inert while closed: it slides out of view rather than leaving the layout, so opening it can animate. */
+:host {
+    position: fixed;
+    inset-block-start: calc(var(--viewport-top, 0px) + env(safe-area-inset-top, 0px));
+    inset-inline: calc(var(--viewport-left, 0px) + var(--space-3));
+    z-index: 210;
+    display: block;
+    inline-size: calc(min(100%, var(--viewport-width, 100vw)) - var(--space-6));
+    pointer-events: none;
+}
+
+.terminal {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    block-size: min(45dvh, calc(var(--spacing) * 110));
+    margin-block-start: var(--space-3);
+    font: var(--text-sm) / 1.5 var(--font-mono);
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--elevation-overlay);
+    opacity: 0;
+    translate: 0 calc(-100% - var(--space-6));
+    visibility: hidden;
+    transition:
+        translate var(--duration-base) var(--ease-in),
+        opacity var(--duration-base) var(--ease-in),
+        visibility 0s linear var(--duration-base);
+}
+
+:host([data-open]) .terminal {
+    opacity: 1;
+    translate: 0 0;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+        translate var(--duration-base) var(--ease-out),
+        opacity var(--duration-base) var(--ease-out),
+        visibility 0s;
+}
+
+.log {
+    flex: 1;
+    min-block-size: 0;
+    margin: 0;
+    padding: var(--space-3) var(--space-4) var(--space-1);
+    overflow-y: auto;
+    list-style: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.log .in {
+    margin-block-start: var(--space-1-5);
+    color: var(--label);
+}
+
+.log .in::before {
+    content: '› ';
+    color: var(--muted);
+}
+
+.log .error {
+    color: var(--accent);
+}
+
+.line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-2) var(--space-4) var(--space-3);
+    border-block-start: 1px solid var(--rule);
+}
+
+.prompt {
+    color: var(--accent);
+}
+
+.input {
+    flex: 1;
+    min-inline-size: 0;
+    padding: var(--space-1) 0;
+    font: inherit;
+    color: var(--ink);
+    background: none;
+    border: none;
+    outline: none;
+}

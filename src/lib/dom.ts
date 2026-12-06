@@ -55,3 +55,10 @@ export const saveFile = (blob: Blob, name: string): void => {
         URL.revokeObjectURL(url);
     }, 1000);
 };
+
+export const isEditable = (target: EventTarget | null): boolean =>
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    (target instanceof HTMLElement && target.localName === 'hks-select') ||
+    (target instanceof HTMLElement && target.isContentEditable);

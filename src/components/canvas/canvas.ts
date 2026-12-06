@@ -9,7 +9,6 @@ export type Grid = {
 const SPACING = 24;
 const MIN_PITCH = 12;
 
-// Coarsened in powers of two, or zooming out packs the dots into a flat tint.
 export const gridOf = ({ x, y, zoom }: Camera): Grid => {
     const coarse = 2 ** Math.max(0, Math.ceil(Math.log2(MIN_PITCH / (SPACING * zoom))));
     const size = SPACING * zoom * coarse;
@@ -61,13 +60,6 @@ export const keyEdit = (
 
     return lower === 'y' ? 'redo' : null;
 };
-
-export const isEditable = (target: EventTarget | null): boolean =>
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement ||
-    (target instanceof HTMLElement && target.localName === 'hks-select') ||
-    (target instanceof HTMLElement && target.isContentEditable);
 
 export type KeyStep = 'next' | 'previous';
 

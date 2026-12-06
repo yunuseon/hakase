@@ -28,6 +28,7 @@ type Reads = Pick<Chrome, 'canvas' | 'placement' | 'welcome' | 'gallery' | 'fram
     Pick<Timekeeping, 'playbacks$'> & {
         readonly signals$: Observable<ProcessSignal>;
         readonly inputs$: Observable<AppSignal>;
+        readonly terminalPlaces$: Observable<string>;
     };
 
 const noSelection: readonly ProcessId[] = [];
@@ -47,6 +48,7 @@ export const selectionOf = ({
     playbacks$,
     signals$,
     inputs$,
+    terminalPlaces$,
 }: Reads) => {
     const selectedIds$ = merge(
         drawing$.pipe(
@@ -122,6 +124,14 @@ export const selectionOf = ({
             withLatestFrom(framing$),
             map(([blueprint, viewport]): PlacingAction => ({
                 kind: 'start',
+                blueprint,
+                at: centreOf(viewport),
+            })),
+        ),
+        terminalPlaces$.pipe(
+            withLatestFrom(framing$),
+            map(([blueprint, viewport]): PlacingAction => ({
+                kind: 'place',
                 blueprint,
                 at: centreOf(viewport),
             })),

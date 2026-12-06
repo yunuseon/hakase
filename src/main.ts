@@ -3,7 +3,7 @@ import { share } from 'rxjs/operators';
 import './styles.css';
 import { browserPorts } from './browser-ports.ts';
 import { chime$ } from './chime.ts';
-import { console$, consoleRuns$ } from './console-client.ts';
+import { console$, consoleRuns$, consoleSays$ } from './console-client.ts';
 import { coreOf } from './core.ts';
 import { diagnosticsOf } from './graph/diagnostics.graph.ts';
 import { rewrites$ } from './rewrites.ts';
@@ -22,24 +22,43 @@ import { windowsOf } from './graph/windows.graph.ts';
 import { soundOf } from './graph/sound.graph.ts';
 import { sound$ } from './sound.ts';
 import { workspaceActions$ } from './graph/workspace-actions.graph.ts';
+import { terminalOf } from './graph/terminal.graph.ts';
 
 const bootstrap = () => {
     const chrome = mountChrome();
-    const intents = intentsOf(chrome, import.meta.env.DEV ? consoleRuns$ : EMPTY);
+    const intents = intentsOf(
+        chrome,
+        merge(
+            import.meta.env.DEV ? consoleRuns$ : EMPTY,
+            defer(() => terminal.terminalRuns$),
+        ),
+    );
 
     // The cycle: windows open from the history their own output folds. Every back edge is read lazily, here and nowhere else.
     const signals$ = defer(() => windows.signals$);
-    const inputs$ = defer(() => windows.inputs$);
+    const inputs$ = defer(() => merge(windows.inputs$, terminal.terminalSignals$));
     const ports = browserPorts();
     const core = coreOf({
         ports,
         inputs$,
         workspaceActions$: defer(() => workspaceActions),
-        documentActions$: defer(() => documentActions),
+        documentActions$: defer(() => merge(documentActions, terminal.terminalDocuments$)),
         pictureFrames$,
     });
 
-    const selection = selectionOf({ ...chrome, ...intents, ...core, signals$, inputs$ });
+    const terminal = terminalOf({
+        ...chrome,
+        ...core,
+        says$: import.meta.env.DEV ? consoleSays$ : EMPTY,
+    });
+    const selection = selectionOf({
+        ...chrome,
+        ...intents,
+        ...core,
+        signals$,
+        inputs$,
+        terminalPlaces$: terminal.terminalPlaces$,
+    });
     const navigation = navigationOf({ ...chrome, ...intents, ...core, ...selection, inputs$ });
     const stateMode = stateModeOf({ ...chrome, ...core, signals$ });
     const previews = previewsOf({ ...chrome, ...stateMode, ...core });
@@ -84,7 +103,7 @@ const bootstrap = () => {
         chime$(core.timers$, core.plans$),
         sound$(core, sound.listening$, sound.soloed$),
         core.persisted$,
-        import.meta.env.DEV ? console$(diagnostics, core) : EMPTY,
+        import.meta.env.DEV ? console$(diagnostics, core, terminal.terminalView$) : EMPTY,
         connectChrome$({
             ...chrome,
             ...intents,
@@ -93,6 +112,7 @@ const bootstrap = () => {
             ...stateMode,
             ...previews,
             ...sound,
+            ...terminal,
         }),
     ).subscribe();
 };
