@@ -16,6 +16,7 @@ import {
     type ParticleDrive,
     type ParticleMode,
 } from '../model/particles.ts';
+import { surfacing$ } from '../surfacing.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { chainLine } from '../why.ts';
@@ -66,16 +67,19 @@ export const particlesProgram = {
         return {
             element: view,
             actions: menu,
-            run$: ({
-                particles$,
-                image$,
-                linkedDriver$,
-                chains$,
-                clock$,
-                zoom$,
-                aspect$,
-                previewSide$,
-            }) => {
+            run$: (
+                {
+                    particles$,
+                    image$,
+                    linkedDriver$,
+                    chains$,
+                    clock$,
+                    zoom$,
+                    aspect$,
+                    previewSide$,
+                },
+                { told$ },
+            ) => {
                 const driven$ = combineLatest(
                     [...PARTICLE_DRIVES, ...PARTICLE_MODES].map(drive =>
                         linkedDriver$(drive).pipe(
@@ -107,10 +111,8 @@ export const particlesProgram = {
                             ).pipe(map(shownOf('No particles.'))),
                         )
                         .pipe(ignoreElements()),
-                    properties
-                        .connect$(particlesView$.pipe(map(particleSections)))
-                        .pipe(ignoreElements()),
-                    properties.changes$.pipe(
+                    surfacing$(properties, particlesView$.pipe(map(particleSections))),
+                    merge(properties.changes$, told$).pipe(
                         mergeMap(particleCommandOf),
                         map((command): AppInput => ({ kind: 'particles', command })),
                     ),

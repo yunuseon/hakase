@@ -13,6 +13,7 @@ import {
     PRESETS,
     reduceDrums,
     resampled,
+    rowText,
     type Drums,
     type DrumsCommand,
 } from './drums.ts';
@@ -45,6 +46,16 @@ describe('a drum machine', () => {
                 cleared,
             ).pattern.hat.slice(0, 4),
         ).toEqual([NORMAL, NORMAL, NORMAL, 0]);
+    });
+
+    it('takes a whole row as text, padded or cut to its steps, and keeps itself when nothing changes', () => {
+        const drums = defaultDrums;
+        const set = reduceDrums(drums, { kind: 'row', drum: 'kick', text: 'X...x' });
+
+        expect(rowText(set.pattern.kick)).toBe(`X...x${'.'.repeat(drums.steps - 5)}`);
+        expect(
+            reduceDrums(set, { kind: 'row', drum: 'kick', text: rowText(set.pattern.kick) }),
+        ).toBe(set);
     });
 
     it('groups its steps into four beats, in fours or in triplets', () => {

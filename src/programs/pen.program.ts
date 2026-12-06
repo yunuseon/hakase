@@ -13,6 +13,7 @@ import { sheet$ } from '../engine/view.ts';
 import { parseHexColor } from '../lib/color.ts';
 import { dabsAt } from '../shared/stroke.ts';
 import { strokeOf } from '../model/pen.ts';
+import { surfacing$ } from '../surfacing.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 
@@ -34,7 +35,7 @@ export const penProgram = {
 
         return {
             element: pen,
-            run$: ({ drawing$, playhead$, look$, appearance$ }, { store$ }) => {
+            run$: ({ drawing$, playhead$, look$, appearance$ }, { store$, told$ }) => {
                 const shared$ = drawing$.pipe(shareReplay({ bufferSize: 1, refCount: true }));
                 const stroke$ = shared$.pipe(
                     map(strokeOf),
@@ -75,18 +76,18 @@ export const penProgram = {
                             playhead$,
                         )
                         .pipe(ignoreElements()),
-                    properties
-                        .connect$(
-                            shared$.pipe(
-                                map(({ pen: document }) => document),
-                                distinctUntilChanged(),
-                                map(penSections),
-                            ),
-                        )
-                        .pipe(ignoreElements()),
-                    merge(pen.changes$, properties.changes$.pipe(mergeMap(penCommandOf))).pipe(
-                        map((command): AppInput => ({ kind: 'pen', command })),
+                    surfacing$(
+                        properties,
+                        shared$.pipe(
+                            map(({ pen: document }) => document),
+                            distinctUntilChanged(),
+                            map(penSections),
+                        ),
                     ),
+                    merge(
+                        pen.changes$,
+                        merge(properties.changes$, told$).pipe(mergeMap(penCommandOf)),
+                    ).pipe(map((command): AppInput => ({ kind: 'pen', command }))),
                 );
             },
         };

@@ -18,6 +18,7 @@ import { HksWindow } from './components/window/window.component.ts';
 import { HksFailure } from './components/failure/failure.component.ts';
 import { stopped } from './components/failure/failure.ts';
 import type { AppState, Program, Self } from './program.ts';
+import type { Section } from './shared/properties.ts';
 import type { AppSignal, ProcessId } from './protocol.ts';
 import { storeInputCommand } from './input-connections.ts';
 import type { WorkspaceAction } from './workspace.ts';
@@ -28,6 +29,7 @@ export type ProcessSignal =
     | { readonly to: 'toggle-selection'; readonly id: ProcessId }
     | { readonly to: 'state-busy'; readonly id: ProcessId; readonly busy: boolean }
     | { readonly to: 'hover'; readonly id: ProcessId; readonly over: boolean }
+    | { readonly to: 'surface'; readonly id: ProcessId; readonly sections: readonly Section[] }
     | AppSignal;
 
 // Caught here, not at the app's one subscription: a program that throws takes down its own window, not the app.
@@ -151,14 +153,18 @@ export const liveProcess$ = (
                 element,
             ).pipe(
                 withLatestFrom(self.store$, self.clock$),
-                map(([input, store, clock]): ProcessSignal => ({
-                    to: 'app',
-                    from: self.id,
-                    store,
-                    clock,
-                    program: program.id,
-                    input,
-                })),
+                map(([input, store, clock]): ProcessSignal =>
+                    input.kind === 'surface'
+                        ? { to: 'surface', id: self.id, sections: input.sections }
+                        : {
+                              to: 'app',
+                              from: self.id,
+                              store,
+                              clock,
+                              program: program.id,
+                              input,
+                          },
+                ),
             ),
         ).pipe(
             withLatestFrom(

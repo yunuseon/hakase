@@ -1,13 +1,14 @@
 import { declarations } from '../declarations.ts';
 import { merge, of } from 'rxjs';
 import { distinctUntilChanged, ignoreElements, map, mergeMap, shareReplay } from 'rxjs/operators';
-import type { Program } from '../program.ts';
+import type { Program, Surfaced } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import {
     drumsCommandOf,
     drumsMenu,
     drumsMenuCommandOf,
     drumsSections,
+    patternSection,
 } from '../components/drums/drums-controls.ts';
 
 export const drumsProgram = {
@@ -29,31 +30,25 @@ export const drumsProgram = {
         return {
             element: drums,
             actions: menu,
-            run$: ({ kit$, playhead$, listening$ }) =>
-                merge(
-                    drums
-                        .connect$(
-                            kit$.pipe(
-                                map(({ drums: pattern }) => pattern),
-                                distinctUntilChanged(),
-                                shareReplay({ bufferSize: 1, refCount: true }),
-                            ),
-                            playhead$,
-                            listening$,
-                        )
-                        .pipe(ignoreElements()),
-                    properties
-                        .connect$(
-                            kit$.pipe(
-                                map(({ drums: pattern }) => pattern),
-                                distinctUntilChanged(),
-                                map(drumsSections),
-                            ),
-                        )
-                        .pipe(ignoreElements()),
+            run$: ({ kit$, playhead$, listening$ }, { told$ }) => {
+                const pattern$ = kit$.pipe(
+                    map(({ drums: pattern }) => pattern),
+                    distinctUntilChanged(),
+                    shareReplay({ bufferSize: 1, refCount: true }),
+                );
+
+                return merge(
+                    drums.connect$(pattern$, playhead$, listening$).pipe(ignoreElements()),
+                    properties.connect$(pattern$.pipe(map(drumsSections))).pipe(ignoreElements()),
+                    pattern$.pipe(
+                        map((pattern): Surfaced => ({
+                            kind: 'surface',
+                            sections: [...drumsSections(pattern), patternSection(pattern)],
+                        })),
+                    ),
                     menu.connect$(of(drumsMenu), 'pattern actions').pipe(ignoreElements()),
                     merge(
-                        properties.changes$.pipe(mergeMap(drumsCommandOf)),
+                        merge(properties.changes$, told$).pipe(mergeMap(drumsCommandOf)),
                         menu.picks$.pipe(mergeMap(drumsMenuCommandOf)),
                     ).pipe(map((command): AppInput => ({ kind: 'drums', command }))),
                     drums.changes$.pipe(
@@ -63,7 +58,8 @@ export const drumsProgram = {
                                 : { kind: 'drums', command: event.command },
                         ),
                     ),
-                ),
+                );
+            },
         };
     },
 } satisfies Program;

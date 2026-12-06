@@ -3,7 +3,7 @@ import { merge } from 'rxjs';
 import { distinctUntilChanged, ignoreElements, map, mergeMap, shareReplay } from 'rxjs/operators';
 import { voiceCommandOf, voiceSections } from '../components/voice/voice-controls.ts';
 import { notesOf, type Heard } from '../model/voice.ts';
-import type { Program } from '../program.ts';
+import type { Program, Surfaced } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 
 export const voiceProgram = {
@@ -22,25 +22,25 @@ export const voiceProgram = {
 
         return {
             element: voice,
-            run$: ({ sounding$, playhead$, listening$ }) => {
+            run$: ({ sounding$, playhead$, listening$ }, { told$ }) => {
                 // Together: notes derived beside the sounding would reach the connect below by two paths.
                 const heard$ = sounding$.pipe(
                     map((sounding): Heard => ({ sounding, notes: notesOf(sounding) })),
                     shareReplay({ bufferSize: 1, refCount: true }),
                 );
 
+                const sections$ = sounding$.pipe(
+                    map(({ voice: document }) => document),
+                    distinctUntilChanged(),
+                    map(voiceSections),
+                    shareReplay({ bufferSize: 1, refCount: true }),
+                );
+
                 return merge(
                     voice.connect$(heard$, playhead$, listening$).pipe(ignoreElements()),
-                    properties
-                        .connect$(
-                            sounding$.pipe(
-                                map(({ voice: document }) => document),
-                                distinctUntilChanged(),
-                                map(voiceSections),
-                            ),
-                        )
-                        .pipe(ignoreElements()),
-                    properties.changes$.pipe(
+                    properties.connect$(sections$).pipe(ignoreElements()),
+                    sections$.pipe(map((sections): Surfaced => ({ kind: 'surface', sections }))),
+                    merge(properties.changes$, told$).pipe(
                         mergeMap(change =>
                             voiceCommandOf(change).map((command): AppInput => ({
                                 kind: 'voice',

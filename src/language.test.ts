@@ -30,6 +30,7 @@ const world: World = {
         ['store-3', { ...initialClock, playing: true }],
     ]),
     blueprints: [{ id: 'starter-groovebox', name: 'Groovebox' }],
+    surfaces: new Map(),
 };
 
 const lines = (text: string) => said(text, world).reply.lines;

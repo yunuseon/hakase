@@ -50,6 +50,7 @@ import {
     finalize,
     ignoreElements,
     map,
+    mergeMap,
     pairwise,
     scan,
     share,
@@ -374,12 +375,14 @@ export const programDemo = (
         store$: of('storybook-preview'),
         clock$: of(null),
         settings$: select(state => state.settings),
+        told$: EMPTY,
     };
     const inputs$: Observable<AppInput> = from(launching).pipe(
         tap(view => {
             host.append(view.element);
         }),
         switchMap(view => view.run$(app, self)),
+        mergeMap(input => (input.kind === 'surface' ? [] : [input])),
         takeUntil(end$),
         share(),
     );

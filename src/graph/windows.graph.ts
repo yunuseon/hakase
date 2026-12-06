@@ -22,6 +22,7 @@ import { CATEGORIES, type ProcessId } from '../protocol.ts';
 import { inputsFor } from '../declarations.ts';
 import { programList, programOf } from '../programs.ts';
 import type { Linked } from '../shared/signal.ts';
+import type { PropertyChange } from '../shared/properties.ts';
 import { colourOf, HOLDING, settingsKey, withMain, type StoreId } from '../stores.ts';
 import { boxOf, onScreen, windowZ, type Process } from '../workspace.ts';
 import { isFar } from '../shared/camera.ts';
@@ -74,7 +75,12 @@ type Entry = { readonly process: Process; readonly index: number; readonly last:
 type Reads = Pick<Chrome, 'canvas'> &
     Pick<Projections, 'structure$' | 'index$' | 'ids$' | 'settings$' | 'links$' | 'camera$'> &
     Pick<Selection, 'selectedIds$'> &
-    Pick<StateMode, 'wiringEvents$' | 'mode$' | 'traced$'> & { readonly scoped: Scoped };
+    Pick<StateMode, 'wiringEvents$' | 'mode$' | 'traced$'> & {
+        readonly scoped: Scoped;
+        readonly told$: Observable<Told>;
+    };
+
+export type Told = { readonly to: ProcessId; readonly change: PropertyChange };
 
 export const windowsOf = ({
     canvas,
@@ -89,6 +95,7 @@ export const windowsOf = ({
     mode$,
     traced$,
     scoped,
+    told$,
 }: Reads) => {
     const entryOf = (id: ProcessId) =>
         index$.pipe(
@@ -290,6 +297,9 @@ export const windowsOf = ({
                               ),
                               distinctUntilChanged(),
                           ),
+                          told$: told$.pipe(
+                              mergeMap(({ to, change }) => (to === process.id ? [change] : [])),
+                          ),
                       },
                       scoped(
                           store$,
@@ -335,5 +345,7 @@ export const windowsOf = ({
         share(),
     );
 
-    return { signals$, inputs$ };
+    const surfaces$ = signals$.pipe(mergeMap(signal => (signal.to === 'surface' ? [signal] : [])));
+
+    return { signals$, inputs$, surfaces$ };
 };

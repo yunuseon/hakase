@@ -12,6 +12,7 @@ import type { PaintView } from '../model/paint.ts';
 import { paintEventOf, paintMenu } from '../components/paint/paint-menu.ts';
 import { paintEventOfChange, paintSections } from '../components/paint/paint-controls.ts';
 import { paintInputsOf, workingFrame } from '../painting.ts';
+import { surfacing$ } from '../surfacing.ts';
 import type { Program } from '../program.ts';
 import { asPaint } from '../settings.ts';
 import { frameAt } from '../shared/picture.ts';
@@ -35,6 +36,7 @@ export const paintProgram = {
             element: paint,
             actions: menu,
             run$: ({ picture$, playhead$ }, self) => {
+                const { told$ } = self;
                 const settings$ = self.settings$.pipe(
                     map(asPaint),
                     distinctUntilChanged(),
@@ -60,11 +62,11 @@ export const paintProgram = {
                 return merge(
                     paint.connect$(view$, playing$).pipe(ignoreElements()),
                     menu.connect$(of(paintMenu), 'frame actions').pipe(ignoreElements()),
-                    properties.connect$(view$.pipe(map(paintSections))).pipe(ignoreElements()),
+                    surfacing$(properties, view$.pipe(map(paintSections))),
                     merge(
                         paint.changes$,
                         menu.picks$.pipe(mergeMap(paintEventOf)),
-                        properties.changes$.pipe(mergeMap(paintEventOfChange)),
+                        merge(properties.changes$, told$).pipe(mergeMap(paintEventOfChange)),
                     ).pipe(
                         withLatestFrom(settings$, picture$),
                         mergeMap(([event, settings, picture]) =>

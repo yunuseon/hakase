@@ -28,6 +28,7 @@ import type { Pedal } from './pedals.ts';
 import type { Scene } from './model/scene.ts';
 import type { Particles } from './model/particles.ts';
 import type { Flock } from './model/flock.ts';
+import type { PropertyChange, Section } from './shared/properties.ts';
 import type { Room } from './model/room.ts';
 import type { Gate } from './gates.ts';
 import type { Conversion } from './converters.ts';
@@ -168,12 +169,15 @@ export type Self = {
     readonly clock$: Observable<PlaybackBinding | null>;
     // undefined until this process first changes a setting; each program supplies its own default.
     readonly settings$: Observable<Settings | undefined>;
+    readonly told$: Observable<PropertyChange>;
 };
+
+export type Surfaced = { readonly kind: 'surface'; readonly sections: readonly Section[] };
 
 export type ProcessView = {
     readonly element: HTMLElement;
     readonly actions?: HTMLElement;
-    readonly run$: (state: AppState, self: Self) => Observable<AppInput>;
+    readonly run$: (state: AppState, self: Self) => Observable<AppInput | Surfaced>;
 };
 
 export type Program<K extends ProgramId = ProgramId> = Declaration<K> & {

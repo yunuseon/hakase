@@ -17,7 +17,13 @@ import {
 } from 'rxjs/operators';
 import { reduceOrbit, type OrbitAction } from '../model/sketch/space.ts';
 import { optionsOf } from '../library.ts';
-import type { Program } from '../program.ts';
+import type { Program, Surfaced } from '../program.ts';
+import {
+    controlChangeOf,
+    headSections,
+    parameterSections,
+    sceneSections,
+} from '../components/sketch/controls/sketch-sections.ts';
 import type { AppInput } from '../protocol.ts';
 import { liveReadouts } from '../model/sketch/controls.ts';
 import { filmstrip$ } from '../engine/thumbnails.ts';
@@ -91,7 +97,7 @@ export const sketchProgram = {
 
         return {
             element: sketch,
-            run$: (state, { settings$: stored$ }) => {
+            run$: (state, { settings$: stored$, told$ }) => {
                 const { playhead$, zoom$ } = state;
                 // Without the comparator, every resize observation would re-prepare the shader even at the same size.
                 const size$ = sketch.sizes$.pipe(
@@ -285,17 +291,51 @@ export const sketchProgram = {
                     settings,
                 });
 
+                const controlsView$ = settings$.pipe(map(controlsView));
+                const knobs$ = checks$.pipe(
+                    mergeMap(check => (check.ok ? of(check.knobs) : EMPTY)),
+                );
+                const formulas$ = state.library$.pipe(map(optionsOf));
+                const driven$ = signals$.pipe(
+                    map(signals => DRIVES.filter(drive => signals[drive] !== null)),
+                );
+                const surface$ = combineLatest([
+                    controlsView$,
+                    knobs$.pipe(startWith([])),
+                    formulas$,
+                    driven$,
+                    state.chains$.pipe(startWith(new Map<string, string>())),
+                ]).pipe(
+                    map(([view, knobs, formulas, driven, chains]): Surfaced => {
+                        const input = {
+                            view,
+                            knobs,
+                            driven,
+                            live: new Map<string, string>(),
+                            chains,
+                        };
+
+                        return {
+                            kind: 'surface',
+                            sections: [
+                                ...headSections(view, formulas),
+                                ...parameterSections(input),
+                                ...sceneSections(input),
+                            ],
+                        };
+                    }),
+                );
+
                 return merge(
                     sketch.connect$(shown$).pipe(ignoreElements()),
+                    surface$,
                     fpsCounter.connect$(playhead$).pipe(ignoreElements()),
                     controls
                         .connect$(
-                            settings$.pipe(map(controlsView)),
-                            checks$.pipe(mergeMap(check => (check.ok ? of(check.knobs) : EMPTY))),
-                            state.library$.pipe(map(optionsOf)),
-                            signals$.pipe(
-                                map(signals => DRIVES.filter(drive => signals[drive] !== null)),
-                            ),
+                            controlsView$,
+                            knobs$,
+                            formulas$,
+                            driven$,
                             params$.pipe(
                                 switchMap(params =>
                                     DRIVES.some(drive => params.signals[drive] !== null)
@@ -334,7 +374,7 @@ export const sketchProgram = {
                         })),
                     ),
                     merge(
-                        controls.changes$.pipe(
+                        merge(controls.changes$, told$.pipe(mergeMap(controlChangeOf))).pipe(
                             withLatestFrom(settings$),
                             map(([change, current]) => withControl(current, change)),
                         ),

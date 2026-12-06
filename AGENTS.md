@@ -4001,9 +4001,32 @@ requests in one shared step, so the log and what is done read the same reply;
 `main.ts` merges the requests into the intents' runs, `inputs$`, the documents
 and the placing fold, which places a blueprint at the centre of `framing$`.
 
-`set` turns a pedal's knob (`set tone.cutoff 0.3`, clamped by the pedal's
-reducer, which the reply anticipates) or picks its choice (`set tone
-bandpass`); other programs' settings wait for a window's text side (backlog).
+**A window's settings can be said.** A program built on `hks-properties`
+publishes its sections as its **surface**: `run$` may emit
+`{ kind: 'surface', sections }` (`Surfaced`) beside its inputs, which
+`liveProcess$` routes as a `surface` signal rather than an input, and
+`surfacing$(properties, sections$)` (`src/surfacing.ts`) connects a panel and
+publishes the same sections in one go. The terminal keeps the latest surface
+per window in its `World`. `show <window>` lists every setting with its value
+and what it takes (`shownOf`), and `set <window>.<setting> <value…>` finds the
+setting by id or label and turns the text into what the control itself would
+report (`toldOf`, `model/surface.ts`, pure and tested): a choice by value or
+label, a range clamped, a toggle on or off, a drag as typed text; actions are
+not settings, and a setting another state plays is refused with its chain. The
+change reaches the window as `Self.told$`, which every program merges into its
+own property changes, so a said setting takes the exact path of a click:
+commands, the store stamp, the reducer and the undo label. A setting that
+exists only in one mode is absent in the others, as on screen (`dot size` in
+lines mode is refused). The **sketch** builds its surface in its program from
+the head, Parameters and Scene sections, without the live readouts, which
+change every frame a setting is driven. A view that is not a panel adds what it
+holds as sections only its surface carries: the drum machine's **Pattern**, a
+text row per drum (`X` accent, `x` hit, `.` rest), set by the `row` command in
+one step. **Each set first raises its window**, as pressing its control would:
+a raise ends the step before, so two sets on one window are two undos, where
+two edits of its settings would otherwise join. A pedal with no window is still
+set by its state (`set tone.cutoff 0.3`), and a quoted name may sit inside a
+word (`"voice 1".instrument`).
 
 **The door from outside.** In development the language reaches the live
 session from a shell: `npm run say -- place groovebox`, or lines on stdin

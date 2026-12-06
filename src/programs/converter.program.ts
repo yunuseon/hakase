@@ -5,6 +5,7 @@ import { converterSections, converterView } from '../components/converter/conver
 import { CONVERTERS, isBitField, isShapeField, type ConverterKind } from '../converters.ts';
 import { converterInputs } from '../inputs.ts';
 import { CONVERSIONS } from '../port-types.ts';
+import { surfacing$ } from '../surfacing.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { curveOf } from '../shared/curve.ts';
@@ -59,7 +60,7 @@ export const converterProgram = <K extends ConverterKind>(kind: K) => {
 
             return {
                 element: converter,
-                run$: ({ conversion$, playhead$ }) =>
+                run$: ({ conversion$, playhead$ }, { told$ }) =>
                     merge(
                         converter
                             .connect$(
@@ -89,28 +90,26 @@ export const converterProgram = <K extends ConverterKind>(kind: K) => {
                                 ),
                             )
                             .pipe(ignoreElements()),
-                        properties
-                            .connect$(
-                                conversion$.pipe(
-                                    distinctUntilChanged(
-                                        (a, b) =>
-                                            a.converter === b.converter && a.items === b.items,
-                                    ),
-                                    map(({ converter: document, items }) =>
-                                        converterSections({
-                                            choices: spec.choices,
-                                            choice: document.choice,
-                                            items,
-                                            item: document.item ?? items[0]?.id ?? '',
-                                            shape: spec.makes === 'level' ? document.shape : null,
-                                            bits: spec.makes === 'bit' ? document.bits : null,
-                                            thresholded: spec.takes === 'level',
-                                        }),
-                                    ),
+                        surfacing$(
+                            properties,
+                            conversion$.pipe(
+                                distinctUntilChanged(
+                                    (a, b) => a.converter === b.converter && a.items === b.items,
                                 ),
-                            )
-                            .pipe(ignoreElements()),
-                        properties.changes$.pipe(mergeMap(converterInputsOf)),
+                                map(({ converter: document, items }) =>
+                                    converterSections({
+                                        choices: spec.choices,
+                                        choice: document.choice,
+                                        items,
+                                        item: document.item ?? items[0]?.id ?? '',
+                                        shape: spec.makes === 'level' ? document.shape : null,
+                                        bits: spec.makes === 'bit' ? document.bits : null,
+                                        thresholded: spec.takes === 'level',
+                                    }),
+                                ),
+                            ),
+                        ),
+                        merge(properties.changes$, told$).pipe(mergeMap(converterInputsOf)),
                     ),
             };
         },

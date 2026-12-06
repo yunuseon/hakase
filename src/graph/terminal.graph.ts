@@ -2,7 +2,10 @@ import { combineLatest, merge, type Observable } from 'rxjs';
 import { map, mergeMap, scan, share, shareReplay, startWith, withLatestFrom } from 'rxjs/operators';
 import { completed, said, type Request, type World } from '../language.ts';
 import { closedTerminal, reduceTerminal, type TerminalEvent } from '../model/terminal.ts';
-import type { AppSignal } from '../protocol.ts';
+import type { AppSignal, ProcessId } from '../protocol.ts';
+import type { Section } from '../shared/properties.ts';
+import type { Told } from './windows.graph.ts';
+import type { WorkspaceAction } from '../workspace.ts';
 import type { TerminalAsk } from '../components/terminal/terminal.ts';
 import type { Answer, Say } from '../door.ts';
 import type { DocumentAction } from '../documents.ts';
@@ -13,10 +16,15 @@ import type { Timekeeping } from './timekeeping.graph.ts';
 
 type Reads = Pick<Chrome, 'terminal'> &
     Pick<Projections, 'workspace$' | 'blueprints$'> &
-    Pick<Timekeeping, 'playbacks$'> & { readonly says$: Observable<Say> };
+    Pick<Timekeeping, 'playbacks$'> & {
+        readonly says$: Observable<Say>;
+        readonly surfaces$: Observable<Surfacing>;
+    };
 
 type Asked =
     TerminalAsk | { readonly kind: 'submit'; readonly text: string; readonly id: string | null };
+
+type Surfacing = { readonly id: ProcessId; readonly sections: readonly Section[] };
 
 type Heard = {
     readonly event: TerminalEvent;
@@ -24,12 +32,32 @@ type Heard = {
     readonly id: string | null;
 };
 
-export const terminalOf = ({ terminal, workspace$, blueprints$, playbacks$, says$ }: Reads) => {
-    const world$: Observable<World> = combineLatest([workspace$, playbacks$, blueprints$]).pipe(
-        map(([workspace, clocks, saved]) => ({
+export const terminalOf = ({
+    terminal,
+    workspace$,
+    blueprints$,
+    playbacks$,
+    says$,
+    surfaces$,
+}: Reads) => {
+    const latest$ = surfaces$.pipe(
+        scan(
+            (all, { id, sections }) => new Map(all).set(id, sections),
+            new Map<ProcessId, readonly Section[]>(),
+        ),
+        startWith(new Map<ProcessId, readonly Section[]>()),
+    );
+    const world$: Observable<World> = combineLatest([
+        workspace$,
+        playbacks$,
+        blueprints$,
+        latest$,
+    ]).pipe(
+        map(([workspace, clocks, saved, surfaces]) => ({
             workspace,
             clocks,
             blueprints: [...STARTERS, ...saved.items].map(({ id, name }) => ({ id, name })),
+            surfaces,
         })),
     );
 
@@ -94,6 +122,16 @@ export const terminalOf = ({ terminal, workspace$, blueprints$, playbacks$, says
         terminalDocuments$: requests$.pipe(
             mergeMap((request): DocumentAction[] =>
                 request.kind === 'document' ? [request.action] : [],
+            ),
+        ),
+        terminalWorkspace$: requests$.pipe(
+            mergeMap((request): WorkspaceAction[] =>
+                request.kind === 'workspace' ? [request.action] : [],
+            ),
+        ),
+        terminalTold$: requests$.pipe(
+            mergeMap((request): Told[] =>
+                request.kind === 'told' ? [{ to: request.to, change: request.change }] : [],
             ),
         ),
         terminalPlaces$: requests$.pipe(

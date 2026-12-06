@@ -5,6 +5,7 @@ import { pedalChangeOf, pedalSections, type PedalView } from '../components/peda
 import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
 import { view$ } from '../engine/view.ts';
 import { PEDALS, valueOf, type PedalKind } from '../pedals.ts';
+import { surfacing$ } from '../surfacing.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { chainLine } from '../why.ts';
@@ -32,17 +33,20 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
 
             return {
                 element: view,
-                run$: ({
-                    image$,
-                    pedal$,
-                    linkedDriver$,
-                    linkedName$,
-                    chains$,
-                    clock$,
-                    zoom$,
-                    aspect$,
-                    previewSide$,
-                }) => {
+                run$: (
+                    {
+                        image$,
+                        pedal$,
+                        linkedDriver$,
+                        linkedName$,
+                        chains$,
+                        clock$,
+                        zoom$,
+                        aspect$,
+                        previewSide$,
+                    },
+                    { told$ },
+                ) => {
                     const driven$ = combineLatest(
                         spec.knobs.map(({ name }) =>
                             linkedDriver$(name).pipe(
@@ -98,10 +102,8 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                             )
                             .pipe(ignoreElements()),
                         pedal.connect$(pedalView$).pipe(ignoreElements()),
-                        properties
-                            .connect$(pedalView$.pipe(map(pedalSections)))
-                            .pipe(ignoreElements()),
-                        properties.changes$.pipe(
+                        surfacing$(properties, pedalView$.pipe(map(pedalSections))),
+                        merge(properties.changes$, told$).pipe(
                             mergeMap(pedalChangeOf),
                             map((command): AppInput => ({ kind: 'pedal', command })),
                         ),

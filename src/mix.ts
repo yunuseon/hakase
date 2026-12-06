@@ -62,7 +62,6 @@ export const sameStrips = (a: readonly Strip[], b: readonly Strip[]): boolean =>
         return other !== undefined && sameStrip(strip, other);
     });
 
-// Every strip sounds unless muted; while any is soloed, only the soloed ones do.
 export const audible = (store: StoreId, muted: boolean, soloed: ReadonlySet<StoreId>): boolean =>
     soloed.size > 0 ? soloed.has(store) : !muted;
 

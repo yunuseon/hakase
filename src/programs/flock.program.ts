@@ -11,6 +11,7 @@ import {
 import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
 import { view$ } from '../engine/view.ts';
 import { FLOCK_DRIVES, type FlockDrive } from '../model/flock.ts';
+import { surfacing$ } from '../surfacing.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { chainLine } from '../why.ts';
@@ -57,17 +58,20 @@ export const flockProgram = {
         return {
             element: view,
             actions: menu,
-            run$: ({
-                flock$,
-                image$,
-                linkedDriver$,
-                linkedName$,
-                chains$,
-                clock$,
-                zoom$,
-                aspect$,
-                previewSide$,
-            }) => {
+            run$: (
+                {
+                    flock$,
+                    image$,
+                    linkedDriver$,
+                    linkedName$,
+                    chains$,
+                    clock$,
+                    zoom$,
+                    aspect$,
+                    previewSide$,
+                },
+                { told$ },
+            ) => {
                 const driven$ = combineLatest(
                     FLOCK_DRIVES.map(drive =>
                         linkedDriver$(drive).pipe(
@@ -104,8 +108,8 @@ export const flockProgram = {
                             ).pipe(map(shownOf('No flock.'))),
                         )
                         .pipe(ignoreElements()),
-                    properties.connect$(flockView$.pipe(map(flockSections))).pipe(ignoreElements()),
-                    properties.changes$.pipe(
+                    surfacing$(properties, flockView$.pipe(map(flockSections))),
+                    merge(properties.changes$, told$).pipe(
                         mergeMap(flockCommandOf),
                         map((command): AppInput => ({ kind: 'flock', command })),
                     ),

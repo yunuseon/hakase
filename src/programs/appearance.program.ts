@@ -1,18 +1,10 @@
 import { declarations } from '../declarations.ts';
 import { combineLatest, EMPTY, merge, of, type Observable } from 'rxjs';
-import {
-    ignoreElements,
-    map,
-    mergeMap,
-    scan,
-    share,
-    shareReplay,
-    switchMap,
-    withLatestFrom,
-} from 'rxjs/operators';
+import { map, mergeMap, scan, share, shareReplay, switchMap, withLatestFrom } from 'rxjs/operators';
 import { appearanceFrom, sameAppearance, tokenValues, TOKENS } from '../appearance.ts';
 import { appearances, isAppearanceName } from '../appearances.ts';
 import { seenBy, unseen, type Program } from '../program.ts';
+import { surfacing$ } from '../surfacing.ts';
 import { type AppInput } from '../protocol.ts';
 import { isWireStyle, WIRE_STYLES } from '../shared/connections.ts';
 import { appearanceSections, TOKEN } from '../components/appearance-editor/appearance-sections.ts';
@@ -35,6 +27,7 @@ export const appearanceProgram = {
         return {
             element: editor,
             run$: ({ look$, appearance$, wires$ }, self) => {
+                const { told$ } = self;
                 const current$ = look$.pipe(
                     switchMap(name => appearance$(name)),
                     shareReplay({ bufferSize: 1, refCount: true }),
@@ -48,26 +41,25 @@ export const appearanceProgram = {
                         ),
                     ),
                 );
-                const changes$ = properties.changes$.pipe(share());
+                const changes$ = merge(properties.changes$, told$).pipe(share());
 
                 return merge(
                     editor.connect$(),
-                    properties
-                        .connect$(
-                            combineLatest([look$, wires$, shown$.pipe(map(tokenValues))]).pipe(
-                                map(([look, wires, values]) =>
-                                    appearanceSections({
-                                        look,
-                                        looks: options,
-                                        wires,
-                                        styles: WIRE_STYLES,
-                                        tokens: TOKENS,
-                                        values,
-                                    }),
-                                ),
+                    surfacing$(
+                        properties,
+                        combineLatest([look$, wires$, shown$.pipe(map(tokenValues))]).pipe(
+                            map(([look, wires, values]) =>
+                                appearanceSections({
+                                    look,
+                                    looks: options,
+                                    wires,
+                                    styles: WIRE_STYLES,
+                                    tokens: TOKENS,
+                                    values,
+                                }),
                             ),
-                        )
-                        .pipe(ignoreElements()),
+                        ),
+                    ),
                     changes$.pipe(
                         mergeMap(({ id, value }): Observable<AppInput> => {
                             const text = typeof value === 'string' ? value : '';

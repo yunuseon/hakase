@@ -123,7 +123,11 @@ export type DrumsCommand =
     | { readonly kind: 'mute'; readonly muted: boolean }
     | { readonly kind: 'preset'; readonly preset: PresetName }
     | { readonly kind: 'clear' }
+    | { readonly kind: 'row'; readonly drum: Drum; readonly text: string }
     | { readonly kind: 'source'; readonly param: 'volume'; readonly source: string | null };
+
+export const rowText = (cells: readonly number[]): string =>
+    cells.map(velocity => (velocity >= ACCENT ? 'X' : velocity > 0 ? 'x' : '.')).join('');
 
 export const beatOf = (step: number, steps: number) => Math.floor(step / (steps / 4));
 
@@ -228,6 +232,13 @@ export const reduceDrums = (drums: Drums, command: DrumsCommand): Drums => {
             };
         case 'clear':
             return { ...drums, pattern: empty(drums.steps) };
+        case 'row': {
+            const cells = strip(command.text.padEnd(drums.steps, '.').slice(0, drums.steps));
+
+            return rowText(cells) === rowText(drums.pattern[command.drum])
+                ? drums
+                : { ...drums, pattern: { ...drums.pattern, [command.drum]: cells } };
+        }
         case 'source':
             return drums.sources.volume === command.source
                 ? drums

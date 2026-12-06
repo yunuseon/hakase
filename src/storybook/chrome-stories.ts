@@ -572,6 +572,7 @@ export const chromeStories: readonly Story[] = [
                 workspace: defaultWorkspace({ width: 1400, height: 900 }, inputsFor),
                 clocks: new Map(),
                 blueprints: STARTERS.map(({ id, name }) => ({ id, name })),
+                surfaces: new Map(),
             };
             const heard$ = element.changes$.pipe(
                 map(ask =>

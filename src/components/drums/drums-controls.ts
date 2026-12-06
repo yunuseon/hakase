@@ -1,16 +1,21 @@
 import {
+    DRUM_LABELS,
+    DRUMS,
+    isDrum,
     isPresetName,
     isRepeat,
     isStepCount,
     MAX_SWING,
     PRESET_NAMES,
     REPEATS,
+    rowText,
     STEP_COUNTS,
     type Drums,
     type DrumsCommand,
 } from '../../model/drums.ts';
 import type { MenuGroup, MenuPick } from '../../shared/menu.ts';
 import {
+    fieldOf,
     numberOf,
     section,
     textOf,
@@ -92,9 +97,26 @@ export const drumsSections = (drums: Drums): readonly Section[] => [
     ]),
 ];
 
+export const patternSection = (drums: Drums): Section =>
+    section(
+        'rows',
+        'Pattern',
+        DRUMS.map(drum => ({
+            kind: 'text',
+            id: `row.${drum}`,
+            label: DRUM_LABELS[drum],
+            value: rowText(drums.pattern[drum]),
+            placeholder: 'X accent, x hit, . rest',
+        })),
+    );
+
 export const drumsCommandOf = (change: PropertyChange): DrumsCommand[] => {
     const count = Number(textOf(change));
     const value = numberOf(change);
+    const drum = fieldOf(change.id, 'row');
+    const text = textOf(change);
+
+    if (drum !== null) return isDrum(drum) && text !== null ? [{ kind: 'row', drum, text }] : [];
 
     switch (change.id) {
         case 'steps':

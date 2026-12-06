@@ -20,7 +20,7 @@ import { chainShowing$, viewRatio$ } from '../engine/moment.ts';
 import { sceneChecked$, view$ } from '../engine/view.ts';
 import { SCENE_KNOBS } from '../model/scene.ts';
 import { exampleOf, sceneMenu } from '../components/scene/scene-menu.ts';
-import type { Program } from '../program.ts';
+import type { Program, Surfaced } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { chainLine } from '../why.ts';
 import { shownOf } from './output.program.ts';
@@ -51,16 +51,10 @@ export const sceneProgram = {
         return {
             element: view,
             actions: menu,
-            run$: ({
-                scene$,
-                image$,
-                linkedDriver$,
-                chains$,
-                clock$,
-                zoom$,
-                aspect$,
-                previewSide$,
-            }) => {
+            run$: (
+                { scene$, image$, linkedDriver$, chains$, clock$, zoom$, aspect$, previewSide$ },
+                { told$ },
+            ) => {
                 const driven$ = combineLatest(
                     SCENE_KNOBS.map(knob =>
                         linkedDriver$(knob).pipe(
@@ -120,7 +114,13 @@ export const sceneProgram = {
                         .pipe(ignoreElements()),
                     objects.connect$(sceneView$.pipe(map(objectSections))).pipe(ignoreElements()),
                     render.connect$(sceneView$.pipe(map(renderSections))).pipe(ignoreElements()),
-                    merge(objects.changes$, render.changes$).pipe(
+                    sceneView$.pipe(
+                        map((view): Surfaced => ({
+                            kind: 'surface',
+                            sections: [...objectSections(view), ...renderSections(view)],
+                        })),
+                    ),
+                    merge(objects.changes$, render.changes$, told$).pipe(
                         mergeMap(sceneCommandOf),
                         map((command): AppInput => ({ kind: 'scene', command })),
                     ),

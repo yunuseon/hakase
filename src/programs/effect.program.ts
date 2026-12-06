@@ -3,6 +3,7 @@ import { combineLatest, merge } from 'rxjs';
 import { distinctUntilChanged, ignoreElements, map, mergeMap, shareReplay } from 'rxjs/operators';
 import { pedalChangeOf, pedalSections, type PedalView } from '../components/pedal/pedal.ts';
 import { PEDALS, valueOf, type SoundPedalKind } from '../pedals.ts';
+import { surfacing$ } from '../surfacing.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { chainLine } from '../why.ts';
@@ -26,7 +27,7 @@ export const effectProgram = <K extends SoundPedalKind>(kind: K) => {
 
             return {
                 element: pedal,
-                run$: ({ pedal$, linkedDriver$, linkedName$, chains$ }) => {
+                run$: ({ pedal$, linkedDriver$, linkedName$, chains$ }, { told$ }) => {
                     const driven$ = combineLatest(
                         spec.knobs.map(({ name }) =>
                             linkedDriver$(name).pipe(
@@ -62,10 +63,8 @@ export const effectProgram = <K extends SoundPedalKind>(kind: K) => {
 
                     return merge(
                         pedal.connect$(pedalView$).pipe(ignoreElements()),
-                        properties
-                            .connect$(pedalView$.pipe(map(pedalSections)))
-                            .pipe(ignoreElements()),
-                        properties.changes$.pipe(
+                        surfacing$(properties, pedalView$.pipe(map(pedalSections))),
+                        merge(properties.changes$, told$).pipe(
                             mergeMap(pedalChangeOf),
                             map((command): AppInput => ({ kind: 'pedal', command })),
                         ),

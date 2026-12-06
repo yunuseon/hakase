@@ -1,6 +1,8 @@
 import { declarationOf, inputsFor } from './declarations.ts';
 import type { DocumentAction } from './documents.ts';
 import { storeInputOf } from './inputs.ts';
+import { shownOf, settingsOf, toldOf } from './model/surface.ts';
+import type { PropertyChange, Section } from './shared/properties.ts';
 import { isPedalKind, PEDALS } from './pedals.ts';
 import {
     isProgramId,
@@ -11,7 +13,7 @@ import {
 } from './protocol.ts';
 import type { Clock } from './shared/playhead.ts';
 import { MAIN, type StoreEntry, type StoreId } from './stores.ts';
-import { listed, type Workspace } from './workspace.ts';
+import { listed, type Workspace, type WorkspaceAction } from './workspace.ts';
 
 export const LOOKS = ['paper', 'studio', 'night'] as const;
 export const WIRE_STYLES = ['curves', 'traces'] as const;
@@ -21,7 +23,9 @@ export type Request =
     | { readonly kind: 'run'; readonly id: string; readonly text: string | null }
     | { readonly kind: 'signal'; readonly signal: AppSignal }
     | { readonly kind: 'document'; readonly action: DocumentAction }
-    | { readonly kind: 'place'; readonly blueprint: string };
+    | { readonly kind: 'place'; readonly blueprint: string }
+    | { readonly kind: 'told'; readonly to: ProcessId; readonly change: PropertyChange }
+    | { readonly kind: 'workspace'; readonly action: WorkspaceAction };
 
 export type Reply = { readonly lines: readonly string[]; readonly error: boolean };
 
@@ -31,6 +35,7 @@ export type World = {
     readonly workspace: Workspace;
     readonly clocks: ReadonlyMap<StoreId, Clock>;
     readonly blueprints: readonly { readonly id: string; readonly name: string }[];
+    readonly surfaces: ReadonlyMap<ProcessId, readonly Section[]>;
 };
 
 type Arg =
@@ -98,9 +103,10 @@ export const COMMANDS: readonly Spec[] = [
     spec(
         'set',
         ['setting', 'text'],
-        'set <state>.<knob> <number> | set <state> <choice>',
-        "turn a pedal's knob, or pick its choice",
+        'set <window>.<setting> <value…> | set <pedal state>.<knob> <number>',
+        "change a window's setting as its control would; show lists them",
     ),
+    spec('show', ['window'], 'show [window]', "a window's settings, and what each takes"),
     spec('rename', ['store', 'text'], 'rename <state> <name…>', 'rename a state'),
     spec('look', ['look'], 'look <paper|studio|night>', 'change the look of the app'),
     spec('wires', ['wires'], 'wires <curves|traces>', 'draw wires as curves or traces'),
@@ -112,8 +118,11 @@ export const COMMANDS: readonly Spec[] = [
 const norm = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
 
 export const tokensOf = (text: string): readonly string[] =>
-    [...text.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map(
-        ([, double, single, plain]) => double ?? single ?? plain ?? '',
+    [...text.matchAll(/(?:"[^"]*"|'[^']*'|[^\s"'])+/g)].map(([word]) =>
+        word.replace(
+            /"([^"]*)"|'([^']*)'/g,
+            (_, double?: string, single?: string) => double ?? single ?? '',
+        ),
     );
 
 const specOf = (word: string): Spec | undefined =>
@@ -156,6 +165,57 @@ const windowsCalled = (world: World, word: string): readonly Named[] => {
     return exact.length > 0
         ? exact
         : all.filter(({ store, program }) => norm(store) === wanted || program === wanted);
+};
+
+const windowCalled = (world: World, word: string): Named | undefined =>
+    namedWindows(world.workspace).find(({ id, name }) => id === word || norm(name) === norm(word));
+
+const surfaceAt = (world: World, target: string) =>
+    [...target]
+        .flatMap((letter, at) => (letter === '.' ? [at] : []))
+        .flatMap(at => {
+            const window = windowCalled(world, target.slice(0, at));
+            const sections = window === undefined ? undefined : world.surfaces.get(window.id);
+
+            return window === undefined || sections === undefined
+                ? []
+                : [{ window, sections, name: target.slice(at + 1) }];
+        })[0];
+
+const shown = (world: World, word: string | undefined): Said => {
+    const window =
+        word === undefined
+            ? namedWindows(world.workspace).find(({ front }) => front)
+            : windowCalled(world, word);
+    const sections = window === undefined ? undefined : world.surfaces.get(window.id);
+
+    if (window === undefined) return refused(`no window ${word ?? 'in front'}`);
+    if (sections === undefined) return ok([], `${window.name} has no settings to say`);
+    const lines = shownOf(sections);
+
+    return ok(
+        [],
+        `${window.name} · ${window.store}`,
+        ...(lines.length === 0 ? ['nothing to set'] : lines),
+    );
+};
+
+const toldTo = (world: World, target: string | undefined, text: string): Said | null => {
+    const found = target === undefined ? undefined : surfaceAt(world, target);
+
+    if (found === undefined) return null;
+    const told = toldOf(found.sections, found.name, text);
+
+    return told.ok
+        ? ok(
+              [
+                  // Raised first, as a click on its control would: a raise ends the step before, so two sets are two undos.
+                  { kind: 'workspace', action: { kind: 'raise', id: found.window.id } },
+                  { kind: 'told', to: found.window.id, change: told.change },
+              ],
+              `${found.window.name}.${told.setting.name} = ${told.shown}`,
+          )
+        : refused(...told.lines);
 };
 
 const storesCalled = (world: World, word: string): readonly StoreEntry[] => {
@@ -580,7 +640,9 @@ export const said = (text: string, world: World): Said => {
         case 'link':
             return linked(world, first, rest[1]);
         case 'set':
-            return set(world, first, rest[1]);
+            return toldTo(world, first, rest.slice(1).join(' ')) ?? set(world, first, rest[1]);
+        case 'show':
+            return shown(world, rest.length === 0 ? undefined : tail);
         case 'rename': {
             const stores = first === undefined ? [] : storesCalled(world, first);
             const store = stores[0];
@@ -660,6 +722,22 @@ const candidatesFor = (arg: Arg | undefined, world: World, typed: string): reado
                   );
         }
         case 'setting': {
+            const found = surfaceAt(world, typed);
+
+            if (found !== undefined) {
+                const head = typed.slice(0, typed.length - found.name.length);
+
+                return names(settingsOf(found.sections).map(({ name }) => `${head}${name}`));
+            }
+            if (!typed.includes('.')) {
+                const surfaced = names(
+                    windows
+                        .filter(({ id }) => world.surfaces.has(id))
+                        .map(({ name }) => `${name}.`),
+                );
+
+                if (surfaced.length > 0) return surfaced;
+            }
             const dot = typed.lastIndexOf('.');
             const store = dot <= 0 ? undefined : storesCalled(world, typed.slice(0, dot))[0];
 

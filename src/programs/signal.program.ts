@@ -3,6 +3,7 @@ import { combineLatest, merge } from 'rxjs';
 import { distinctUntilChanged, ignoreElements, map, mergeMap } from 'rxjs/operators';
 import { signalCommandOf, signalSections } from '../components/signal/signal-controls.ts';
 import { PARAMS, type Wave } from '../shared/signal.ts';
+import { surfacing$ } from '../surfacing.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { chainLine } from '../why.ts';
@@ -25,38 +26,35 @@ export const signalProgram = {
 
         return {
             element: signal,
-            run$: ({ signal$, wave$, playhead$, chains$ }) =>
+            run$: ({ signal$, wave$, playhead$, chains$ }, { told$ }) =>
                 merge(
                     signal.connect$(signal$, wave$, playhead$).pipe(ignoreElements()),
-                    properties
-                        .connect$(
-                            combineLatest([
-                                signal$,
-                                wave$.pipe(
-                                    map(({ mods }) => mods),
-                                    distinctUntilChanged(sameMods),
-                                ),
-                                chains$.pipe(
-                                    map(
-                                        chains =>
-                                            new Map(
-                                                [...chains.keys()].map(param => [
-                                                    param,
-                                                    chainLine(param, chains),
-                                                ]),
-                                            ),
-                                    ),
-                                ),
-                            ]).pipe(
-                                map(([document, mods, lines]) =>
-                                    signalSections(document, mods, lines),
+                    surfacing$(
+                        properties,
+                        combineLatest([
+                            signal$,
+                            wave$.pipe(
+                                map(({ mods }) => mods),
+                                distinctUntilChanged(sameMods),
+                            ),
+                            chains$.pipe(
+                                map(
+                                    chains =>
+                                        new Map(
+                                            [...chains.keys()].map(param => [
+                                                param,
+                                                chainLine(param, chains),
+                                            ]),
+                                        ),
                                 ),
                             ),
-                        )
-                        .pipe(ignoreElements()),
+                        ]).pipe(
+                            map(([document, mods, lines]) => signalSections(document, mods, lines)),
+                        ),
+                    ),
                     merge(
                         signal.commands$,
-                        properties.changes$.pipe(mergeMap(signalCommandOf)),
+                        merge(properties.changes$, told$).pipe(mergeMap(signalCommandOf)),
                     ).pipe(map((command): AppInput => ({ kind: 'signal', command }))),
                     signal.whys$.pipe(map((input): AppInput => ({ kind: 'why', input }))),
                 ),

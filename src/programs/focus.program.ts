@@ -3,6 +3,7 @@ import { combineLatest, merge } from 'rxjs';
 import { distinctUntilChanged, ignoreElements, map, mergeMap, shareReplay } from 'rxjs/operators';
 import { focusCommandOf, focusSections } from '../components/focus/focus-controls.ts';
 import { focusView } from '../model/focus.ts';
+import { surfacing$ } from '../surfacing.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 
@@ -22,7 +23,7 @@ export const focusProgram = {
 
         return {
             element: focus,
-            run$: ({ focus$, plan$ }) => {
+            run$: ({ focus$, plan$ }, { told$ }) => {
                 const view$ = combineLatest([focus$, plan$]).pipe(
                     map(([timer, plan]) => focusView(timer, plan)),
                     shareReplay({ bufferSize: 1, refCount: true }),
@@ -30,18 +31,18 @@ export const focusProgram = {
 
                 return merge(
                     focus.connect$(view$).pipe(ignoreElements()),
-                    properties
-                        .connect$(
-                            view$.pipe(
-                                map(({ lengths }) => lengths),
-                                distinctUntilChanged(),
-                                map(focusSections),
-                            ),
-                        )
-                        .pipe(ignoreElements()),
-                    merge(focus.commands$, properties.changes$.pipe(mergeMap(focusCommandOf))).pipe(
-                        map((command): AppInput => ({ kind: 'focus', command })),
+                    surfacing$(
+                        properties,
+                        view$.pipe(
+                            map(({ lengths }) => lengths),
+                            distinctUntilChanged(),
+                            map(focusSections),
+                        ),
                     ),
+                    merge(
+                        focus.commands$,
+                        merge(properties.changes$, told$).pipe(mergeMap(focusCommandOf)),
+                    ).pipe(map((command): AppInput => ({ kind: 'focus', command }))),
                 );
             },
         };

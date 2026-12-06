@@ -5,19 +5,19 @@ says what done looks like. When an item lands, delete it here and describe the
 result in `AGENTS.md`, which says how the app _is_; this file says what is
 next. An idea that is not decided yet belongs in a conversation, not here.
 
-## A window's text side, and the rest of the language
+## A terminal window that hooks into windows, and the rest of the language
 
-Decided with the terminal (see "The command language and the terminal" in
-AGENTS.md): the same language, narrowed to one window. `show <window>` lists
-its settings and what its inputs follow, and `set` reaches every program built
-on `hks-properties` through its sections and command mapping, not pedals
-alone; then commands of their own for the custom views (drums, agenda, tickets,
-paint), which is where the gaps in what can be said will show. Beside it: the
-palette as the language's fuzzy picker, and a reply for what a command did out
-of view (`undo` names the step it took back).
+Decided after `show` and `set` (see "The command language and the terminal"):
+a `terminal` program (System), so a terminal is a window like any other rather
+than only the drop-down. Open: how it picks the window it speaks to (an input
+it follows, or the window it is attached to by a seam), and whether its log is
+a document. Commands without a window name go to that window. Beside it: verbs
+of their own for the views that are not panels (agenda blocks, tickets, paint
+strokes), section actions (a group's reset), the palette as the language's
+fuzzy picker, and `undo` naming the step it took back.
 
-Done looks like setting a voice's instrument, a sketch's dot size and a drum
-cell from a shell, and `show` listing what each window would let you set.
+Done looks like a terminal window snapped to a sketch that answers `show` and
+`set dot size 4` for that sketch, and follows it when it is moved.
 
 ## Feinschliff 3: full screen and feel
 

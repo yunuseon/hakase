@@ -19,6 +19,7 @@ import {
 } from '../components/theme-editor/theme-edit.ts';
 import { isThemeName, themes } from '../model/sketch/themes/registry.ts';
 import { seenBy, unseen, type Program } from '../program.ts';
+import { surfacing$ } from '../surfacing.ts';
 import { type AppInput } from '../protocol.ts';
 import { asThemeEditor } from '../settings.ts';
 
@@ -43,6 +44,7 @@ export const themeProgram = {
         return {
             element: editor,
             run$: ({ theme$ }, self) => {
+                const { told$ } = self;
                 const chosen$ = self.settings$.pipe(
                     map(settings => asThemeEditor(settings).theme),
                     distinctUntilChanged(),
@@ -72,7 +74,7 @@ export const themeProgram = {
                     map(({ value }) => value),
                     shareReplay({ bufferSize: 1, refCount: true }),
                 );
-                const changes$ = properties.changes$.pipe(share());
+                const changes$ = merge(properties.changes$, told$).pipe(share());
                 const edited$ = merge(
                     editor.edits$,
                     changes$.pipe(
@@ -90,21 +92,20 @@ export const themeProgram = {
 
                 return merge(
                     editor.connect$(rows$, merge(rows$, edited$)).pipe(ignoreElements()),
-                    properties
-                        .connect$(
-                            combineLatest([
-                                chosen$,
-                                current$.pipe(
-                                    map(({ blend }) => blend),
-                                    distinctUntilChanged(),
-                                ),
-                            ]).pipe(
-                                map(([theme, blend]) =>
-                                    themeSections({ theme, themes: options, blend }),
-                                ),
+                    surfacing$(
+                        properties,
+                        combineLatest([
+                            chosen$,
+                            current$.pipe(
+                                map(({ blend }) => blend),
+                                distinctUntilChanged(),
                             ),
-                        )
-                        .pipe(ignoreElements()),
+                        ]).pipe(
+                            map(([theme, blend]) =>
+                                themeSections({ theme, themes: options, blend }),
+                            ),
+                        ),
+                    ),
                     changes$.pipe(
                         mergeMap(({ id, value }) =>
                             id === 'theme' && typeof value === 'string' && isThemeName(value)

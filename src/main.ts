@@ -42,7 +42,7 @@ const bootstrap = () => {
     const core = coreOf({
         ports,
         inputs$,
-        workspaceActions$: defer(() => workspaceActions),
+        workspaceActions$: defer(() => merge(workspaceActions, terminal.terminalWorkspace$)),
         documentActions$: defer(() => merge(documentActions, terminal.terminalDocuments$)),
         pictureFrames$,
     });
@@ -51,6 +51,7 @@ const bootstrap = () => {
         ...chrome,
         ...core,
         says$: import.meta.env.DEV ? merge(consoleSays$, doorSays$) : EMPTY,
+        surfaces$: defer(() => windows.surfaces$),
     });
     const selection = selectionOf({
         ...chrome,
@@ -70,7 +71,14 @@ const bootstrap = () => {
         inputs$,
         report$: defer(() => diagnostics.report$),
     });
-    const windows = windowsOf({ ...chrome, ...core, ...selection, ...stateMode, scoped });
+    const windows = windowsOf({
+        ...chrome,
+        ...core,
+        ...selection,
+        ...stateMode,
+        scoped,
+        told$: terminal.terminalTold$,
+    });
     const diagnostics = diagnosticsOf(
         {
             ...core.watched,
