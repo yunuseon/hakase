@@ -4028,6 +4028,27 @@ two edits of its settings would otherwise join. A pedal with no window is still
 set by its state (`set tone.cutoff 0.3`), and a quoted name may sit inside a
 word (`"voice 1".instrument`).
 
+**A terminal is also a window.** `terminal` (System) is the same
+`hks-terminal`, made with `new HksTerminal(true)`: windowed, it fills its
+window, leaves the backquote and Escape to the drop-down and never takes focus
+by itself. It holds no store; its one input, **Speaks to** (`targetInput`),
+follows a state of any program, so a terminal is aimed the way any window's
+input is (its tab in state mode, or `follow "terminal 1.target" "sketch 1"`).
+That input takes the port type `state`, which every type converts to with
+nothing to choose, since the terminal reads no value from what it follows.
+Its commands without a name mean that state (`hereOf`): `show` lists the
+settings of the window in front on it, `set dot size 4` sets one (the last
+word is the value, quoted if it has spaces), Tab completes its settings by id
+or label, and a pedal with no window is set through its state. The prompt
+names it. A window's asks reach the core as a `terminal` input, which the core
+ignores and the terminal graph folds with the drop-down's into one
+`reduceTerminals` map keyed by window (the drop-down is `DROP_DOWN`), with
+`refCount: false` because a log outlives a moment with no reader; a window
+reads its own through `AppState.terminal$(id)`. Logs are not saved: a reload
+starts every terminal afresh, like the history. **A terminal window raises
+itself, not its target,** to end the step before a set: raising the target
+put it over the terminal being typed in.
+
 **The door from outside.** In development the language reaches the live
 session from a shell: `npm run say -- place groovebox`, or lines on stdin
 (`scripts/hakase.mjs`, which re-quotes any word the shell unquoted). The

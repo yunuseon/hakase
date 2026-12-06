@@ -606,6 +606,7 @@ export const chromeStories: readonly Story[] = [
                         ),
                         scan(reduceTerminal, reduceTerminal(closedTerminal, opened)),
                         startWith(reduceTerminal(closedTerminal, opened)),
+                        map(terminal => ({ ...terminal, prompt: '' })),
                     ),
                 ),
                 events$: heard$.pipe(

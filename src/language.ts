@@ -1,6 +1,6 @@
 import { declarationOf, inputsFor } from './declarations.ts';
 import type { DocumentAction } from './documents.ts';
-import { storeInputOf } from './inputs.ts';
+import { followedBy, storeInputOf } from './inputs.ts';
 import { shownOf, settingsOf, toldOf } from './model/surface.ts';
 import type { PropertyChange, Section } from './shared/properties.ts';
 import { isPedalKind, PEDALS } from './pedals.ts';
@@ -107,6 +107,12 @@ export const COMMANDS: readonly Spec[] = [
         "change a window's setting as its control would; show lists them",
     ),
     spec('show', ['window'], 'show [window]', "a window's settings, and what each takes"),
+    spec(
+        'follow',
+        ['window', 'store'],
+        'follow <window>.<input> <state|none>',
+        "choose what a window's input follows, as its tab would",
+    ),
     spec('rename', ['store', 'text'], 'rename <state> <name…>', 'rename a state'),
     spec('look', ['look'], 'look <paper|studio|night>', 'change the look of the app'),
     spec('wires', ['wires'], 'wires <curves|traces>', 'draw wires as curves or traces'),
@@ -182,10 +188,29 @@ const surfaceAt = (world: World, target: string) =>
                 : [{ window, sections, name: target.slice(at + 1) }];
         })[0];
 
-const shown = (world: World, word: string | undefined): Said => {
+export type Here = { readonly window: Named | undefined; readonly store: StoreEntry | undefined };
+
+export const hereOf = (world: World, from: ProcessId | null): Here | null => {
+    const { processes, stores } = world.workspace;
+    const process = processes.find(({ id }) => id === from);
+    const target = process === undefined ? null : followedBy(process.follows, 'target');
+
+    if (target === null) return null;
+    const front = processes.filter(({ id, store }) => store === target.store && id !== from).at(-1);
+
+    return {
+        window: namedWindows(world.workspace).find(({ id }) => id === front?.id),
+        store: stores.find(({ id }) => id === target.store),
+    };
+};
+
+export const promptOf = (here: Here | null): string =>
+    here?.window?.name ?? here?.store?.name ?? '';
+
+const shown = (world: World, word: string | undefined, here: Here | null = null): Said => {
     const window =
         word === undefined
-            ? namedWindows(world.workspace).find(({ front }) => front)
+            ? (here?.window ?? namedWindows(world.workspace).find(({ front }) => front))
             : windowCalled(world, word);
     const sections = window === undefined ? undefined : world.surfaces.get(window.id);
 
@@ -200,7 +225,12 @@ const shown = (world: World, word: string | undefined): Said => {
     );
 };
 
-const toldTo = (world: World, target: string | undefined, text: string): Said | null => {
+const toldTo = (
+    world: World,
+    target: string | undefined,
+    text: string,
+    speaker: ProcessId | null,
+): Said | null => {
     const found = target === undefined ? undefined : surfaceAt(world, target);
 
     if (found === undefined) return null;
@@ -209,13 +239,75 @@ const toldTo = (world: World, target: string | undefined, text: string): Said | 
     return told.ok
         ? ok(
               [
-                  // Raised first, as a click on its control would: a raise ends the step before, so two sets are two undos.
-                  { kind: 'workspace', action: { kind: 'raise', id: found.window.id } },
+                  // A raise ends the step before, so two sets are two undos; a terminal window raises itself, or the target would cover it.
+                  { kind: 'workspace', action: { kind: 'raise', id: speaker ?? found.window.id } },
                   { kind: 'told', to: found.window.id, change: told.change },
               ],
               `${found.window.name}.${told.setting.name} = ${told.shown}`,
           )
         : refused(...told.lines);
+};
+
+const followed = (world: World, target: string | undefined, source: string | undefined): Said => {
+    const dot = target?.lastIndexOf('.') ?? -1;
+    const window =
+        target === undefined || dot <= 0 ? undefined : windowCalled(world, target.slice(0, dot));
+    const input = target?.slice(dot + 1) ?? '';
+
+    if (window === undefined || source === undefined) {
+        return refused(
+            'follow <window>.<input> <state|none>, for example: follow "terminal 1.target" "sketch 1"',
+        );
+    }
+    const inputs = Object.entries(inputsFor(window.program)).filter(
+        ([, definition]) => definition.from === 'followed',
+    );
+    const definition = inputs.find(([name]) => norm(name) === norm(input))?.[1];
+
+    if (definition === undefined || definition.from !== 'followed') {
+        return refused(
+            `${window.name} has no input ${input}`,
+            inputs.length === 0
+                ? `${window.name} follows nothing`
+                : `inputs: ${listOf(inputs.map(([name]) => name))}`,
+        );
+    }
+    const name = inputs.find(([, each]) => each === definition)?.[0] ?? input;
+
+    if (norm(source) === 'none') {
+        return definition.initial === null
+            ? ok(
+                  [{ kind: 'workspace', action: { kind: 'unfollow', id: window.id, input: name } }],
+                  `${window.name}.${name} follows nothing now`,
+              )
+            : refused(`${window.name}.${name} must follow something`);
+    }
+    const stores = storesCalled(world, source);
+    const store = stores[0];
+    const kind = definition.sources.find(({ program }) => program === store?.program)?.kind;
+
+    if (store === undefined || stores.length > 1) {
+        return refused(
+            stores.length > 1 ? several(world, source, stores) : `no state called ${source}`,
+        );
+    }
+    return kind === undefined
+        ? refused(`${window.name}.${name} cannot follow a ${store.program}`)
+        : ok(
+              [
+                  {
+                      kind: 'workspace',
+                      action: {
+                          kind: 'follow',
+                          id: window.id,
+                          input: name,
+                          source: kind,
+                          store: store.id,
+                      },
+                  },
+              ],
+              `${window.name}.${name} ← ${store.name}`,
+          );
 };
 
 const storesCalled = (world: World, word: string): readonly StoreEntry[] => {
@@ -511,7 +603,8 @@ const set = (world: World, target: string | undefined, value: string | undefined
           );
 };
 
-export const said = (text: string, world: World): Said => {
+export const said = (text: string, world: World, from: ProcessId | null = null): Said => {
+    const here = hereOf(world, from);
     const [word, ...rest] = tokensOf(text);
 
     if (word === undefined) {
@@ -639,10 +732,27 @@ export const said = (text: string, world: World): Said => {
             return transported(world, rest.length === 0 ? undefined : tail, command.name);
         case 'link':
             return linked(world, first, rest[1]);
-        case 'set':
-            return toldTo(world, first, rest.slice(1).join(' ')) ?? set(world, first, rest[1]);
+        case 'follow':
+            return followed(world, first, rest[1]);
+        case 'set': {
+            const named = toldTo(world, first, rest.slice(1).join(' '), from);
+            const setting = rest.slice(0, -1).join(' ');
+            const value = rest.at(-1) ?? '';
+
+            return (
+                named ??
+                (here?.window !== undefined && world.surfaces.has(here.window.id)
+                    ? toldTo(world, `${here.window.id}.${setting}`, value, from)
+                    : null) ??
+                (here?.store !== undefined &&
+                rest.length > 1 &&
+                storesCalled(world, first ?? '').length === 0
+                    ? set(world, `${here.store.id}.${setting}`, value)
+                    : set(world, first, rest[1]))
+            );
+        }
         case 'show':
-            return shown(world, rest.length === 0 ? undefined : tail);
+            return shown(world, rest.length === 0 ? undefined : tail, here);
         case 'rename': {
             const stores = first === undefined ? [] : storesCalled(world, first);
             const store = stores[0];
@@ -680,7 +790,12 @@ export const said = (text: string, world: World): Said => {
     }
 };
 
-const candidatesFor = (arg: Arg | undefined, world: World, typed: string): readonly string[] => {
+const candidatesFor = (
+    arg: Arg | undefined,
+    world: World,
+    typed: string,
+    here: Here | null,
+): readonly string[] => {
     const names = (all: readonly string[]) =>
         [...new Set(all)].filter(name => name.toLowerCase().startsWith(typed.toLowerCase()));
     const windows = namedWindows(world.workspace);
@@ -729,6 +844,14 @@ const candidatesFor = (arg: Arg | undefined, world: World, typed: string): reado
 
                 return names(settingsOf(found.sections).map(({ name }) => `${head}${name}`));
             }
+            const nearby =
+                here?.window === undefined ? undefined : world.surfaces.get(here.window.id);
+
+            if (nearby !== undefined && !typed.includes('.')) {
+                const own = names(settingsOf(nearby).flatMap(({ name, label }) => [name, label]));
+
+                if (own.length > 0) return own;
+            }
             if (!typed.includes('.')) {
                 const surfaced = names(
                     windows
@@ -760,7 +883,11 @@ const candidatesFor = (arg: Arg | undefined, world: World, typed: string): reado
 
 export type Completion = { readonly from: number; readonly candidates: readonly string[] };
 
-export const completed = (text: string, world: World): Completion => {
+export const completed = (
+    text: string,
+    world: World,
+    speaker: ProcessId | null = null,
+): Completion => {
     const from = /\S*$/.exec(text)?.index ?? text.length;
     const typed = text.slice(from);
     const before = tokensOf(text.slice(0, from));
@@ -777,7 +904,7 @@ export const completed = (text: string, world: World): Completion => {
 
     const arg =
         command?.args[Math.min(before.length - 1, Math.max(0, (command?.args.length ?? 1) - 1))];
-    const quoted = candidatesFor(arg, world, typed).map(name =>
+    const quoted = candidatesFor(arg, world, typed, hereOf(world, speaker)).map(name =>
         name.includes(' ') ? `"${name}"` : name,
     );
 

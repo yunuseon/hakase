@@ -337,6 +337,15 @@ export type InputDefinition = FollowedInput | OwnInput | StoreInput;
 export type ProgramInputs = { readonly [name: string]: InputDefinition };
 export type InputsFor = (program: ProgramId) => ProgramInputs;
 
+export const targetInput = {
+    title: 'Speaks to',
+    takes: 'state',
+    from: 'followed',
+    group: null,
+    sources: SOURCES,
+    initial: null,
+} as const satisfies FollowedInput;
+
 export const playbackInput = {
     title: 'Playback',
     takes: 'clock',

@@ -52,6 +52,7 @@ const bootstrap = () => {
         ...core,
         says$: import.meta.env.DEV ? merge(consoleSays$, doorSays$) : EMPTY,
         surfaces$: defer(() => windows.surfaces$),
+        inputs$: defer(() => windows.inputs$),
     });
     const selection = selectionOf({
         ...chrome,
@@ -70,6 +71,7 @@ const bootstrap = () => {
         ...sound,
         inputs$,
         report$: defer(() => diagnostics.report$),
+        terminal$: terminal.terminal$,
     });
     const windows = windowsOf({
         ...chrome,

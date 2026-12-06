@@ -8,6 +8,7 @@ import type { BlueprintCommand } from './blueprints.ts';
 import type { Theme } from './model/sketch/theme.ts';
 import type { ThemeName } from './model/sketch/themes/registry.ts';
 import type { Aspect } from './model/sketch/export.ts';
+import type { TerminalAsk } from './model/terminal.ts';
 import type { NoteCommand } from './model/note.ts';
 import type { FocusCommand } from './model/focus.ts';
 import type { AgendaCommand } from './model/agenda.ts';
@@ -102,6 +103,7 @@ export const PROGRAM_IDS = [
     'history',
     'streams',
     'state',
+    'terminal',
     'storybook',
 ] as const;
 
@@ -113,6 +115,7 @@ export const isProgramId = (value: string): value is ProgramId =>
 export type ProcessId = string;
 
 export type AppInput =
+    | { readonly kind: 'terminal'; readonly ask: TerminalAsk }
     | { readonly kind: 'scrub'; readonly phase: Phase; readonly at: number }
     | { readonly kind: 'transport'; readonly command: TransportCommand }
     | { readonly kind: 'duration'; readonly seconds: number }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { inputsFor } from './declarations.ts';
-import { completed, namedWindows, said, tokensOf, type World } from './language.ts';
+import { completed, hereOf, namedWindows, said, tokensOf, type World } from './language.ts';
 import { initialClock } from './shared/playhead.ts';
 import { defaultWorkspace } from './workspace.ts';
 
@@ -166,6 +166,68 @@ describe('the command language', () => {
         });
         expect(said('undo lots', world).reply.error).toBe(true);
         expect(said('', world)).toEqual({ requests: [], reply: { lines: [], error: false } });
+    });
+});
+
+describe('a terminal window', () => {
+    const sketch = namedWindows(world.workspace).find(({ name }) => name === 'sketch 1');
+    const shown = world.workspace.processes.find(({ id }) => id === sketch?.id)?.store ?? '';
+    const speaking: World = {
+        ...world,
+        workspace: {
+            ...world.workspace,
+            processes: [
+                ...world.workspace.processes,
+                {
+                    id: 'terminal-1',
+                    program: 'terminal',
+                    store: 'terminal',
+                    frame: { x: 0, y: 0, z: 0, width: 400, height: 300 },
+                    measured: { width: 400, height: 300 },
+                    follows: { target: { kind: 'sketch', store: shown } },
+                },
+            ],
+        },
+        surfaces: new Map([
+            [
+                sketch?.id ?? '',
+                [
+                    {
+                        id: 'drawing',
+                        title: 'Drawing',
+                        fold: true,
+                        properties: [
+                            {
+                                kind: 'range',
+                                id: 'baseSize',
+                                label: 'dot size',
+                                value: 3,
+                                min: 1,
+                                max: 20,
+                                step: 0.1,
+                                text: '3.0',
+                            },
+                        ],
+                    },
+                ],
+            ],
+        ]),
+    };
+
+    it('speaks to the window in front on the state it follows, with no name needed', () => {
+        expect(hereOf(speaking, 'terminal-1')?.window?.name).toBe('sketch 1');
+        expect(said('set dot size 4', speaking, 'terminal-1').requests.at(-1)).toEqual({
+            kind: 'told',
+            to: sketch?.id,
+            change: { id: 'baseSize', value: 4 },
+        });
+        expect(said('show', speaking, 'terminal-1').reply.lines[0]).toContain('sketch 1');
+        expect(completed('set do', speaking, 'terminal-1').candidates).toEqual(['"dot size"']);
+    });
+
+    it('needs a name like any other, while it follows nothing', () => {
+        expect(hereOf(world, 'terminal-1')).toBe(null);
+        expect(said('set dot size 4', world, 'terminal-1').reply.error).toBe(true);
     });
 });
 

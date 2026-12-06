@@ -1,18 +1,19 @@
 import { html } from 'lit-html';
 import { repeat } from 'lit-html/directives/repeat.js';
-import { merge, type Observable } from 'rxjs';
+import { EMPTY, merge, type Observable } from 'rxjs';
 import { distinctUntilChanged, filter, map, mergeMap, share, tap } from 'rxjs/operators';
 import { renderView, type RenderView } from '../../lib/lit.ts';
 import { isEditable, requireElement, styleSheet } from '../../lib/dom.ts';
 import { fromDocumentEvent$, fromElementEvent$ } from '../../lib/rx.ts';
 import { controlsSheet } from '../../shared/ui/controls.component.ts';
-import { shut, type TerminalAsk, type TerminalView } from './terminal.ts';
+import type { TerminalAsk } from '../../model/terminal.ts';
+import { shut, type TerminalView } from './terminal.ts';
 import css from './terminal.css?inline';
 
 const sheet = styleSheet(css);
 
-const TEMPLATE = ({ open, log }: TerminalView) =>
-    html`<section class="terminal" role="dialog" aria-label="Terminal" ?inert=${!open}>
+const TEMPLATE = ({ open, log, prompt }: TerminalView) =>
+    html`<section class="terminal" aria-label="Terminal" ?inert=${!open}>
         <ol class="log" data-scrolls aria-live="polite">
             ${repeat(
                 log,
@@ -21,7 +22,7 @@ const TEMPLATE = ({ open, log }: TerminalView) =>
             )}
         </ol>
         <form class="line">
-            <span class="prompt" aria-hidden="true">›</span>
+            <span class="prompt" aria-hidden="true">${prompt}›</span>
             <input
                 class="input"
                 type="text"
@@ -42,8 +43,9 @@ export class HksTerminal extends HTMLElement {
     private readonly rendering: RenderView<TerminalView>;
     private readonly shadow: ShadowRoot;
 
-    constructor() {
+    constructor(private readonly windowed = false) {
         super();
+        this.toggleAttribute('data-windowed', windowed);
 
         const shadow = this.attachShadow({ mode: 'open' });
         this.shadow = shadow;
@@ -53,7 +55,7 @@ export class HksTerminal extends HTMLElement {
         const form = requireElement(shadow, '.line', HTMLFormElement);
 
         this.changes$ = merge(
-            fromDocumentEvent$('keydown').pipe(
+            (windowed ? EMPTY : fromDocumentEvent$('keydown')).pipe(
                 filter(
                     event =>
                         (event.code === TOGGLE || (event.code === '' && event.key === '`')) &&
@@ -88,7 +90,7 @@ export class HksTerminal extends HTMLElement {
                           ]
                         : event.key === 'Tab' && !event.shiftKey
                           ? [{ event, ask: { kind: 'complete', text: input.value } }]
-                          : event.key === 'Escape'
+                          : event.key === 'Escape' && !windowed
                             ? [{ event, ask: { kind: 'close' } }]
                             : [],
                 ),
@@ -119,6 +121,7 @@ export class HksTerminal extends HTMLElement {
                 map(({ open }) => open),
                 distinctUntilChanged(),
                 tap(open => {
+                    if (this.windowed) return;
                     if (open) {
                         input.focus({ preventScroll: true });
                     } else if (shadow.activeElement === input) {

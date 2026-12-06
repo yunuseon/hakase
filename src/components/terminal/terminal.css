@@ -89,3 +89,32 @@
     border: none;
     outline: none;
 }
+
+:host([data-windowed]) {
+    position: static;
+    inline-size: auto;
+    block-size: 100%;
+    pointer-events: auto;
+}
+
+:host([data-windowed]) .terminal {
+    block-size: 100%;
+    margin: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    opacity: 1;
+    translate: none;
+    visibility: visible;
+    transition: none;
+}
+
+:host([data-windowed]) .log {
+    padding-inline: var(--space-1);
+}
+
+:host([data-windowed]) .line {
+    padding-inline: var(--space-1);
+    padding-block-end: 0;
+}

@@ -8,6 +8,13 @@ export type Terminal = {
     readonly draft: { readonly text: string; readonly version: number };
 };
 
+export type TerminalAsk =
+    | { readonly kind: 'toggle' }
+    | { readonly kind: 'close' }
+    | { readonly kind: 'submit'; readonly text: string }
+    | { readonly kind: 'recall'; readonly direction: 'up' | 'down' }
+    | { readonly kind: 'complete'; readonly text: string };
+
 export type TerminalEvent =
     | { readonly kind: 'toggle' }
     | { readonly kind: 'close' }
@@ -119,4 +126,21 @@ export const reduceTerminal = (terminal: Terminal, event: TerminalEvent): Termin
                   };
         }
     }
+};
+
+export const DROP_DOWN = 'drop-down';
+
+export type Terminals = ReadonlyMap<string, Terminal>;
+
+export const terminalIn = (terminals: Terminals, key: string): Terminal =>
+    terminals.get(key) ?? closedTerminal;
+
+export const reduceTerminals = (
+    terminals: Terminals,
+    { key, event }: { readonly key: string; readonly event: TerminalEvent },
+): Terminals => {
+    const before = terminalIn(terminals, key);
+    const after = reduceTerminal(before, event);
+
+    return after === before ? terminals : new Map(terminals).set(key, after);
 };

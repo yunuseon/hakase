@@ -67,6 +67,7 @@ import { drawingOf } from '../model/pen.ts';
 import { defaultVoice, soundingOf } from '../model/voice.ts';
 import { defaultDrums, kitOf } from '../model/drums.ts';
 import { waveOf } from '../shared/signal.ts';
+import type { TerminalView } from '../components/terminal/terminal.ts';
 import type { AppState, Program, Self } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import type { Settings } from '../settings.ts';
@@ -312,6 +313,17 @@ export const programDemo = (
                   })),
         inspect$: () => select(state => state.tickets),
         report$: of(empty ? reportOf(emptyLog, DEMO_STREAMS, 0) : DEMO_REPORT),
+        terminal$: () =>
+            of({
+                open: true,
+                log: [
+                    { kind: 'in', text: 'show' },
+                    { kind: 'out', text: 'sketch 1 · Ripple' },
+                    { kind: 'out', text: '  baseSize   5   1 to 20 · dot size' },
+                ],
+                draft: { text: '', version: 0 },
+                prompt: 'sketch 1',
+            } satisfies TerminalView),
         history$: of(
             empty
                 ? []

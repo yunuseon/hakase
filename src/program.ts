@@ -29,6 +29,7 @@ import type { Scene } from './model/scene.ts';
 import type { Particles } from './model/particles.ts';
 import type { Flock } from './model/flock.ts';
 import type { PropertyChange, Section } from './shared/properties.ts';
+import type { TerminalView } from './components/terminal/terminal.ts';
 import type { Room } from './model/room.ts';
 import type { Gate } from './gates.ts';
 import type { Conversion } from './converters.ts';
@@ -122,6 +123,7 @@ export type AppState = {
     readonly inspect$: (target: string) => Observable<unknown>;
     readonly history$: Observable<readonly HistoryEntry[]>;
     readonly report$: Observable<Report>;
+    readonly terminal$: (id: ProcessId) => Observable<TerminalView>;
     readonly graph$: Observable<StateGraph>;
     readonly appearance$: (name: AppearanceName) => Observable<Written<Appearance>>;
 };

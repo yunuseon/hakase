@@ -1,3 +1,4 @@
+import type { TerminalView } from '../components/terminal/terminal.ts';
 import type { Report } from '../diagnostics.ts';
 import { combineLatest, EMPTY, of, type Observable } from 'rxjs';
 import {
@@ -30,7 +31,7 @@ import type { AppSignal } from '../protocol.ts';
 import { type AppState, type MixStrip, type Task } from '../program.ts';
 import type { Mix } from './mix.graph.ts';
 import type { SoundState } from './sound.graph.ts';
-import { isProgramId, type ProgramId } from '../protocol.ts';
+import { isProgramId, type ProcessId, type ProgramId } from '../protocol.ts';
 import { declarationOf, inputsFor } from '../declarations.ts';
 import { secondsOf } from '../shared/playhead.ts';
 import { TIME } from '../shared/signal.ts';
@@ -89,12 +90,16 @@ type Reads = Omit<Projections, 'ids$' | 'focusLinks$' | 'sketchLinks$'> &
         readonly inputs$: Observable<AppSignal>;
     } & Levels &
     Pick<Mix, 'strips$' | 'meterIn'> &
-    SoundState & { readonly report$: Observable<Report> };
+    SoundState & {
+        readonly report$: Observable<Report>;
+        readonly terminal$: (id: ProcessId) => Observable<TerminalView>;
+    };
 
 export type Named = <T>(name: string, source: Observable<T>) => Observable<T>;
 
 export const scopedOf = ({
     report$,
+    terminal$,
     history$,
     workspace$,
     stores$,
@@ -266,6 +271,7 @@ export const scopedOf = ({
         blueprints$,
         inspect$: (id: string) => inspected$(id),
         report$,
+        terminal$,
         graph$: combineLatest([workspace$, held$, linked$]).pipe(
             map(([workspace, held, signals]) =>
                 graphOf(workspace, inputsFor, declarationOf, held, signals),

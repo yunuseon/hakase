@@ -33,7 +33,7 @@ import type { Diagnostics } from './graph/diagnostics.graph.ts';
 import { programList } from './programs.ts';
 import { STARTERS } from './starters.ts';
 import { displayable } from './shared/plain.ts';
-import type { Line, Terminal } from './model/terminal.ts';
+import type { Line } from './model/terminal.ts';
 import type { Say } from './door.ts';
 
 const EVENT = 'hakase';
@@ -202,7 +202,7 @@ declare global {
 export const console$ = (
     { report$, turns$ }: Diagnostics,
     { history$, snapshot$, received$ }: Pick<Core, 'history$' | 'snapshot$' | 'received$'>,
-    terminalView$: Observable<Terminal>,
+    terminalView$: Observable<{ readonly log: readonly Line[] }>,
 ): Observable<never> => {
     const listening$ = fromEvent(window, EVENT).pipe(map(listeningOf), startWith(null));
     const recording$ = fromEvent(window, RECORD).pipe(
