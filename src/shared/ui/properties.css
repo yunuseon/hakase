@@ -200,8 +200,29 @@
         display: flex;
     }
 
+    /* A row grows from nothing to its own height as its section opens, and shrinks before it leaves. */
+    .section[data-fold] > .row {
+        interpolate-size: allow-keywords;
+        transition:
+            block-size var(--duration-base) var(--ease-out),
+            min-block-size var(--duration-base) var(--ease-out),
+            opacity var(--duration-base) var(--ease-out),
+            display var(--duration-base) allow-discrete;
+    }
+
     .section[data-fold]:not([data-open]) > .row {
         display: none;
+        block-size: 0;
+        min-block-size: 0;
+        opacity: 0;
+    }
+
+    @starting-style {
+        .section[data-fold][data-open] > .row {
+            block-size: 0;
+            min-block-size: 0;
+            opacity: 0;
+        }
     }
 
     .section[data-fold] + .section,

@@ -1,3 +1,4 @@
+import { connectChoices$ } from '../../shared/ui/choices.component.ts';
 import { html } from 'lit-html';
 import { merge, type Observable } from 'rxjs';
 import { debounceTime, map, mergeMap, tap } from 'rxjs/operators';
@@ -65,11 +66,13 @@ export class HksSceneControls extends HTMLElement {
     readonly whys$: Observable<string> = whys$(this);
 
     private readonly rendering: RenderView<SceneControlsView>;
+    private readonly shadow: ShadowRoot;
 
     constructor() {
         super();
 
         const shadow = this.attachShadow({ mode: 'open' });
+        this.shadow = shadow;
         shadow.adoptedStyleSheets = [controlsSheet, sheet];
         const root = document.createElement('div');
         root.className = 'root';
@@ -99,6 +102,7 @@ export class HksSceneControls extends HTMLElement {
     connect$(view$: Observable<SceneControlsView>): Observable<void> {
         return merge(
             this.rendering.lifetime$,
+            connectChoices$(this.shadow),
             view$.pipe(
                 tap(view => {
                     this.rendering.update(view);

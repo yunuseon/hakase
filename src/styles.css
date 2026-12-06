@@ -66,6 +66,7 @@
     --duration-base: 180ms;
     --duration-slow: 280ms;
     --rise: var(--space-1);
+    --press: 0.96;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -74,6 +75,7 @@
         --duration-base: 0ms;
         --duration-slow: 0ms;
         --rise: 0px;
+        --press: 1;
     }
 }
 

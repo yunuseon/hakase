@@ -913,6 +913,20 @@ without the audit noticing.
   reduced-motion block of its own; a window's closing waits on its
   `animationend`, which a zero-length animation still fires, with a 200 ms
   fallback.
+- **What moves, and how.** A chosen choice or tab is marked by **one
+  highlight per group that slides**: `connectChoices$` measures the chosen
+  button or segment with `offset*` (so the canvas zoom does not matter) into
+  `--chosen-x`, `--chosen-y`, `--chosen-width` and `--chosen-height` on the
+  `.ui-choices` group, on every mutation, every `change` and every resize of
+  a group, and a `::before` under the choices transitions between them; the
+  variables are set before `data-slides` first appears, so the first place
+  does not animate, and a group in a hidden pane waits until it has a width.
+  Pure CSS was not enough: anchor positioning places a highlight but does not
+  transition when the anchor moves to another element. A control **presses**
+  to `--press` (0.96, 1 under reduced motion) while held. A folded section's
+  rows **grow from no height** as it opens and shrink before they leave
+  (`interpolate-size`, `@starting-style`, `display` allow-discrete). A
+  progress bar's fill **glides** to its new value on the slow duration.
 - **Four elevations**: `--elevation-control`, `-surface`, `-raised` and
   `-overlay`. Their values are the shadows the app already used for a thumb,
   a window, the toolbar's menu and the palette, so the finish converged on

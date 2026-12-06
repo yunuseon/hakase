@@ -1,3 +1,4 @@
+import { connectChoices$ } from '../../../shared/ui/choices.component.ts';
 import { controlsSheet, whys$ } from '../../../shared/ui/controls.component.ts';
 import { html } from 'lit-html';
 
@@ -175,6 +176,7 @@ export class HksSketchControls extends HTMLElement {
 
         return merge(
             this.rendering.lifetime$,
+            connectChoices$(this.shadow),
             this.document.connect$(document$),
             this.parameters.connect$(input$.pipe(map(parameterSections))),
             this.scene.connect$(input$.pipe(map(sceneSections))),

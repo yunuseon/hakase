@@ -1,3 +1,4 @@
+import { connectChoices$ } from '../../shared/ui/choices.component.ts';
 import { Icon } from '../../shared/ui/icon.component.ts';
 import { ICONS } from '../../shared/ui/icons.ts';
 import { controlsSheet } from '../../shared/ui/controls.component.ts';
@@ -919,6 +920,7 @@ export class HksTickets extends HTMLElement {
 
         return merge(
             this.rendering.lifetime$,
+            connectChoices$(this.shadow),
             merge(
                 connectSelects$(this.shadow),
                 combineLatest([shown$, this.selected$, view$]).pipe(

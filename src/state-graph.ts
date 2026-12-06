@@ -158,7 +158,6 @@ const sameWindow = (a: GraphWindow, b: GraphWindow) =>
     a.own === b.own &&
     samePorts(a.ports, b.ports);
 
-// The workspace emits on every pointer move of a drag; the graph changes far less often.
 export const sameGraph = (a: StateGraph, b: StateGraph) =>
     a.stores.length === b.stores.length &&
     a.windows.length === b.windows.length &&

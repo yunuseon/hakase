@@ -26,6 +26,13 @@
     border-radius: var(--radius-lg);
     cursor: pointer;
 }
+:where(.ui-button, .ui-icon, .ui-choice, .ui-segment span) {
+    transition: scale var(--duration-quick) var(--ease-out);
+}
+:where(.ui-button, .ui-icon, .ui-choice):active:not(:disabled),
+:where(.ui-segment:active:not(:has(input:disabled)) span) {
+    scale: var(--press);
+}
 :where(.ui-button, .ui-icon):hover:not(:disabled) {
     color: var(--ink);
     background: var(--well);
@@ -118,6 +125,33 @@
     color: var(--ink);
     background: var(--panel);
     box-shadow: var(--elevation-control);
+}
+:where(.ui-choices[data-slides]) {
+    position: relative;
+    isolation: isolate;
+}
+/* One highlight per group, under the choices, moved rather than redrawn: it slides from the last choice to the new one. */
+:where(.ui-choices[data-slides])::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+    inline-size: var(--chosen-width);
+    block-size: var(--chosen-height);
+    translate: var(--chosen-x) var(--chosen-y);
+    background: var(--panel);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elevation-control);
+    transition:
+        translate var(--duration-base) var(--ease-out),
+        inline-size var(--duration-base) var(--ease-out),
+        block-size var(--duration-base) var(--ease-out);
+}
+:where(.ui-choices[data-slides] .ui-choice[aria-checked='true']),
+:where(.ui-choices[data-slides] .ui-segment input:checked + span) {
+    background: transparent;
+    box-shadow: none;
 }
 :where(.ui-choice):disabled {
     opacity: 0.4;
