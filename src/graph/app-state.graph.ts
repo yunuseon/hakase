@@ -93,6 +93,7 @@ type Reads = Omit<Projections, 'ids$' | 'focusLinks$' | 'sketchLinks$'> &
     SoundState & {
         readonly report$: Observable<Report>;
         readonly terminal$: (id: ProcessId) => Observable<TerminalView>;
+        readonly console$: (id: ProcessId) => Observable<TerminalView>;
     };
 
 export type Named = <T>(name: string, source: Observable<T>) => Observable<T>;
@@ -100,6 +101,7 @@ export type Named = <T>(name: string, source: Observable<T>) => Observable<T>;
 export const scopedOf = ({
     report$,
     terminal$,
+    console$,
     history$,
     workspace$,
     stores$,
@@ -272,6 +274,7 @@ export const scopedOf = ({
         inspect$: (id: string) => inspected$(id),
         report$,
         terminal$,
+        console$,
         graph$: combineLatest([workspace$, held$, linked$]).pipe(
             map(([workspace, held, signals]) =>
                 graphOf(workspace, inputsFor, declarationOf, held, signals),

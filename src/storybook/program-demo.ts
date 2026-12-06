@@ -313,6 +313,7 @@ export const programDemo = (
                   })),
         inspect$: () => select(state => state.tickets),
         report$: of(empty ? reportOf(emptyLog, DEMO_STREAMS, 0) : DEMO_REPORT),
+        console$: () => EMPTY,
         terminal$: () =>
             of({
                 open: true,

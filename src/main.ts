@@ -74,6 +74,7 @@ const bootstrap = () => {
         inputs$,
         report$: defer(() => diagnostics.report$),
         terminal$: terminal.terminal$,
+        console$: terminal.console$,
     });
     const windows = windowsOf({
         ...chrome,

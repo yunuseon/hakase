@@ -4152,6 +4152,18 @@ it**: the driven list comes from the picture recipe, which waits on the
 window's clock, and a window out of view is held back from its clock, so its
 surface never came and `show` found nothing to say.
 
+**Every window has a terminal of its own**, a drawer under its program. The
+window chrome's terminal button (quiet until hovered, like fold and close)
+emits `consoles$`; the window knows nothing more, and marks itself
+`data-console` from its `console` slot's `slotchange` (`:host(:has(…))` does
+not match, so the slot is what says it is open). `liveProcess$` folds the
+button's clicks and, while open, mounts a windowed `hks-terminal` that takes
+focus into that slot and removes it when shut; whether it is open is not
+saved. Its asks travel as a `console` input, which the terminal graph keys by
+window (`console:<id>`) with the context pinned to that window (`fixed`), so it
+speaks only to it and `cd` is refused there; its prompt names the window. A
+folded or far window hides its drawer with its body.
+
 **The door from outside.** In development the language reaches the live
 session from a shell: `npm run say -- place groovebox`, or lines on stdin
 (`scripts/hakase.mjs`, which re-quotes any word the shell unquoted). The

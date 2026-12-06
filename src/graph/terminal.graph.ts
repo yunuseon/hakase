@@ -51,9 +51,12 @@ type Reads = Pick<Chrome, 'terminal'> &
 
 const DROP_DOWN = 'terminal';
 
+const consoleOf = (id: ProcessId) => `console:${id}`;
+
 type Asked = {
     readonly key: string;
     readonly speaker: ProcessId | null;
+    readonly pinned?: ProcessId;
     readonly ask:
         | TerminalAsk
         | { readonly kind: 'submit'; readonly text: string; readonly id: string | null };
@@ -135,14 +138,21 @@ export const terminalOf = ({
         ),
         inputs$.pipe(
             mergeMap(({ from, store, input }): Asked[] =>
-                input.kind === 'terminal' ? [{ key: store, speaker: from, ask: input.ask }] : [],
+                input.kind === 'terminal'
+                    ? [{ key: store, speaker: from, ask: input.ask }]
+                    : input.kind === 'console'
+                      ? [{ key: consoleOf(from), speaker: from, pinned: from, ask: input.ask }]
+                      : [],
             ),
         ),
     ).pipe(
         withLatestFrom(world$),
-        map(([{ key, speaker, ask }, world]): Heard => {
+        map(([{ key, speaker, pinned, ask }, world]): Heard => {
             const session = world.documents.terminals.get(key) ?? emptySession;
-            const context: Context = { at: session.at, speaker };
+            const context: Context =
+                pinned === undefined
+                    ? { at: session.at, speaker }
+                    : { at: pinned, speaker, fixed: true };
 
             switch (ask.kind) {
                 case 'submit': {
@@ -224,6 +234,18 @@ export const terminalOf = ({
             promptIn$(store$),
         ]);
 
+    const console$ = (id: ProcessId): Observable<TerminalView> =>
+        combineLatest([
+            terminals$.pipe(
+                map(all => terminalIn(all, consoleOf(id))),
+                distinctUntilChanged(),
+            ),
+            world$.pipe(
+                map(world => promptOf(hereOf(world, id))),
+                distinctUntilChanged(),
+            ),
+        ]).pipe(map(([terminal, prompt]): TerminalView => ({ ...terminal, open: true, prompt })));
+
     const terminalView$ = viewIn$(of(DROP_DOWN)).pipe(
         map(([terminal, prompt]): TerminalView => ({ ...terminal, prompt })),
     );
@@ -244,6 +266,7 @@ export const terminalOf = ({
     return {
         terminalView$,
         terminal$,
+        console$,
         answers$: heard$.pipe(
             mergeMap(({ event, id }): Answer[] =>
                 event.kind === 'said' && id !== null

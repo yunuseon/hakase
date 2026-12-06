@@ -936,3 +936,60 @@ input.option-name:focus-visible {
 .store[data-quiet] {
     padding-inline: var(--space-1-5);
 }
+
+.console {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--control-sm);
+    block-size: var(--control-sm);
+    padding: 0;
+    color: var(--label);
+    background: var(--well);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity var(--duration-quick) var(--ease-out);
+}
+
+.console svg {
+    inline-size: var(--space-2-5);
+    block-size: var(--space-2-5);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+:host(:hover) .console,
+.console:focus-visible,
+:host([data-console]) .console {
+    opacity: 1;
+}
+
+.console:hover,
+:host([data-console]) .console {
+    color: var(--ink);
+}
+
+/* Its own share of the window under the program, never inside the body's scroll. */
+slot[name='console']::slotted(*) {
+    flex: 0 0 40%;
+    min-block-size: 0;
+    border-block-start: 1px solid var(--rule);
+    padding: 0 var(--space-2) var(--space-2);
+}
+
+:host([data-folded]) :is(.console, slot[name='console']),
+:host([data-far]) slot[name='console'] {
+    display: none;
+}
+
+@media (any-pointer: coarse) {
+    .console {
+        opacity: 1;
+    }
+}

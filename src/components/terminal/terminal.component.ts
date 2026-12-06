@@ -43,7 +43,10 @@ export class HksTerminal extends HTMLElement {
     private readonly rendering: RenderView<TerminalView>;
     private readonly shadow: ShadowRoot;
 
-    constructor(private readonly windowed = false) {
+    constructor(
+        windowed = false,
+        private readonly focusing = !windowed,
+    ) {
         super();
         this.toggleAttribute('data-windowed', windowed);
 
@@ -121,7 +124,7 @@ export class HksTerminal extends HTMLElement {
                 map(({ open }) => open),
                 distinctUntilChanged(),
                 tap(open => {
-                    if (this.windowed) return;
+                    if (!this.focusing) return;
                     if (open) {
                         input.focus({ preventScroll: true });
                     } else if (shadow.activeElement === input) {

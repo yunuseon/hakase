@@ -214,7 +214,11 @@ const surfaceAt = (world: World, target: string) =>
 
 export type Here = { readonly window: Named | undefined; readonly store: StoreEntry | undefined };
 
-export type Context = { readonly at: ProcessId | null; readonly speaker: ProcessId | null };
+export type Context = {
+    readonly at: ProcessId | null;
+    readonly speaker: ProcessId | null;
+    readonly fixed?: true;
+};
 
 export const SESSION: Context = { at: null, speaker: null };
 
@@ -1049,7 +1053,9 @@ export const said = (text: string, world: World, context: Context = SESSION): Sa
     const [word, ...rest] = words;
 
     if (word !== undefined && norm(word) === 'cd') {
-        return cdSaid(world, rest.join(' ').trim());
+        return context.fixed === true
+            ? refused('this terminal belongs to its window; the drop-down (`) can cd anywhere')
+            : cdSaid(world, rest.join(' ').trim());
     }
     if (here !== null && word !== undefined) {
         return saidHere(here, words, world, context.speaker);

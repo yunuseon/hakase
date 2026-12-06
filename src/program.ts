@@ -124,6 +124,7 @@ export type AppState = {
     readonly history$: Observable<readonly HistoryEntry[]>;
     readonly report$: Observable<Report>;
     readonly terminal$: (id: ProcessId) => Observable<TerminalView>;
+    readonly console$: (id: ProcessId) => Observable<TerminalView>;
     readonly graph$: Observable<StateGraph>;
     readonly appearance$: (name: AppearanceName) => Observable<Written<Appearance>>;
 };

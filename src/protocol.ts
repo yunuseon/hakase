@@ -116,6 +116,7 @@ export type ProcessId = string;
 
 export type AppInput =
     | { readonly kind: 'terminal'; readonly ask: TerminalAsk }
+    | { readonly kind: 'console'; readonly ask: TerminalAsk }
     | { readonly kind: 'scrub'; readonly phase: Phase; readonly at: number }
     | { readonly kind: 'transport'; readonly command: TransportCommand }
     | { readonly kind: 'duration'; readonly seconds: number }

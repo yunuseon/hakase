@@ -4,6 +4,7 @@ import {
     finalize,
     ignoreElements,
     map,
+    scan,
     withLatestFrom,
     startWith,
     distinctUntilChanged,
@@ -16,6 +17,7 @@ import {
 import type { FollowGroup, StoreOption, SwitchGroup, WindowView } from './layout/frame.ts';
 import { HksWindow } from './components/window/window.component.ts';
 import { HksFailure } from './components/failure/failure.component.ts';
+import { HksTerminal } from './components/terminal/terminal.component.ts';
 import { stopped } from './components/failure/failure.ts';
 import type { AppState, Program, Self } from './program.ts';
 import type { Section } from './shared/properties.ts';
@@ -135,6 +137,36 @@ export const liveProcess$ = (
             ),
             element.hovers$.pipe(
                 map((over): ProcessSignal => ({ to: 'hover', id: self.id, over })),
+            ),
+            element.consoles$.pipe(
+                scan(open => !open, false),
+                switchMap(open =>
+                    open
+                        ? defer(() => {
+                              const drawer = new HksTerminal(true, true);
+                              drawer.slot = 'console';
+                              element.append(drawer);
+
+                              return merge(
+                                  drawer.connect$(state.console$(self.id)).pipe(ignoreElements()),
+                                  drawer.changes$,
+                              ).pipe(
+                                  finalize(() => {
+                                      drawer.remove();
+                                  }),
+                              );
+                          })
+                        : EMPTY,
+                ),
+                withLatestFrom(self.store$, self.clock$),
+                map(([ask, store, clock]): ProcessSignal => ({
+                    to: 'app',
+                    from: self.id,
+                    store,
+                    clock,
+                    program: program.id,
+                    input: { kind: 'console', ask },
+                })),
             ),
             element.selectionToggles$.pipe(
                 map((): ProcessSignal => ({ to: 'toggle-selection', id: self.id })),

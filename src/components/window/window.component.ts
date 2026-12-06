@@ -40,7 +40,7 @@ import {
     observeOn,
     tap,
 } from 'rxjs/operators';
-import { requireChild, styleSheet, visibleViewport } from '../../lib/dom.ts';
+import { requireChild, requireElement, styleSheet, visibleViewport } from '../../lib/dom.ts';
 import { fromDocumentEvent$, fromElementEvent$, observeResize$ } from '../../lib/rx.ts';
 import { pointerDelta$ } from '../../shared/drag.ts';
 import {
@@ -105,6 +105,15 @@ const TEMPLATE = () =>
             ><button class="store" type="button" aria-haspopup="true" aria-expanded="false" hidden>
                 <span class="dot"></span><span class="store-name"></span></button
             ><button
+                class="ui-icon console"
+                type="button"
+                aria-label="terminal"
+                title="This window's terminal: commands that speak only to it"
+            >
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                    <path d="M2.5 3.5 L5 6 L2.5 8.5 M6.5 8.5 H9.5"></path>
+                </svg></button
+            ><button
                 class="ui-icon fold"
                 type="button"
                 aria-label="fold"
@@ -121,6 +130,7 @@ const TEMPLATE = () =>
             </button>
         </div>
         <div class="body"><slot></slot></div>
+        <slot name="console"></slot>
         <div class="stores menu" role="dialog" aria-label="window state" tabindex="-1">
             <header
                 class="stores-head"
@@ -436,6 +446,7 @@ export class HksWindow extends HTMLElement {
     private readonly shadow: ShadowRoot;
     private readonly expanded$: Observable<string | null>;
     readonly stateModes$: Observable<void>;
+    readonly consoles$: Observable<void>;
     readonly approaches$: Observable<void>;
     // This window's own menu, apart from one opened from state mode, which alone keeps the mode on.
     readonly menus$: Observable<boolean>;
@@ -522,6 +533,9 @@ export class HksWindow extends HTMLElement {
         );
 
         this.stateModes$ = fromElementEvent$(connections, 'click').pipe(map(() => undefined));
+        this.consoles$ = fromElementEvent$(requireChild(shadow, '.console'), 'click').pipe(
+            map(() => undefined),
+        );
 
         this.approaches$ = fromElementEvent$(chip, 'click').pipe(
             map(() => ({ shown: this.getBoundingClientRect().width, laid: this.offsetWidth })),
@@ -675,7 +689,7 @@ export class HksWindow extends HTMLElement {
             fromElementEvent$(requireChild(shadow, '.title'), 'dblclick').pipe(
                 filter(({ target }) =>
                     target instanceof Element
-                        ? target.closest('.store, .close, .fold, slot') === null
+                        ? target.closest('.store, .close, .fold, .console, slot') === null
                         : true,
                 ),
                 map((): WindowGesture => ({ kind: 'fold' })),
@@ -683,6 +697,7 @@ export class HksWindow extends HTMLElement {
             merge(
                 fromElementEvent$(requireChild(shadow, '.close'), 'pointerdown'),
                 fromElementEvent$(requireChild(shadow, '.fold'), 'pointerdown'),
+                fromElementEvent$(requireChild(shadow, '.console'), 'pointerdown'),
             ).pipe(
                 tap(event => {
                     event.stopPropagation();
@@ -861,8 +876,17 @@ export class HksWindow extends HTMLElement {
             programs$,
         ]).pipe(share());
 
+        const drawer = requireElement(shadow, 'slot[name="console"]', HTMLSlotElement);
+
         return merge(
             this.rendering.lifetime$,
+            fromElementEvent$(drawer, 'slotchange').pipe(
+                map(() => drawer.assignedElements().length > 0),
+                tap(open => {
+                    this.toggleAttribute('data-console', open);
+                }),
+                ignoreElements(),
+            ),
             this.glyphView.lifetime$,
             this.optionView.lifetime$,
             this.followView.lifetime$,
