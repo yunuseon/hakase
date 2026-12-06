@@ -102,6 +102,7 @@ export const COMMANDS: readonly Spec[] = [
     spec('go', ['place'], 'go <window or section>', 'fly to a window or a section', ['locate']),
     spec('fit', [], 'fit', 'fit every window in view'),
     spec('home', [], 'home', 'zoom to 100%', ['reset']),
+    spec('tidy', [], 'tidy', 'nudge overlapping windows apart'),
     spec('undo', ['count'], 'undo [n]', 'undo the last step, or n of them'),
     spec('redo', ['count'], 'redo [n]', 'redo the last step undone, or n of them'),
     spec('play', ['clock'], 'play [clock]', 'play a clock, the main one unless named'),
@@ -1118,6 +1119,8 @@ export const said = (text: string, world: World, from: ProcessId | null = null):
             return ok([{ kind: 'run', id: 'workspace:fit', text: null }]);
         case 'home':
             return ok([{ kind: 'run', id: 'workspace:reset', text: null }]);
+        case 'tidy':
+            return ok([{ kind: 'run', id: 'workspace:tidy', text: null }], 'tidied');
         case 'undo':
         case 'redo': {
             const count = countOf(first);

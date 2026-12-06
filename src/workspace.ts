@@ -1,3 +1,4 @@
+import { freeSpot, tidied } from './layout/free-space.ts';
 import { sameArea, unionArea } from './shared/area.ts';
 import { converterTitle, isConverterKind } from './converters.ts';
 import { mergeSections, eraseSections, type Section } from './section-areas.ts';
@@ -133,8 +134,10 @@ export type WorkspaceAction =
           readonly size: Size;
           readonly viewport: Extent & { readonly left?: number; readonly top?: number };
           readonly camera?: Camera;
+          readonly at?: Point;
       }
     | { readonly kind: 'pan'; readonly dx: number; readonly dy: number }
+    | { readonly kind: 'tidy' }
     | { readonly kind: 'zoom'; readonly factor: number; readonly at: Point }
     | { readonly kind: 'zoom-step'; readonly command: ZoomCommand; readonly viewport: Area }
     | { readonly kind: 'place-toolbar'; readonly placement: Placement }
@@ -693,23 +696,39 @@ const step = (
     const tag = (counter: number) => seq ?? counter;
 
     switch (action.kind) {
+        case 'tidy': {
+            const done = new Map(
+                tidied(
+                    workspace.processes.map(process => ({
+                        id: process.id,
+                        box: boxOf(process),
+                        group: [...groupOf(workspace.links, process.id)].sort()[0] ?? process.id,
+                    })),
+                ).map(({ id, box }) => [id, box]),
+            );
+            const processes = workspace.processes.map(process => {
+                const was = boxOf(process);
+                const box = done.get(process.id) ?? was;
+
+                return box.x === was.x && box.y === was.y
+                    ? process
+                    : {
+                          ...process,
+                          frame: {
+                              ...process.frame,
+                              x: process.frame.x + box.x - was.x,
+                              y: process.frame.y + box.y - was.y,
+                          },
+                      };
+            });
+
+            return processes.every((process, index) => process === workspace.processes[index])
+                ? workspace
+                : { ...workspace, processes };
+        }
         case 'launch': {
             const launched = workspace.launched + 1;
-            const { width, height, left = 0, top = 0 } = action.viewport;
-            const size = {
-                width: Math.min(action.size.width, Math.max(1, width - 40)),
-                height: Math.min(action.size.height, Math.max(1, height - 40)),
-            };
-            const origin = worldAt(workspace.camera, {
-                x: left + (width - size.width) / 2,
-                y: top + (height - size.height) / 2,
-            });
-            const frame = {
-                ...origin,
-                width: size.width / workspace.camera.zoom,
-                height: size.height / workspace.camera.zoom,
-                z: 0,
-            };
+            const frame = { ...launchFrame(workspace, action), z: 0 };
             const own = HOLDING[action.program]?.sharing === 'private';
             const store: StoreEntry = own
                 ? {
@@ -1648,6 +1667,7 @@ export const stepOf = (action: WorkspaceAction): Step | null => {
         case 'erase-sections':
         case 'rename-section':
         case 'remove-section':
+        case 'tidy':
             return { key: action.kind, joins: false };
         default:
             return null;
@@ -1676,6 +1696,8 @@ export const labelOf = (action: WorkspaceAction, before: Workspace): string => {
                 : `Folded ${programOf(before, action.id)}`;
         case 'close-others':
             return 'Closed all other windows';
+        case 'tidy':
+            return 'Tidied overlapping windows';
         case 'close-selection':
             return 'Deleted selected programs';
         case 'toggle-link':
@@ -1727,10 +1749,38 @@ export const keepingView = (restored: Layout, current: Layout): Layout => ({
 });
 
 // What an action reads from the moment it was made travels with it, so replaying the log without an earlier step does it the same.
+type Launch = Extract<WorkspaceAction, { readonly kind: 'launch' }>;
+
+// The free spot is found where the launch happens: replayed without an earlier window, it must land where it did.
+const launchFrame = (
+    { camera, processes }: Pick<Layout, 'camera' | 'processes'>,
+    action: Launch,
+): Rect => {
+    const { width, height, left = 0, top = 0 } = action.viewport;
+    const size = {
+        width: Math.min(action.size.width, Math.max(1, width - 40)),
+        height: Math.min(action.size.height, Math.max(1, height - 40)),
+    };
+    const extent = { width: size.width / camera.zoom, height: size.height / camera.zoom };
+
+    return action.at !== undefined
+        ? { ...action.at, ...extent }
+        : freeSpot(processes.map(boxOf), {
+              ...worldAt(camera, {
+                  x: left + (width - size.width) / 2,
+                  y: top + (height - size.height) / 2,
+              }),
+              ...extent,
+          });
+};
+
 export const settledAction = (workspace: Layout, action: WorkspaceAction): WorkspaceAction => {
     switch (action.kind) {
-        case 'launch':
-            return { ...action, camera: workspace.camera };
+        case 'launch': {
+            const { x, y } = launchFrame(workspace, action);
+
+            return { ...action, camera: workspace.camera, at: { x, y } };
+        }
         case 'add-section':
         case 'move':
         case 'resize':

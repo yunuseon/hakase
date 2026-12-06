@@ -54,30 +54,67 @@ describe('launch placement', () => {
         viewport,
     } as const satisfies WorkspaceAction;
 
-    it.each([0.1, 0.5, 1, 2, 4])('centres every launch at zoom %s after panning', zoom => {
-        const camera = { x: -800, y: 420, zoom };
-        const workspace = { ...fresh().present, camera };
-        const process = reduceWorkspace(workspace, launch, inputsFor).processes.at(-1);
+    it.each([0.1, 0.5, 1, 2, 4])(
+        'centres a launch on an empty canvas at zoom %s after panning',
+        zoom => {
+            const camera = { x: -800, y: 420, zoom };
+            const workspace = { ...fresh().present, processes: [], links: [], camera };
+            const process = reduceWorkspace(workspace, launch, inputsFor).processes.at(-1);
 
-        expect(process).toBeDefined();
-        if (process === undefined) return;
-        expect(process.frame.x * zoom + camera.x).toBeCloseTo(550);
-        expect(process.frame.y * zoom + camera.y).toBeCloseTo(300);
-        expect(process.frame.width * zoom).toBeCloseTo(300);
-        expect(process.frame.height * zoom).toBeCloseTo(300);
-        expect(process.measured).toEqual({
-            width: process.frame.width,
-            height: process.frame.height,
-        });
-        const next = reduceWorkspace(workspace, launch, inputsFor);
-        expect(reduceWorkspace(next, launch, inputsFor).processes.at(-1)?.frame).toEqual(
-            process.frame,
+            expect(process).toBeDefined();
+            if (process === undefined) return;
+            expect(process.frame.x * zoom + camera.x).toBeCloseTo(550);
+            expect(process.frame.y * zoom + camera.y).toBeCloseTo(300);
+            expect(process.frame.width * zoom).toBeCloseTo(300);
+            expect(process.frame.height * zoom).toBeCloseTo(300);
+            expect(process.measured).toEqual({
+                width: process.frame.width,
+                height: process.frame.height,
+            });
+        },
+    );
+
+    it('opens a second window beside the first rather than on it', () => {
+        const workspace = { ...fresh().present, processes: [], links: [] };
+        const twice = reduceWorkspace(
+            reduceWorkspace(workspace, launch, inputsFor),
+            launch,
+            inputsFor,
         );
+        const [first, second] = twice.processes.map(boxOf);
+
+        expect(first).toBeDefined();
+        expect(second).toBeDefined();
+        if (first === undefined || second === undefined) return;
+        expect(second.x >= first.x + first.width || second.y >= first.y + first.height).toBe(true);
+    });
+
+    it('tidies overlapping windows apart in one step, and keeps a tidy canvas as it is', () => {
+        const workspace = { ...fresh().present, processes: [], links: [] };
+        const one = reduceWorkspace(workspace, launch, inputsFor);
+        const [first] = one.processes;
+        const overlapping = {
+            ...one,
+            processes: [
+                ...one.processes,
+                ...one.processes.map(process => ({
+                    ...process,
+                    id: 'copy',
+                    frame: { ...process.frame, x: process.frame.x + 40 },
+                })),
+            ],
+        };
+        const tidy = reduceWorkspace(overlapping, { kind: 'tidy' }, inputsFor);
+        const [a, b] = tidy.processes.map(boxOf);
+
+        expect(first).toBeDefined();
+        expect(a && b && (b.x >= a.x + a.width || a.x >= b.x + b.width)).toBe(true);
+        expect(reduceWorkspace(tidy, { kind: 'tidy' }, inputsFor)).toBe(tidy);
     });
 
     it('fits a large program inside the visible viewport, including its offset', () => {
         const camera = { x: 200, y: -80, zoom: 2 };
-        const workspace = { ...fresh().present, camera };
+        const workspace = { ...fresh().present, processes: [], links: [], camera };
         const process = reduceWorkspace(
             workspace,
             {

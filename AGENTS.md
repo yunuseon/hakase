@@ -559,7 +559,20 @@ reaches the renderer, or every orbit drag would rebuild the theme ramp.
 into a `launch` action carrying that program's default `size` and the current
 visible viewport, including its offset, and the reducer places the window in screen
 coordinates before converting its position and size through the current camera.
-Every new window is centred in the visible viewport, with no cascade offset.
+Every new window is centred in the visible viewport, with no cascade offset,
+**unless that place is taken**: then `freeSpot` (`layout/free-space.ts`)
+tries the places flush against each window, right, below, left and above, a
+`GAP` apart, and takes the free one nearest the centre (or the centre after
+all, on a canvas with nowhere free). The spot is found where the launch
+happens and **settled into the action** (`at`, in `settledAction`, beside the
+camera it carries): replayed with an earlier window taken back, a launch
+computed afresh would land somewhere else, and every later move naming it
+would move it from there. **Tidy** (`tidy`, in the palette's View and the
+language) nudges overlapping windows apart in one step: `tidied` takes them
+back to front and pushes the one in front out of the one behind along its
+shallower overlap, a gap clear, moving an attached group as one, until
+nothing overlaps; a tidy canvas is kept as it is, so a second Tidy is no
+step.
 The layout the tests start from (`defaultWorkspace`, no longer a first run's)
 starts at the left edge, and its editor column is never narrower than 320,
 which the timeline needs for one row of controls (its own minimum is 310):
@@ -3973,6 +3986,20 @@ state travels in the command id, which a clicked row carries, so
 `capturedActions` refuses a state of another program or one since deleted. A capture is one undo step, which
 is why a note's `create` carries its text rather than being followed by an
 `edit`: different keys, so two steps.
+
+## Notices
+
+**An undo or redo says what it took**, because what it changed may be out of
+view. `noticeOf` (`src/notices.ts`, pure) compares two histories: the cursor
+moving back over the same steps is "Undid: <step>", forward "Redid: <step>",
+with how many more; a new step, which makes new steps, is not a notice.
+`connectChrome$` takes the history pairwise, holds each notice for
+`NOTICE_MS` with a `switchMap` (a second undo replaces the first note) and
+folds it with `noticed`, which keeps the last text while it fades, so the
+words leave with the note rather than vanishing first. `hks-notice` sits at
+the top of the screen like the placement hint, on the motion tokens, with
+`role="status"`. ⌘Z, the navigator, the terminal and the History window all
+move the one cursor, so all of them are named the same way.
 
 ## Presenting and close-ups
 

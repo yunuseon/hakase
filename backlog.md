@@ -5,18 +5,6 @@ says what done looks like. When an item lands, delete it here and describe the
 result in `AGENTS.md`, which says how the app _is_; this file says what is
 next. An idea that is not decided yet belongs in a conversation, not here.
 
-## Feinschliff 3: full screen and feel
-
-- **Present a picture full screen** (Sketch, Scene, pedals, Output): browser
-  full screen, live, on its clock, Esc to leave.
-- **Zoom to a window** with one key, and back.
-- **Motion**: a sliding highlight under the selected tab or choice, a slight
-  press on controls, sections that open with a height animation, readouts that
-  glide, all on the motion tokens so reduced motion turns them off.
-- **Feedback for unseen actions**: a quiet note when ⌘Z or a command acts out
-  of view ("Undid: Placed Groovebox").
-- **New windows open in free space**, and **Tidy** nudges overlaps apart.
-
 ## Recipes that attach to what is selected
 
 Decided with the gallery: a Learn recipe is placed today as a template with a

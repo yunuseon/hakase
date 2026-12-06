@@ -285,7 +285,6 @@ const roomed$ = (room$: Observable<Room>) =>
         ),
     );
 
-// Every sound store plays, window or not: what a store sounds like is the core's, the speakers are this effect's.
 export const sound$ = (
     { strips$, playedIn, clockIn, mutedIn, effects$, routes$, effectIn, room$ }: Reads,
     listening$: Observable<boolean>,

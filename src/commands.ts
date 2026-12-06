@@ -45,6 +45,7 @@ export type Picked =
               | 'select-programs'
               | 'paste'
               | 'fit'
+              | 'tidy'
               | 'reset'
               | 'minimap';
       };
@@ -57,6 +58,7 @@ const WORKSPACE = [
     'select-programs',
     'paste',
     'fit',
+    'tidy',
     'reset',
     'minimap',
 ] as const;
@@ -118,6 +120,7 @@ export const commandsOf = (
     command('Edit', 'workspace:add-section', 'Paint section area', ICONS.area),
     command('Edit', 'workspace:erase-sections', 'Erase section area', ICONS.erase),
     command('View', 'workspace:fit', 'Fit everything in view', ICONS.fit),
+    command('View', 'workspace:tidy', 'Tidy overlapping windows', ICONS.tidy),
     command('View', 'workspace:reset', 'Zoom to 100%', ICONS.zoomIn, '⌘0'),
     command('View', 'workspace:minimap', 'Expand or collapse the map', ICONS.collapse),
     ...Object.keys(appearances).map(name =>
@@ -225,6 +228,8 @@ const workspaceAction = (
             return { kind: 'zoom-step', command: 'reset', viewport };
         case 'minimap':
             return { kind: 'toggle-minimap' };
+        case 'tidy':
+            return { kind: 'tidy' };
     }
 };
 
