@@ -1,5 +1,14 @@
-import { combineLatest, merge } from 'rxjs';
-import { distinctUntilChanged, map, scan, shareReplay, startWith, switchMap } from 'rxjs/operators';
+import { combineLatest, concat, merge, of, timer } from 'rxjs';
+import {
+    distinctUntilChanged,
+    map,
+    mergeMap,
+    pairwise,
+    scan,
+    shareReplay,
+    startWith,
+    switchMap,
+} from 'rxjs/operators';
 import { variables } from '../appearance.ts';
 import { HksCanvas } from '../components/canvas/canvas.component.ts';
 import { HksNavigator } from '../components/navigator/navigator.component.ts';
@@ -10,6 +19,9 @@ import { HksPlacement } from '../components/placement/placement.component.ts';
 import { HksWelcome } from '../components/welcome/welcome.component.ts';
 import { HksGallery } from '../components/gallery/gallery.component.ts';
 import { HksTerminal } from '../components/terminal/terminal.component.ts';
+import { HksNotice } from '../components/notice/notice.component.ts';
+import { noticed, quiet } from '../components/notice/notice.ts';
+import { NOTICE_MS, noticeOf } from '../notices.ts';
 import type { TerminalGraph } from './terminal.graph.ts';
 import { ICONS } from '../shared/ui/icons.ts';
 import { galleryView, reduceGallery, startGallery } from '../model/gallery.ts';
@@ -89,6 +101,10 @@ export const mountChrome = () => {
     terminal.slot = 'chrome';
     canvas.append(terminal);
 
+    const notice = new HksNotice();
+    notice.slot = 'chrome';
+    canvas.append(notice);
+
     const framing$ = combineLatest([
         viewport$,
         observeResize$(navigator).pipe(startWith(null)),
@@ -113,6 +129,7 @@ export const mountChrome = () => {
         welcome,
         gallery,
         terminal,
+        notice,
         framing$,
     };
 };
@@ -147,6 +164,7 @@ export const connectChrome$ = ({
     gallery,
     terminal,
     terminalView$,
+    notice,
     paletteOpen$,
     drawing$,
     workspace$,
@@ -178,6 +196,19 @@ export const connectChrome$ = ({
             workspace$.pipe(map(({ processes }) => welcomeOf(processes.length, STARTERS))),
         ),
         terminal.connect$(terminalView$),
+        notice.connect$(
+            history$.pipe(
+                pairwise(),
+                mergeMap(([before, after]) => {
+                    const text = noticeOf(before, after);
+
+                    return text === null ? [] : [text];
+                }),
+                switchMap(text => concat(of(text), timer(NOTICE_MS).pipe(map(() => null)))),
+                scan(noticed, quiet),
+                startWith(quiet),
+            ),
+        ),
         gallery.connect$(
             { title: 'Blueprints', icon: ICONS.blueprint },
             combineLatest([

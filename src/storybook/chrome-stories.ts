@@ -1,5 +1,5 @@
 import { ICONS } from '../shared/ui/icons.ts';
-import { combineLatest, merge, of, timer } from 'rxjs';
+import { combineLatest, EMPTY, merge, of, timer } from 'rxjs';
 import { coarsePointer$, fromDocumentEvent$, remScale$ } from '../lib/rx.ts';
 import {
     filter,
@@ -31,6 +31,9 @@ import { HksPlacement } from '../components/placement/placement.component.ts';
 import { HksWelcome } from '../components/welcome/welcome.component.ts';
 import { HksGallery } from '../components/gallery/gallery.component.ts';
 import { HksTerminal } from '../components/terminal/terminal.component.ts';
+import { HksNotice } from '../components/notice/notice.component.ts';
+import type { NoticeView } from '../components/notice/notice.ts';
+import { NOTICE_MS } from '../notices.ts';
 import { completed, said, type World } from '../language.ts';
 import { closedTerminal, reduceTerminal, type TerminalEvent } from '../model/terminal.ts';
 import { defaultWorkspace } from '../workspace.ts';
@@ -550,6 +553,39 @@ export const chromeStories: readonly Story[] = [
                         ),
                     ),
                 ),
+            };
+        },
+    },
+    {
+        id: 'notice',
+        title: 'Notice',
+        group: 'Workspace',
+        description:
+            'A quiet note at the top of the screen when an undo or redo acts on something that may be out of view, naming the step it took. It shows for a moment and fades; here it repeats.',
+        elements: ['hks-notice'],
+        variants: normal,
+        controls: [],
+        defaults,
+        height: 160,
+        action: null,
+        code: "const notice = new HksNotice();\nconst lifetime$ = notice.connect$(view$); // { text: 'Undid: Placed blueprint Groovebox', shown: true }",
+        create: () => {
+            const element = new HksNotice();
+
+            return {
+                element,
+                run$: element.connect$(
+                    timer(0, NOTICE_MS).pipe(
+                        map((index): NoticeView => ({
+                            text:
+                                index % 4 < 2
+                                    ? 'Undid: Placed blueprint Groovebox'
+                                    : 'Redid: Set Tone cutoff and 1 more',
+                            shown: index % 2 === 0,
+                        })),
+                    ),
+                ),
+                events$: EMPTY,
             };
         },
     },
