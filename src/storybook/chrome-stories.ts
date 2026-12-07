@@ -42,6 +42,7 @@ import { closedTerminal, reduceTerminal, type TerminalEvent } from '../model/ter
 import { defaultWorkspace } from '../workspace.ts';
 import { inputsFor } from '../declarations.ts';
 import { galleryView, isGalleryTab, reduceGallery, startGallery } from '../model/gallery.ts';
+import { attachingOf } from '../attach.ts';
 import { STARTERS } from '../starters.ts';
 import { welcomeOf } from '../welcome.ts';
 import { HksStateWiring } from '../components/state-wiring/state-wiring.component.ts';
@@ -520,12 +521,13 @@ export const chromeStories: readonly Story[] = [
         title: 'Blueprint gallery',
         group: 'Workspace',
         description:
-            'Every blueprint behind one launcher key: tabs by what it is for, Create filtered by medium, each card with its footprint and a size read off its window count. A pick starts placing; here it is logged.',
+            'Every blueprint behind one launcher key: tabs by what it is for, Create filtered by medium, each card with its footprint and a size read off its window count. With one window selected, the recipes it can take come first, each card showing only what it would add onto that window. A pick starts placing, or places beside the selection; here it is logged.',
         elements: ['hks-gallery'],
         variants: [
             { id: 'create', title: 'Create' },
             { id: 'daily', title: 'Daily' },
             { id: 'learn', title: 'Learn' },
+            { id: 'attaching', title: 'Learn, a sketch selected' },
             { id: 'mine', title: 'Mine, empty' },
         ],
         controls: [],
@@ -535,7 +537,23 @@ export const chromeStories: readonly Story[] = [
         code: "const gallery = new HksGallery();\nconst state$ = gallery.changes$.pipe(scan(reduceGallery, startGallery), startWith(startGallery));\nconst lifetime$ = gallery.connect$({ title: 'Blueprints', icon: ICONS.blueprint }, combineLatest([state$, blueprints$]).pipe(map(([state, saved]) => galleryView(state, STARTERS, saved.items))), opens$);\nconst picks$ = gallery.changes$.pipe(filter(change => change.kind === 'pick'));",
         create: ({ variant }) => {
             const element = new HksGallery();
-            const tab = isGalleryTab(variant) ? variant : 'create';
+            const tab = isGalleryTab(variant)
+                ? variant
+                : variant === 'attaching'
+                  ? 'learn'
+                  : 'create';
+            const attaching = attachingOf(
+                STARTERS,
+                variant === 'attaching'
+                    ? {
+                          id: 'sketch-1',
+                          name: 'sketch 1',
+                          program: 'sketch',
+                          store: 'sketch-1',
+                          clock: 'timeline',
+                      }
+                    : null,
+            );
             const seed = { ...startGallery, tab };
             const events$ = element.changes$.pipe(share());
 
@@ -546,7 +564,7 @@ export const chromeStories: readonly Story[] = [
                     events$.pipe(
                         scan(reduceGallery, seed),
                         startWith(seed),
-                        map(state => galleryView(state, STARTERS, [])),
+                        map(state => galleryView(state, STARTERS, [], attaching)),
                     ),
                     timer(50),
                 ),
@@ -693,7 +711,11 @@ export const chromeStories: readonly Story[] = [
             const world: World = {
                 workspace: defaultWorkspace({ width: 1400, height: 900 }, inputsFor),
                 clocks: new Map(),
-                blueprints: STARTERS.map(({ id, name }) => ({ id, name })),
+                blueprints: STARTERS.map(({ id, name, end }) => ({
+                    id,
+                    name,
+                    ...(end === undefined ? {} : { end }),
+                })),
                 surfaces: new Map(),
                 documents: {
                     tickets: new Map(),

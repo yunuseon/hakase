@@ -93,6 +93,7 @@ import {
 import { isProgramId, type ProgramId } from './protocol.ts';
 import {
     placed,
+    placedStores,
     reduceBlueprints,
     type BlueprintCommand,
     type Blueprints,
@@ -108,7 +109,8 @@ import {
     type Tickets,
 } from './shared/tickets.ts';
 import { emptyAgenda } from './model/agenda.ts';
-import { storeInputOf, type InputsFor } from './inputs.ts';
+import { playbackBinding, storeInputOf, type InputsFor } from './inputs.ts';
+import { attached } from './attach.ts';
 import { reduceLibrary, type FormulaId, type Library, type LibraryCommand } from './library.ts';
 import type { ProcessId, Written } from './protocol.ts';
 import { viewOnly, type Settings } from './settings.ts';
@@ -238,7 +240,12 @@ export type DocumentAction =
       }
     | { readonly kind: 'library'; readonly command: LibraryCommand }
     | { readonly kind: 'blueprints'; readonly command: BlueprintCommand }
-    | { readonly kind: 'place'; readonly blueprint: string; readonly view: Rect }
+    | {
+          readonly kind: 'place';
+          readonly blueprint: string;
+          readonly view: Rect;
+          readonly onto?: ProcessId;
+      }
     | {
           readonly kind: 'paste';
           readonly blueprint: Captured;
@@ -1113,10 +1120,38 @@ const reduceDocuments =
                 );
             case 'place': {
                 const blueprint = blueprintIn(documents.blueprints, action.blueprint);
+                const target = documents.workspace.processes.find(({ id }) => id === action.onto);
+                const onto =
+                    blueprint === undefined || target === undefined
+                        ? null
+                        : attached(blueprint, {
+                              program: target.program,
+                              store: target.store,
+                              clock:
+                                  playbackBinding(
+                                      inputsFor(target.program),
+                                      target.store,
+                                      target.follows,
+                                  )?.store ?? 'timeline',
+                          });
 
-                return blueprint === undefined
-                    ? documents
-                    : placed(documents, blueprint, action.view, seq, inputsFor);
+                if (blueprint === undefined || (action.onto !== undefined && onto === null)) {
+                    return documents;
+                }
+                if (onto === null || target === undefined) {
+                    return placed(documents, blueprint, action.view, seq, inputsFor);
+                }
+                const storeOf = placedStores(onto.blueprint, seq, onto.bound);
+
+                return onto.links.reduce(
+                    (all, [param, source]) =>
+                        reduceDocuments(inputsFor)(
+                            all,
+                            { kind: 'link', store: target.store, param, source: storeOf(source) },
+                            seq,
+                        ),
+                    placed(documents, onto.blueprint, action.view, seq, inputsFor, onto.bound),
+                );
             }
             case 'formula':
                 return documents.formulas.get(action.formula)?.value === action.text
@@ -1340,7 +1375,11 @@ const labelOfDocument = (action: DocumentAction, before: Documents): string => {
         case 'paste':
             return `Pasted ${action.blueprint.windows.length} programs`;
         case 'place':
-            return `Placed blueprint ${blueprintIn(before.blueprints, action.blueprint)?.name ?? ''}`;
+            return `Placed blueprint ${blueprintIn(before.blueprints, action.blueprint)?.name ?? ''}${
+                action.onto === undefined
+                    ? ''
+                    : ` onto ${storeName(before.registry, before.workspace.processes.find(({ id }) => id === action.onto)?.store ?? '')}`
+            }`;
         case 'formula':
             return `Edited formula ${before.library.items.find(({ id }) => id === action.formula)?.label ?? action.formula}`;
         case 'theme':

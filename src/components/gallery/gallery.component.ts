@@ -92,12 +92,20 @@ const TEMPLATE = ({ key, view }: Shown) =>
                                 class="card"
                                 type="button"
                                 data-blueprint=${card.id}
-                                title=${`Place ${card.name}`}
+                                title=${
+                                    card.onto === null
+                                        ? `Place ${card.name}`
+                                        : `Place ${card.name} onto ${card.onto}`
+                                }
                             >
                                 ${Footprint(card)}
                                 <span class="name">${card.name}</span>
-                                <span class="ui-badge size" data-size=${card.sizeClass}
-                                    >${card.sizeClass} · ${card.count}</span
+                                <span
+                                    class="ui-badge size"
+                                    data-size=${card.sizeClass}
+                                    ?data-onto=${card.onto !== null}
+                                    >${card.onto === null ? card.sizeClass : `onto ${card.onto}`} ·
+                                    ${card.count}</span
                                 >
                                 <span class="summary">${card.summary}</span>
                             </button>

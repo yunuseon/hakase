@@ -210,7 +210,11 @@ export const terminalOf = ({
         map(([workspace, clocks, saved, surfaces, documents, now, steps, { urls }]) => ({
             workspace,
             clocks,
-            blueprints: [...STARTERS, ...saved.items].map(({ id, name }) => ({ id, name })),
+            blueprints: [...STARTERS, ...saved.items].map(({ id, name, end }) => ({
+                id,
+                name,
+                ...(end === undefined ? {} : { end }),
+            })),
             surfaces,
             documents,
             now,
@@ -1011,7 +1015,11 @@ export const terminalOf = ({
             ),
         ),
         terminalPlaces$: requests$.pipe(
-            mergeMap(request => (request.kind === 'place' ? [request.blueprint] : [])),
+            mergeMap(request =>
+                request.kind === 'place'
+                    ? [{ blueprint: request.blueprint, onto: request.onto ?? null }]
+                    : [],
+            ),
         ),
     };
 };

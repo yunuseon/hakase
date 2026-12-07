@@ -39,7 +39,10 @@ const world: World = {
         ['timeline', initialClock],
         ['store-3', { ...initialClock, playing: true }],
     ]),
-    blueprints: [{ id: 'starter-groovebox', name: 'Groovebox' }],
+    blueprints: [
+        { id: 'starter-groovebox', name: 'Groovebox' },
+        { id: 'starter-lfo', name: 'LFO on a knob', end: { programs: ['sketch', 'scene'] } },
+    ],
     surfaces: new Map(),
     documents: {
         tickets: new Map(),
@@ -81,6 +84,15 @@ describe('the command language', () => {
         expect(said('place groovebox', world).requests).toEqual([
             { kind: 'place', blueprint: 'starter-groovebox' },
         ]);
+        expect(said('place lfo on a knob onto "sketch 1"', world).requests).toEqual([
+            {
+                kind: 'place',
+                blueprint: 'starter-lfo',
+                onto: namedWindows(world.workspace).find(({ name }) => name === 'sketch 1')?.id,
+            },
+        ]);
+        expect(said('place groovebox onto "sketch 1"', world).reply.error).toBe(true);
+        expect(said('place groovebox onto nowhere', world).reply.error).toBe(true);
         expect(said('undo 3', world)).toMatchObject({
             requests: [{ kind: 'run' }, { kind: 'run' }],
             reply: { lines: ['undid: Placed blueprint Groovebox', 'undid: Opened sketch'] },

@@ -1,4 +1,6 @@
-import { freeSpot } from './layout/free-space.ts';
+import { freeSpot, GAP } from './layout/free-space.ts';
+import { attached } from './attach.ts';
+import type { ProcessId } from './protocol.ts';
 import { boxOf, type Workspace } from './workspace.ts';
 import type { GhostView } from './components/placement/placement.ts';
 import type { Size } from './layout/frame.ts';
@@ -18,6 +20,7 @@ type Placing =
           readonly blueprint: string | Blueprint;
           readonly at: Point;
           readonly view: Rect | null;
+          readonly onto: ProcessId | null;
       };
 
 export type PlacingAction =
@@ -31,6 +34,7 @@ export type PlacingAction =
           readonly blueprint: string | Blueprint;
           readonly at: Point;
           readonly view: Rect | null;
+          readonly onto: ProcessId | null;
       }
     | { readonly kind: 'move'; readonly at: Point }
     | { readonly kind: 'drop'; readonly at: Point }
@@ -48,12 +52,19 @@ export const reducePlacing = (placing: Placing, action: PlacingAction): Placing 
                 blueprint: action.blueprint,
                 at: action.at,
                 view: action.view,
+                onto: action.onto,
             };
         case 'move':
             return placing.mode === 'placing' ? { ...placing, at: action.at } : placing;
         case 'drop':
             return placing.mode === 'placing'
-                ? { mode: 'dropped', blueprint: placing.blueprint, at: action.at, view: null }
+                ? {
+                      mode: 'dropped',
+                      blueprint: placing.blueprint,
+                      at: action.at,
+                      view: null,
+                      onto: null,
+                  }
                 : placing;
         case 'cancel':
             return placing.mode === 'idle' ? placing : idle;
@@ -108,5 +119,37 @@ export const ghostOf = (
                 height: frame.height,
             }),
         ),
+    };
+};
+
+export const besideOf = (
+    blueprint: Blueprint,
+    id: ProcessId,
+    { processes }: Pick<Workspace, 'processes'>,
+): { readonly view: Rect; readonly onto: ProcessId } | null => {
+    const target = processes.find(process => process.id === id);
+    const onto =
+        target === undefined
+            ? null
+            : attached(blueprint, {
+                  program: target.program,
+                  store: target.store,
+                  clock: 'timeline',
+              });
+
+    if (target === undefined || onto === null) {
+        return null;
+    }
+    const box = boxOf(target);
+    const { width, height } = onto.blueprint.size;
+
+    return {
+        onto: id,
+        view: freeSpot(processes.map(boxOf), {
+            x: box.x - GAP - width,
+            y: box.y,
+            width,
+            height,
+        }),
     };
 };

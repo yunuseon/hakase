@@ -14,7 +14,7 @@ import { scriptOf } from '../copy-script.ts';
 import { linkedOf } from '../documents.ts';
 import type { Section } from '../shared/properties.ts';
 import { worldRectangle } from '../components/section-drawing/section-drawing.ts';
-import { freeView, idle, reducePlacing, type PlacingAction } from '../placing.ts';
+import { besideOf, freeView, idle, reducePlacing, type PlacingAction } from '../placing.ts';
 import type { ProcessSignal } from '../process.ts';
 import type { AppSignal } from '../protocol.ts';
 import type { ProcessId } from '../protocol.ts';
@@ -33,7 +33,10 @@ type Reads = Pick<Chrome, 'canvas' | 'placement' | 'gallery' | 'framing$'> &
         readonly signals$: Observable<ProcessSignal>;
         readonly inputs$: Observable<AppSignal>;
         readonly surfaces$: Observable<ReadonlyMap<ProcessId, readonly Section[]>>;
-        readonly terminalPlaces$: Observable<string>;
+        readonly terminalPlaces$: Observable<{
+            readonly blueprint: string;
+            readonly onto: ProcessId | null;
+        }>;
     };
 
 const noSelection: readonly ProcessId[] = [];
@@ -141,30 +144,41 @@ export const selectionOf = ({
             gallery.changes$.pipe(mergeMap(change => (change.kind === 'pick' ? [change.id] : []))),
             picked$.pipe(mergeMap(picked => (picked.kind === 'place' ? [picked.blueprint] : []))),
         ).pipe(
-            withLatestFrom(framing$),
-            map(([blueprint, viewport]): PlacingAction => ({
-                kind: 'start',
-                blueprint,
-                at: centreOf(viewport),
-            })),
+            withLatestFrom(framing$, selectedIds$, documents$),
+            map(([blueprint, viewport, ids, documents]): PlacingAction => {
+                const at = centreOf(viewport);
+                const chosen = blueprintIn(documents.blueprints, blueprint);
+                const [only] = ids;
+                const beside =
+                    chosen === undefined || only === undefined || ids.length > 1
+                        ? null
+                        : besideOf(chosen, only, documents.workspace);
+
+                return beside === null
+                    ? { kind: 'start', blueprint, at }
+                    : { kind: 'place', blueprint, at, ...beside };
+            }),
         ),
         terminalPlaces$.pipe(
             withLatestFrom(framing$, documents$),
-            map(([blueprint, viewport, documents]): PlacingAction => {
+            map(([{ blueprint, onto }, viewport, documents]): PlacingAction => {
                 const at = centreOf(viewport);
-                const chosen =
-                    typeof blueprint === 'string'
-                        ? blueprintIn(documents.blueprints, blueprint)
-                        : blueprint;
+                const chosen = blueprintIn(documents.blueprints, blueprint);
+                const beside =
+                    chosen === undefined || onto === null
+                        ? null
+                        : besideOf(chosen, onto, documents.workspace);
 
                 return {
                     kind: 'place',
                     blueprint,
                     at,
                     view:
-                        chosen === undefined
+                        beside?.view ??
+                        (chosen === undefined
                             ? null
-                            : freeView(chosen.size, at, documents.workspace),
+                            : freeView(chosen.size, at, documents.workspace)),
+                    onto,
                 };
             }),
         ),

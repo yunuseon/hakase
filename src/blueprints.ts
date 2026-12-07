@@ -21,7 +21,7 @@ import { enveloped } from './envelopes.ts';
 import { parseBox, type Box } from './boxes.ts';
 import type { Bindings, InputsFor } from './inputs.ts';
 import { isCustomId, isFormulaId, type CustomId, type FormulaId, type Library } from './library.ts';
-import { isProgramId } from './protocol.ts';
+import { isProgramId, type ProgramId } from './protocol.ts';
 import { parseSettings, type Settings } from './settings.ts';
 import { parsePicture } from './shared/picture.ts';
 import { parseSignal, reachedFrom, type Linked, type Signal } from './shared/signal.ts';
@@ -102,7 +102,13 @@ export type Captured = {
     readonly links: readonly Link[];
 };
 
-export type Blueprint = Captured & { readonly id: string };
+export type OpenEnd = {
+    readonly store: StoreId;
+    readonly programs: readonly ProgramId[];
+    readonly params: readonly string[];
+};
+
+export type Blueprint = Captured & { readonly id: string; readonly end?: OpenEnd };
 
 export type Blueprints = { readonly items: readonly Blueprint[] };
 
@@ -318,21 +324,29 @@ const formulaIdsIn = (library: Library, formulas: readonly BlueprintFormula[]) =
         },
     );
 
+export const placedStores = (
+    { stores }: Pick<Blueprint, 'stores'>,
+    seq: number,
+    bound: ReadonlyMap<StoreId, StoreId> = new Map(),
+) => {
+    const storeIds = new Map(stores.map(({ id }, index) => [id, `store-${seq}-${index + 1}`]));
+
+    return (id: StoreId): StoreId => bound.get(id) ?? storeIds.get(id) ?? id;
+};
+
 export const placed = (
     documents: Documents,
     blueprint: Blueprint,
     view: Rect,
     seq: number,
     inputsFor: InputsFor,
+    bound: ReadonlyMap<StoreId, StoreId> = new Map(),
 ): Documents => {
     const { workspace, registry: kept } = documents;
-    const storeIds = new Map(
-        blueprint.stores.map(({ id }, index) => [id, `store-${seq}-${index + 1}`]),
-    );
     const windowIds = new Map(
         blueprint.windows.map(({ id, program }, index) => [id, `${program}-${seq}-${index + 1}`]),
     );
-    const storeOf = (id: StoreId) => storeIds.get(id) ?? id;
+    const storeOf = placedStores(blueprint, seq, bound);
     const sourceOf = (id: StoreId | null) => (id === null ? null : storeOf(id));
     const x = Math.round(view.x + (view.width - blueprint.size.width) / 2);
     const y = Math.round(view.y + (view.height - blueprint.size.height) / 2);

@@ -263,7 +263,11 @@ export const actionLines = (
         case 'place': {
             const blueprint = blueprintIn(before.blueprints, action.blueprint);
 
-            return blueprint === undefined ? [] : [`place ${quoted(blueprint.name)}`];
+            const onto = action.onto === undefined ? undefined : windowWord(was, action.onto);
+
+            return blueprint === undefined
+                ? []
+                : [`place ${quoted(blueprint.name)}${onto === undefined ? '' : ` onto ${onto}`}`];
         }
         case 'look':
             return [`look ${action.name}`];

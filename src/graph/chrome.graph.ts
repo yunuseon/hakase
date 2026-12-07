@@ -10,6 +10,8 @@ import {
     switchMap,
 } from 'rxjs/operators';
 import { variables } from '../appearance.ts';
+import { attachingOf, sameAimed, type Aimed } from '../attach.ts';
+import { namedWindows } from '../language.ts';
 import { HksCanvas } from '../components/canvas/canvas.component.ts';
 import { HksNavigator } from '../components/navigator/navigator.component.ts';
 import type { SoundState } from './sound.graph.ts';
@@ -251,7 +253,30 @@ export const connectChrome$ = ({
             combineLatest([
                 gallery.changes$.pipe(scan(reduceGallery, startGallery), startWith(startGallery)),
                 blueprints$,
-            ]).pipe(map(([state, saved]) => galleryView(state, STARTERS, saved.items))),
+                combineLatest([selectedIds$, workspace$]).pipe(
+                    map(([ids, workspace]): Aimed | null => {
+                        const [only] = ids;
+                        const process = workspace.processes.find(({ id }) => id === only);
+                        const name = namedWindows(workspace).find(({ id }) => id === only)?.name;
+
+                        return ids.length !== 1 || process === undefined || name === undefined
+                            ? null
+                            : {
+                                  id: process.id,
+                                  name,
+                                  program: process.program,
+                                  store: process.store,
+                                  clock: 'timeline',
+                              };
+                    }),
+                    distinctUntilChanged(sameAimed),
+                    map(aimed => attachingOf(STARTERS, aimed)),
+                ),
+            ]).pipe(
+                map(([state, saved, attaching]) =>
+                    galleryView(state, STARTERS, saved.items, attaching),
+                ),
+            ),
             welcome.everything$,
         ),
         sectionDrawing.connect$(drawing$),

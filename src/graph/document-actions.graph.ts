@@ -56,7 +56,11 @@ export const documentActions$ = ({
                     : [
                           {
                               ...(typeof blueprint === 'string'
-                                  ? { kind: 'place' as const, blueprint }
+                                  ? {
+                                        kind: 'place' as const,
+                                        blueprint,
+                                        ...(dropped.onto === null ? {} : { onto: dropped.onto }),
+                                    }
                                   : { kind: 'paste' as const, blueprint }),
                               view: droppedView(chosen.size, dropped, workspace.camera),
                           },

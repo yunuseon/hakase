@@ -71,7 +71,10 @@ describe('starter blueprints', () => {
         expect(
             parseBlueprints(JSON.parse(JSON.stringify({ items: STARTERS })), inputsFor).items,
         ).toEqual(
-            STARTERS.map(({ summary: _, kind: _kind, medium: _medium, ...blueprint }) => blueprint),
+            STARTERS.map(
+                ({ summary: _, kind: _kind, medium: _medium, end: _end, ...blueprint }) =>
+                    blueprint,
+            ),
         );
         expect(new Set(STARTERS.map(({ id }) => id)).size).toBe(STARTERS.length);
     });

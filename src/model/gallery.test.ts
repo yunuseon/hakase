@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { galleryView, reduceGallery, sizeClassOf, startGallery } from './gallery.ts';
 import { STARTERS } from '../starters.ts';
+import { attachingOf } from '../attach.ts';
 
 describe('the gallery', () => {
     it('sizes a blueprint by how many windows it opens', () => {
@@ -59,5 +60,23 @@ describe('the gallery', () => {
         expect(reduceGallery(startGallery, { kind: 'pick', id: 'starter-today' })).toBe(
             startGallery,
         );
+    });
+
+    it('puts the recipes a selected window takes first, each as what it would add', () => {
+        const learn = reduceGallery(startGallery, { kind: 'tab', tab: 'learn' });
+        const attaching = attachingOf(STARTERS, {
+            id: 'sketch-1',
+            name: 'sketch 1',
+            program: 'sketch',
+            store: 'sketch-1',
+            clock: 'timeline',
+        });
+        const [first, ...rest] = galleryView(learn, STARTERS, [], attaching).cards;
+        const lfo = rest.find(card => card.id === 'starter-lfo') ?? first;
+
+        expect(first?.onto).toBe('sketch 1');
+        expect(lfo).toMatchObject({ onto: 'sketch 1', count: 1 });
+        expect(rest.filter(card => card.onto === null).length).toBeGreaterThan(0);
+        expect(attaching.has('starter-melody')).toBe(false);
     });
 });

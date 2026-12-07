@@ -25,7 +25,13 @@ describe('placing a blueprint', () => {
                 { kind: 'drop', at: { x: 70, y: 80 } },
                 { kind: 'move', at: { x: 0, y: 0 } },
             ]),
-        ).toEqual({ mode: 'dropped', blueprint: 'blueprint-1', at: { x: 70, y: 80 }, view: null });
+        ).toEqual({
+            mode: 'dropped',
+            blueprint: 'blueprint-1',
+            at: { x: 70, y: 80 },
+            view: null,
+            onto: null,
+        });
     });
 
     it('places in one step from a welcome card, with nothing to follow first', () => {
@@ -35,12 +41,14 @@ describe('placing a blueprint', () => {
                 blueprint: 'starter-canon',
                 at: { x: 400, y: 300 },
                 view: { x: 100, y: 200, width: 400, height: 200 },
+                onto: null,
             }),
         ).toEqual({
             mode: 'dropped',
             blueprint: 'starter-canon',
             at: { x: 400, y: 300 },
             view: { x: 100, y: 200, width: 400, height: 200 },
+            onto: null,
         });
     });
 
@@ -109,7 +117,7 @@ describe('placing a blueprint', () => {
         expect(
             droppedView(
                 size,
-                { mode: 'dropped', blueprint: 'b', at: { x: 150, y: 100 }, view: null },
+                { mode: 'dropped', blueprint: 'b', at: { x: 150, y: 100 }, view: null, onto: null },
                 camera,
             ),
         ).toEqual(footprintAt(size, { x: 150, y: 100 }, camera));

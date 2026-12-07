@@ -66,6 +66,7 @@ export const reduceGallery = (state: GalleryState, event: GalleryEvent): Gallery
 type GalleryCard = {
     readonly id: string;
     readonly name: string;
+    readonly onto: string | null;
     readonly summary: string;
     readonly sizeClass: SizeClass;
     readonly count: number;
@@ -92,9 +93,20 @@ export type GalleryView = {
     readonly empty: string | null;
 };
 
-const cardOf = (blueprint: Placeable, summary: string, medium: Medium | null): GalleryCard => ({
+export type Attaching = ReadonlyMap<
+    string,
+    { readonly onto: string; readonly blueprint: Placeable }
+>;
+
+const cardOf = (
+    blueprint: Placeable,
+    summary: string,
+    medium: Medium | null,
+    onto: string | null = null,
+): GalleryCard => ({
     id: blueprint.id,
     name: blueprint.name,
+    onto,
     summary,
     sizeClass: sizeClassOf(blueprint.windows.length),
     count: blueprint.windows.length,
@@ -109,19 +121,32 @@ const cardOf = (blueprint: Placeable, summary: string, medium: Medium | null): G
 });
 
 const bySize = (a: GalleryCard, b: GalleryCard) =>
+    Number(a.onto === null) - Number(b.onto === null) ||
     SIZES.indexOf(a.sizeClass) - SIZES.indexOf(b.sizeClass);
 
 export const galleryView = (
     { tab, medium }: GalleryState,
     shelved: readonly Shelved[],
     saved: readonly Placeable[],
+    attaching: Attaching = new Map(),
 ): GalleryView => {
     const inTab = (each: GalleryTab) =>
         each === 'mine'
             ? saved.map(blueprint => cardOf(blueprint, `${blueprint.windows.length} windows`, null))
             : shelved
                   .filter(({ kind }) => kind === each)
-                  .map(starter => cardOf(starter, starter.summary, starter.medium));
+                  .map(starter => {
+                      const onto = attaching.get(starter.id);
+
+                      return onto === undefined
+                          ? cardOf(starter, starter.summary, starter.medium)
+                          : cardOf(
+                                { ...onto.blueprint, id: starter.id, name: starter.name },
+                                starter.summary,
+                                starter.medium,
+                                onto.onto,
+                            );
+                  });
     const all = inTab(tab);
     const media = MEDIA.filter(each => all.some(card => card.medium === each));
     const cards = all.filter(card => medium === null || card.medium === medium).sort(bySize);

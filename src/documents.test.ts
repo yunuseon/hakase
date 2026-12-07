@@ -12,6 +12,8 @@ import {
     type TimeCommand,
 } from './documents.ts';
 import { inputsFor } from './declarations.ts';
+import { besideOf } from './placing.ts';
+import { blueprintIn } from './starters.ts';
 import { emptyLibrary } from './library.ts';
 import { emptyBlueprints } from './blueprints.ts';
 import { defaultSketch } from './settings.ts';
@@ -70,7 +72,7 @@ const drag = (id: string, steps: number): DocumentAction[] => [
     act({ kind: 'raise', id }),
     ...Array.from({ length: steps }, () => act({ kind: 'move', id, dx: 10, dy: 0 })),
 ];
-const launch = (program: 'bookmarks' | 'sketch' | 'tickets') =>
+const launch = (program: 'bookmarks' | 'sketch' | 'tickets' | 'voice' | 'signal') =>
     act({ kind: 'launch', program, size: { width: 300, height: 300 }, viewport });
 const labels = (history: History) => entriesOf(history).map(({ label }) => label);
 
@@ -827,5 +829,71 @@ describe('a session across a jump', () => {
         expect(undone.present.workspace.processes).toHaveLength(
             opened.present.workspace.processes.length - 1,
         );
+    });
+});
+
+describe('a recipe placed onto a window', () => {
+    const view = { x: 0, y: 0, width: 400, height: 400 };
+    const onto = (history: History, blueprint: string, id: string) =>
+        run(history, [{ kind: 'place', blueprint, view, onto: id }]);
+    const added = (before: History, after: History) =>
+        after.present.workspace.processes.slice(before.present.workspace.processes.length);
+
+    it('brings only what plays the open end, on its clock, linked in one step', () => {
+        const start = run(fresh(), [launch('sketch')]);
+        const sketch = start.present.workspace.processes.at(-1);
+        const after = onto(start, 'starter-lfo', sketch?.id ?? '');
+        const [signal, ...rest] = added(start, after);
+
+        expect(rest).toEqual([]);
+        expect(signal).toMatchObject({
+            program: 'signal',
+            follows: { playback: { kind: 'playback', store: 'timeline' } },
+        });
+        expect(after.present.sketchLinks.get(sketch?.store ?? '')?.sources.k1).toBe(signal?.store);
+        expect(after.present.signals.get(signal?.store ?? '')).toMatchObject({ depth: 0.45 });
+        expect(labels(after).at(-1)).toMatch(/^Placed blueprint LFO on a knob onto /);
+        const undone = run(after, [{ kind: 'undo' }]).present;
+
+        expect(undone.workspace.processes).toEqual(start.present.workspace.processes);
+        expect(undone.sketchLinks).toEqual(start.present.sketchLinks);
+        expect(undone.signals).toEqual(start.present.signals);
+    });
+
+    it('wires a recipe that reads the end, and keeps a clock it is read on', () => {
+        const start = run(fresh(), [launch('voice'), launch('sketch')]);
+        const [voice, sketch] = start.present.workspace.processes.slice(-2);
+        const echoed = onto(start, 'starter-echo', voice?.id ?? '');
+        const [space, ...more] = added(start, echoed);
+        const lit = onto(start, 'starter-day-light', sketch?.id ?? '');
+
+        expect(more).toEqual([]);
+        expect(echoed.present.pedals.get(space?.store ?? '')?.sources.in).toBe(voice?.store);
+        expect(
+            added(start, lit)
+                .map(({ program }) => program)
+                .sort(),
+        ).toEqual(['signal', 'timeline']);
+    });
+
+    it('lands beside the window it plays, on its left', () => {
+        const start = run(fresh(), [launch('sketch')]);
+        const sketch = start.present.workspace.processes.at(-1);
+        const lfo = blueprintIn(start.present.blueprints, 'starter-lfo');
+        const beside =
+            lfo === undefined ? null : besideOf(lfo, sketch?.id ?? '', start.present.workspace);
+
+        expect(beside?.onto).toBe(sketch?.id);
+        expect((beside?.view.x ?? 0) + (beside?.view.width ?? 0)).toBeLessThan(
+            sketch?.frame.x ?? 0,
+        );
+        expect(beside?.view).toMatchObject({ width: 360, height: 236 });
+    });
+
+    it('is refused onto a window the recipe cannot play', () => {
+        const start = run(fresh(), [launch('tickets')]);
+        const tickets = start.present.workspace.processes.at(-1)?.id ?? '';
+
+        expect(onto(start, 'starter-lfo', tickets)).toBe(start);
     });
 });

@@ -3541,6 +3541,43 @@ and a medium.
   delay, so a reset lands a tick after its pulse: a test holds the row), and
   the Logic primer.
 
+**A recipe attaches to what is selected.** A Learn recipe declares its
+**open end** (`end` on its `Blueprint`, `OpenEnd` in `blueprints.ts`): which
+of its stores stands for your window, the programs that may stand there, and
+which of that store's inputs the recipe plays. LFO's is a sketch or scene's
+k1, Strobe's a colour map's amount, Picture to melody's a voice's pitch, Day
+light's and Paint a field's a sketch's colour and paint, Sidechain's a voice
+or drum machine's volume, and Echo send's a voice or drum machine with no
+input at all, because its echo _reads_ the end. With one window selected that
+a recipe can play, the gallery puts that recipe first and shows the card as
+what it would add (`onto sketch 1 · 1`), and a pick places at once, beside
+the window, with no ghost. `place <blueprint> onto <window>` says the same.
+Four choices hold it together:
+
+- **What comes along is derived, never listed** (`attached` in
+  `src/attach.ts`, pure): everything the played inputs follow and everything
+  that reads the end, followed through the recipe's links with the end's own
+  document taken out, so what fed the recipe's own sketch (Echo's melody,
+  Strobe's rings) stays behind. A recipe's own clock goes too: every window
+  it played on a loop of its own plays on the target's clock instead, the
+  `bound` map that `placed` reads before it names new stores. A clock the
+  recipe _reads on_ (Day light's day) is followed like any source, and keeps
+  its timeline.
+- **It is one step.** `place` carries `onto`; the reducer trims the
+  blueprint, places it with the end and the clocks bound to the target's
+  stores, and links each played input through the ordinary `link` case, so
+  the kind and loop checks are the ones a hand-made wire meets, and one ⌘Z
+  takes all of it back. A recipe that cannot play the window is refused, in
+  the reducer and, with a reason, by the language, which reads each
+  blueprint's end from the `World`.
+- **Your documents are never overwritten.** The end's own document in the
+  recipe (the vortex formula, the marimba) is dropped, not copied over yours;
+  only the inputs the recipe plays are linked. So a k1 follows the sine even
+  when your formula reads no k1, which the sketch's empty Parameters says.
+- **It lands where its wires face.** `besideOf` places the trimmed recipe on
+  the window's left, its outputs towards the inputs it plays, or the nearest
+  free spot to that, and the camera flies there as after any placement.
+
 They are listed above the saved ones, and
 cannot be renamed or deleted, like built-in formulas; `blueprintIn` is the one
 lookup, so placing, the ghost and the history label all find them. Like the

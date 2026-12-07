@@ -41,7 +41,7 @@ export type Request =
     | { readonly kind: 'run'; readonly id: string; readonly text: string | null }
     | { readonly kind: 'signal'; readonly signal: AppSignal }
     | { readonly kind: 'document'; readonly action: DocumentAction }
-    | { readonly kind: 'place'; readonly blueprint: string }
+    | { readonly kind: 'place'; readonly blueprint: string; readonly onto?: ProcessId }
     | { readonly kind: 'told'; readonly to: ProcessId; readonly change: PropertyChange }
     | { readonly kind: 'workspace'; readonly action: WorkspaceAction }
     | { readonly kind: 'cd'; readonly at: ProcessId | null }
@@ -58,7 +58,11 @@ type Said = { readonly requests: readonly Request[]; readonly reply: Reply };
 export type World = {
     readonly workspace: Workspace;
     readonly clocks: ReadonlyMap<StoreId, Clock>;
-    readonly blueprints: readonly { readonly id: string; readonly name: string }[];
+    readonly blueprints: readonly {
+        readonly id: string;
+        readonly name: string;
+        readonly end?: { readonly programs: readonly string[] };
+    }[];
     readonly surfaces: ReadonlyMap<ProcessId, readonly Section[]>;
     readonly documents: Pick<
         Documents,
@@ -128,8 +132,8 @@ export const COMMANDS: readonly Spec[] = [
     spec(
         'place',
         ['blueprint'],
-        'place <blueprint>',
-        'place a blueprint in the middle of the view',
+        'place <blueprint> [onto <window>]',
+        'place a blueprint in the middle of the view, or a recipe onto a window it plays',
     ),
     spec('go', ['place'], 'go <window or section>', 'fly to a window or a section', ['locate']),
     spec('fit', [], 'fit', 'fit every window in view'),
@@ -1480,14 +1484,35 @@ export const said = (text: string, world: World, context: Context = SESSION): Sa
                       );
         }
         case 'place': {
-            const wanted = norm(tail);
+            const at = rest.findIndex(word => norm(word) === 'onto');
+            const named = at < 0 ? tail : rest.slice(0, at).join(' ');
+            const wanted = norm(named);
             const blueprint = world.blueprints.find(
-                ({ id, name }) => id === tail || norm(name) === wanted,
+                ({ id, name }) => id === named || norm(name) === wanted,
             );
+            const target = at < 0 ? undefined : windowCalled(world, rest.slice(at + 1).join(' '));
 
             return blueprint === undefined
-                ? refused(`no blueprint ${tail}; blueprints lists them`)
-                : ok([{ kind: 'place', blueprint: blueprint.id }], `placed ${blueprint.name}`);
+                ? refused(`no blueprint ${named}; blueprints lists them`)
+                : at >= 0 && target === undefined
+                  ? refused(`no window ${rest.slice(at + 1).join(' ')}; ls lists them`)
+                  : target !== undefined &&
+                      !(blueprint.end?.programs ?? []).includes(target.program)
+                    ? refused(
+                          blueprint.end === undefined
+                              ? `${blueprint.name} has no open end to place onto a window`
+                              : `${blueprint.name} plays a ${blueprint.end.programs.join(' or ')}, not a ${target.program}`,
+                      )
+                    : ok(
+                          [
+                              {
+                                  kind: 'place',
+                                  blueprint: blueprint.id,
+                                  ...(target === undefined ? {} : { onto: target.id }),
+                              },
+                          ],
+                          `placed ${blueprint.name}${target === undefined ? '' : ` onto ${target.name}`}`,
+                      );
         }
         case 'spot':
             return spotted(world, tail);

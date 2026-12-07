@@ -88,6 +88,7 @@ export const RECIPES: readonly Starter[] = [
     {
         ...learn,
         id: 'starter-lfo',
+        end: { store: 'swirl', programs: ['sketch', 'scene'], params: ['k1'] },
         name: 'LFO on a knob',
         summary:
             'A slow sine plays a sketch knob, so the vortex breathes in and out. Any level can stand where the signal is: try a gate, a converter, another signal.',
@@ -120,6 +121,7 @@ export const RECIPES: readonly Starter[] = [
     {
         ...learn,
         id: 'starter-strobe',
+        end: { store: 'tint', programs: ['colourmap'], params: ['amount'] },
         name: 'Strobe',
         summary:
             'A pattern gate switches a colour map on and off on the beat: a bit is a level of 0 or 1, so anything that takes a level takes a gate.',
@@ -152,6 +154,7 @@ export const RECIPES: readonly Starter[] = [
     {
         ...learn,
         id: 'starter-melody',
+        end: { store: 'keys', programs: ['voice'], params: ['pitch'] },
         name: 'Picture to melody',
         summary:
             'How bright a ripple is becomes the note a marimba plays, gridded to sixteen steps so every note lands on the beat.',
@@ -205,6 +208,7 @@ export const RECIPES: readonly Starter[] = [
     {
         ...learn,
         id: 'starter-echo',
+        end: { store: 'bell', programs: ['voice', 'drums'], params: [] },
         name: 'Echo send',
         summary:
             'A bell melody through a ping-pong echo timed in the clock’s ticks: an effect is a pedal between a sound and the room.',
@@ -248,6 +252,7 @@ export const RECIPES: readonly Starter[] = [
     {
         ...learn,
         id: 'starter-day-light',
+        end: { store: 'sky', programs: ['sketch'], params: ['colour'] },
         name: 'Day light',
         medium: null,
         summary:
@@ -297,6 +302,7 @@ export const RECIPES: readonly Starter[] = [
     {
         ...learn,
         id: 'starter-paint-field',
+        end: { store: 'hills', programs: ['sketch'], params: ['paint'] },
         name: 'Paint a field',
         summary:
             'Paint on the left, and the relief on the right rises where the ink is: a formula reads a painting through paint(x, y).',
@@ -335,6 +341,7 @@ export const RECIPES: readonly Starter[] = [
     {
         ...learn,
         id: 'starter-sidechain',
+        end: { store: 'hum', programs: ['voice', 'drums'], params: ['volume'] },
         name: 'Sidechain',
         medium: null,
         summary:
