@@ -1841,6 +1841,52 @@ reload starts at "Opened the app". ⌘Z and ⇧⌘Z (or ⌘Y) come from the canv
 inside a shadow root is retargeted to its host, so `event.target` alone would
 steal the editor's own undo.
 
+## Every step says its command
+
+**The actions are the glue, so they are shown as the language.** Every step
+the History window lists carries the command lines that would do it again,
+`open signal as Tide`, `set "signal 5".depth 0.3`, `link Pool.k1 Tide`, in
+mono under its label, so using the app by hand teaches the language a script
+is written in. The History's ⋯ has **Copy as script**, every step up to now
+(taken-back ones left out) as commands under their labels, and a script
+window has **Record**: what you do while it is on is written into the script
+when you stop it, one step for the whole recording. Four choices hold it
+together:
+
+- **A step's lines come from two places** (`src/spoken.ts`, pure, core).
+  What the language has a verb for is printed from the action itself
+  (`actionLines`: open, close, follow, link, rename, place, look, wires,
+  tidy). A window's settings are not: they are read off its **surface**, the
+  sections it publishes for `show` and `set`, compared before and after the
+  step (`settingLines`), with the very `valuesOf` that Copy as commands
+  uses, so anything `show` can say a step can say, and a document command
+  never has to be inverted into a setting by hand.
+- **A turn's settings belong to the step it made.** `heardIn` is folded once
+  a turn (`debounceTime(0, asapScheduler)` over the history and the surfaces,
+  in `graph/spoken.graph.ts`): a surface publishes in the same turn as the
+  action that changed it, so a turn that logged a new owned action gives the
+  settings that moved to that step, and a turn that made none (an undo, a
+  clock's loop) gives them to no one. A window's first surface has nothing
+  before it, so a launch says only `open`.
+  Lines are keyed (`Spoken`), so a slider dragged through forty values in one
+  step says it once, at its last value.
+- **Names are the language's.** A window is its listed name (`"signal 5"`),
+  a state its own name when no other state shares it, else its id
+  (`storeWord`), so every line resolves when it is said again;
+  `spoken.test.ts` says each kind of line back through `said` and checks it
+  makes the action that made it. A launch prints `as` only when it had one:
+  `open signal as "signal 5"` would make a new state where the launch bound
+  Main. So a recording replayed on a canvas whose window numbers differ can
+  reach the wrong window; record with `open … as` names when that matters.
+- **The lines are not saved**, like the history they annotate, and the fold
+  is `refCount: false`, so a History opened later still has them. A step
+  with nothing to say (a window moved, a paint stroke, a fork) shows its
+  label alone, which is also the list of what the language cannot say yet.
+  Record keeps the step it started at per script (`recordingsIn`); stopping
+  writes `recordedSince` into the script under `# recorded` as one `edit`,
+  so undone steps are already gone from it and one ⌘Z takes the recording
+  back.
+
 ## Stores: shared or separate state, per window
 
 Every program's state lives in **named stores**, and every process is **bound**

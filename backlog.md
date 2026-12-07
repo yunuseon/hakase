@@ -22,6 +22,20 @@ apply unchanged; a script never touches the app itself.
    key stays behind a loopback endpoint on the dev server. Done looks like
    "make the canon calmer" proposing a script that does it.
 
+## Every action, visible
+
+Decided with "Every step says its command": History and Record print each
+step as commands. Next:
+
+1. **Hover says the command.** Holding a modifier over any control of a
+   window shows the line it would send (`set "sketch 2".trails 0.5`), read
+   from the same surface `show` reads. Done when every `hks-properties` row
+   answers, and nothing shows without the modifier.
+2. **Close the gaps.** The steps that show only a label are what the
+   language cannot say: a window moved or resized, a fork or a new state, a
+   paint stroke, a ticket or note captured. Each gets a verb or a printed
+   form, until a recording of a session rebuilds it.
+
 ## Recipes that attach to what is selected
 
 Decided with the gallery: a Learn recipe is placed today as a template with a

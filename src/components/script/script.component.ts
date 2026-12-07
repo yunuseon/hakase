@@ -1,7 +1,7 @@
 import { controlsSheet } from '../../shared/ui/controls.component.ts';
 import { html, svg } from 'lit-html';
 import { renderView, type RenderView } from '../../lib/lit.ts';
-import { merge, type Observable } from 'rxjs';
+import { combineLatest, merge, type Observable } from 'rxjs';
 import { distinctUntilChanged, filter, map, mergeMap, tap } from 'rxjs/operators';
 import { requireChild, requireElement, styleSheet } from '../../lib/dom.ts';
 import { fromElementEvent$ } from '../../lib/rx.ts';
@@ -35,7 +35,9 @@ const MODES: readonly { readonly value: ScriptMode; readonly label: string }[] =
     { value: 'javascript', label: 'JavaScript' },
 ];
 
-const TEMPLATE = (mode: ScriptMode) =>
+type Bar = { readonly mode: ScriptMode; readonly recorded: readonly string[] | null };
+
+const TEMPLATE = ({ mode, recorded }: Bar) =>
     html`<header class="bar">
             <button class="ui-button run" type="button" title="Run the script (⌘↵)">Run</button
             ><button
@@ -46,7 +48,24 @@ const TEMPLATE = (mode: ScriptMode) =>
                 ?disabled=${mode !== 'commands'}
             >
                 Step</button
-            ><button class="ui-button stop" type="button" title="Stop a run">Stop</button>
+            ><button class="ui-button stop" type="button" title="Stop a run">Stop</button
+            ><button
+                class="ui-button record"
+                type="button"
+                aria-pressed=${recorded === null ? 'false' : 'true'}
+                title=${
+                    recorded === null
+                        ? 'Record what you do as commands, written here when you stop'
+                        : 'Stop recording and write the commands into the script'
+                }
+                data-detail
+            >
+                ${
+                    recorded === null
+                        ? 'Record'
+                        : `Stop · ${String(recorded.length)} line${recorded.length === 1 ? '' : 's'}`
+                }
+            </button>
             <hks-select class="ui-field modes" aria-label="written in" data-detail></hks-select>
         </header>
         <textarea
@@ -83,10 +102,11 @@ export class HksScript extends HTMLElement {
     readonly edits$: Observable<string>;
     readonly runs$: Observable<Run>;
     readonly modes$: Observable<ScriptMode>;
+    readonly records$: Observable<void>;
 
     private readonly shadow: ShadowRoot;
     private readonly text: HTMLTextAreaElement;
-    private readonly rendering: RenderView<ScriptMode>;
+    private readonly rendering: RenderView<Bar>;
     private readonly picker: HksSelect;
     private readonly options: RenderView<readonly SelectChoice[]>;
     private readonly level: RenderView<LevelView>;
@@ -98,7 +118,11 @@ export class HksScript extends HTMLElement {
         const shadow = this.attachShadow({ mode: 'open' });
         shadow.adoptedStyleSheets = [controlsSheet, sheet];
         this.shadow = shadow;
-        this.rendering = renderView(shadow, emptyScript.mode, TEMPLATE);
+        this.rendering = renderView<Bar>(
+            shadow,
+            { mode: emptyScript.mode, recorded: null },
+            TEMPLATE,
+        );
 
         const text = requireElement(shadow, '.text', HTMLTextAreaElement);
         this.text = text;
@@ -111,6 +135,9 @@ export class HksScript extends HTMLElement {
         this.level = renderView(this.figure, hiddenLevel, LEVEL);
         this.modes$ = fromElementEvent$(picker, 'change').pipe(
             mergeMap(() => (isScriptMode(picker.value) ? [picker.value] : [])),
+        );
+        this.records$ = fromElementEvent$(requireChild(shadow, '.record'), 'click').pipe(
+            map(() => undefined),
         );
         this.runs$ = merge(
             fromElementEvent$(requireChild(shadow, '.run'), 'click').pipe(
@@ -132,7 +159,11 @@ export class HksScript extends HTMLElement {
         );
     }
 
-    connect$(script$: Observable<Script>, level$: Observable<LevelView>): Observable<void> {
+    connect$(
+        script$: Observable<Script>,
+        level$: Observable<LevelView>,
+        recorded$: Observable<readonly string[] | null>,
+    ): Observable<void> {
         return merge(
             this.rendering.lifetime$,
             this.level.lifetime$,
@@ -145,11 +176,15 @@ export class HksScript extends HTMLElement {
             ),
             this.options.lifetime$,
             connectSelects$(this.shadow),
-            script$.pipe(
-                map(({ mode }) => mode),
-                distinctUntilChanged(),
-                tap(mode => {
-                    this.rendering.update(mode);
+            combineLatest([
+                script$.pipe(
+                    map(({ mode }) => mode),
+                    distinctUntilChanged(),
+                ),
+                recorded$,
+            ]).pipe(
+                tap(([mode, recorded]) => {
+                    this.rendering.update({ mode, recorded });
                     this.picker.value = mode;
                 }),
                 map(() => undefined),

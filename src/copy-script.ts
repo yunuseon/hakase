@@ -21,9 +21,10 @@ const wrapped = (word: string) => (word.includes('"') ? `'${word}'` : `"${word}"
 export const quoted = (word: string) =>
     word !== '' && !/[\s"'.]/.test(word) ? word : wrapped(word);
 
-const said = (value: string) => (value !== '' && !/[\s"']/.test(value) ? value : wrapped(value));
+export const said = (value: string) =>
+    value !== '' && !/[\s"']/.test(value) ? value : wrapped(value);
 
-const valuesOf = (property: Property): readonly (readonly [string, string])[] => {
+export const valuesOf = (property: Property): readonly (readonly [string, string])[] => {
     switch (property.kind) {
         case 'choice':
             return [[property.id, property.value]];

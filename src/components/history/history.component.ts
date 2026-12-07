@@ -39,7 +39,15 @@ const TEMPLATE = (entries: readonly HistoryEntry[]) =>
                                     title=${ifDefined(`${entry.offset === 0 ? 'where you are' : entry.offset < 0 ? `back ${-entry.offset}` : `forward ${entry.offset}`}${entry.taken ? ', taken back' : ''}`)}
                                 >
                                     <span class="dot"></span
-                                    ><span class="label">${entry.label}</span></button
+                                    ><span class="what"
+                                        ><span class="label">${entry.label}</span>${when(
+                                            entry.spoken.length > 0,
+                                            () =>
+                                                html`<code class="said"
+                                                    >${entry.spoken.join('\n')}</code
+                                                >`,
+                                        )}</span
+                                    ></button
                                 >${when(
                                     id !== 0 &&
                                         entry.offset <= 0 &&
@@ -78,11 +86,15 @@ export type HistoryEntry = {
     readonly offset: number;
     readonly taken: boolean;
     readonly takesBack: boolean;
+    readonly spoken: readonly string[];
 };
 
 const keyOf = (entries: readonly HistoryEntry[]): string =>
     entries
-        .map(({ id, label, offset, taken }) => `${id}:${offset}:${taken ? 'x' : ''}:${label}`)
+        .map(
+            ({ id, label, offset, taken, spoken }) =>
+                `${id}:${offset}:${taken ? 'x' : ''}:${label}:${spoken.join('|')}`,
+        )
         .join('\n');
 
 export class HksHistory extends HTMLElement {

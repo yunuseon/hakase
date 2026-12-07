@@ -26,6 +26,7 @@ import { soundOf } from './graph/sound.graph.ts';
 import { sound$ } from './sound.ts';
 import { workspaceActions$ } from './graph/workspace-actions.graph.ts';
 import { terminalOf } from './graph/terminal.graph.ts';
+import { spokenOf } from './graph/spoken.graph.ts';
 
 const bootstrap = () => {
     const chrome = mountChrome();
@@ -46,7 +47,9 @@ const bootstrap = () => {
         ports,
         inputs$,
         workspaceActions$: defer(() => merge(workspaceActions, terminal.terminalWorkspace$)),
-        documentActions$: defer(() => merge(documentActions, terminal.terminalDocuments$)),
+        documentActions$: defer(() =>
+            merge(documentActions, terminal.terminalDocuments$, spoken.spokenDocuments$),
+        ),
         pictureFrames$,
         scriptLevels$,
     });
@@ -62,6 +65,7 @@ const bootstrap = () => {
         lan$: import.meta.env.DEV ? lan$ : EMPTY,
         scriptRun$,
     });
+    const spoken = spokenOf({ ...core, surfaces$: terminal.surfaces$, inputs$ });
     const selection = selectionOf({
         ...chrome,
         ...intents,
@@ -82,6 +86,8 @@ const bootstrap = () => {
         report$: defer(() => diagnostics.report$),
         terminal$: terminal.terminal$,
         console$: terminal.console$,
+        heard$: spoken.heard$,
+        recorded$: spoken.recorded$,
     });
     const windows = windowsOf({
         ...chrome,

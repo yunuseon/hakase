@@ -36,7 +36,7 @@ export const scriptProgram = {
         return {
             element: script,
             actions: menu,
-            run$: ({ script$, scriptLevel$, playhead$, terminal$ }, { id }) =>
+            run$: ({ script$, scriptLevel$, recorded$, playhead$, terminal$ }, { id }) =>
                 merge(
                     menu
                         .connect$(
@@ -74,8 +74,10 @@ export const scriptProgram = {
                                     ),
                                 ),
                             ),
+                            recorded$,
                         )
                         .pipe(ignoreElements()),
+                    script.records$.pipe(map((): AppInput => ({ kind: 'script-record' }))),
                     session.connect$(terminal$(id)).pipe(ignoreElements()),
                     script.edits$.pipe(
                         map((text): AppInput => ({

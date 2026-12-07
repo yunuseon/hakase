@@ -39,6 +39,8 @@ import { TIME } from '../shared/signal.ts';
 import { graphOf, sameGraph } from '../state-graph.ts';
 import { colourOf, inStore, MAIN, type StoreEntry, type StoreId } from '../stores.ts';
 import { entriesOf } from '../timeline.ts';
+import { linesOfStep } from '../spoken.ts';
+import type { Spoken } from './spoken.graph.ts';
 import { chainsOf, sameChains } from '../why.ts';
 import { listed } from '../workspace.ts';
 import { NONE_SEEN, type Levels, type Pace } from './levels.graph.ts';
@@ -82,6 +84,7 @@ type StoreKey =
     | 'gate$'
     | 'conversion$'
     | 'scriptLevel$'
+    | 'recorded$'
     | 'bits$'
     | 'box$'
     | 'image$'
@@ -97,7 +100,7 @@ type Reads = Omit<Projections, 'ids$' | 'focusLinks$' | 'sketchLinks$'> &
         readonly report$: Observable<Report>;
         readonly terminal$: (id: ProcessId) => Observable<TerminalView>;
         readonly console$: (id: ProcessId) => Observable<TerminalView>;
-    };
+    } & Pick<Spoken, 'heard$' | 'recorded$'>;
 
 export type Named = <T>(name: string, source: Observable<T>) => Observable<T>;
 
@@ -105,7 +108,8 @@ export const scopedOf = ({
     report$,
     terminal$,
     console$,
-    history$,
+    heard$,
+    recorded$: recordedIn,
     workspace$,
     stores$,
     camera$,
@@ -286,7 +290,14 @@ export const scopedOf = ({
             ),
             distinctUntilChanged(sameGraph),
         ),
-        history$: history$.pipe(map(entriesOf)),
+        history$: heard$.pipe(
+            map(({ history, heard }) =>
+                entriesOf(history).map(entry => ({
+                    ...entry,
+                    spoken: linesOfStep(heard, entry.id),
+                })),
+            ),
+        ),
         tasks$: workspace$.pipe(
             map(({ processes }) => processes),
             distinctUntilChanged(
@@ -517,6 +528,7 @@ export const scopedOf = ({
                 'conversion',
                 store$.pipe(switchMap(store => conversionIn(store, pace$))),
             ),
+            recorded$: named('recorded', store$.pipe(switchMap(recordedIn))),
             scriptLevel$: named(
                 'scriptLevel',
                 store$.pipe(switchMap(store => scriptLevelIn(store, pace$))),

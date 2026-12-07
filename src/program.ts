@@ -112,6 +112,7 @@ export type AppState = {
     readonly gate$: Observable<Gate>;
     readonly conversion$: Observable<Conversion>;
     readonly scriptLevel$: Observable<ScriptLevel>;
+    readonly recorded$: Observable<readonly string[] | null>;
     readonly bits$: Observable<Uint8Array>;
     readonly box$: Observable<BoxReading>;
     readonly linkedPicture$: (param: string) => Observable<Sheet | null>;

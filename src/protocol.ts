@@ -121,6 +121,7 @@ export type AppInput =
     | { readonly kind: 'console'; readonly ask: TerminalAsk }
     | { readonly kind: 'script'; readonly command: ScriptCommand }
     | { readonly kind: 'script-run'; readonly run: Run }
+    | { readonly kind: 'script-record' }
     | { readonly kind: 'scrub'; readonly phase: Phase; readonly at: number }
     | { readonly kind: 'transport'; readonly command: TransportCommand }
     | { readonly kind: 'duration'; readonly seconds: number }
