@@ -8,7 +8,7 @@ local ok, out = pcall(require('fennel').compileString, __source, options)
 return { ok = ok, out = tostring(out) }`;
 
 // On the compiled code's first line, so its line numbers stay the script's own.
-const ALIASES = 'local __fnl_global__set_21 = set; ';
+const ALIASES = 'local __fnl_global__set_21 = set; local __fnl_global__when_21 = when; ';
 
 const compiledOf = (value: unknown): { readonly ok: boolean; readonly out: string } =>
     typeof value === 'object' &&

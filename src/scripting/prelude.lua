@@ -95,6 +95,15 @@ function env.sync(time)
     return ask({ kind = 'sync', time = tostring(time) })
 end
 
+function env.when(target, condition, within)
+    return ask({
+        kind = 'when',
+        target = tostring(target),
+        condition = tostring(condition),
+        within = type(within) == 'number' and within or nil,
+    })
+end
+
 env._G = env
 
 local chunk, problem = load(source, '=script', 't', env)

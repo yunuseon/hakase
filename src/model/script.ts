@@ -119,6 +119,78 @@ export const waitOf = (line: string): number | null => {
     return match === null || !Number.isFinite(seconds) ? null : Math.min(MAX_WAIT, seconds);
 };
 
+export type Condition =
+    | { readonly kind: 'above' | 'below'; readonly at: number }
+    | { readonly kind: 'on' | 'off' | 'changes' };
+
+export const conditionOf = (text: string): Condition | null => {
+    const words = text.trim().toLowerCase();
+    const compared = /^(>|<|above|below)\s*(-?\d*\.?\d+)$/.exec(words);
+    const at = Number(compared?.[2]);
+
+    return compared !== null && Number.isFinite(at)
+        ? { kind: compared[1] === '>' || compared[1] === 'above' ? 'above' : 'below', at }
+        : words === 'on' || words === 'off' || words === 'changes'
+          ? { kind: words }
+          : null;
+};
+
+export const conditionText = (condition: Condition): string =>
+    condition.kind === 'above'
+        ? `> ${condition.at}`
+        : condition.kind === 'below'
+          ? `< ${condition.at}`
+          : condition.kind;
+
+export type Reading = number | string;
+
+const holds = (condition: Condition, value: Reading): boolean => {
+    const level = typeof value === 'number' ? value : Number(value);
+
+    switch (condition.kind) {
+        case 'above':
+            return level > condition.at;
+        case 'below':
+            return level < condition.at;
+        case 'on':
+            return level > 0.5;
+        case 'off':
+            return !(level > 0.5);
+        case 'changes':
+            return false;
+    }
+};
+
+export const fires = (condition: Condition, before: Reading, after: Reading): boolean =>
+    condition.kind === 'changes'
+        ? before !== after
+        : !holds(condition, before) && holds(condition, after);
+
+export type When = {
+    readonly target: string;
+    readonly condition: Condition;
+    readonly within: number | null;
+};
+
+export const LONGEST_WHEN = 3600;
+
+export const whenOf = (line: string): When | null => {
+    const match =
+        /^when\s+(.+?)\s+((?:>|<|above|below)\s*-?\d*\.?\d+|on|off|changes)(?:\s+within\s+(\d+(?:\.\d+)?)\s*s?)?\s*$/i.exec(
+            line.trim(),
+        );
+    const condition = match === null ? null : conditionOf(match[2] ?? '');
+    const within = match?.[3] === undefined ? null : Number(match[3]);
+
+    return match === null || condition === null
+        ? null
+        : {
+              target: (match[1] ?? '').replace(/^(["'])(.*)\1/, '$2'),
+              condition,
+              within: within === null ? null : Math.min(within, LONGEST_WHEN),
+          };
+};
+
 export type Run = { readonly kind: 'run' | 'step' | 'next' | 'stop' };
 
 type Ran =

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+    conditionOf,
     crossed,
+    fires,
+    whenOf,
     cueFraction,
     cueOf,
     cuesOf,
@@ -148,5 +151,50 @@ describe('cues', () => {
         expect(fired(0)).toBe(2);
         expect(fired(0.95)).toBe(1);
         expect(crossed(0.5, 0.5, 0.5)).toBe(false);
+    });
+});
+
+describe('when', () => {
+    it('reads a condition', () => {
+        expect(conditionOf('> 0.8')).toEqual({ kind: 'above', at: 0.8 });
+        expect(conditionOf('<-1')).toEqual({ kind: 'below', at: -1 });
+        expect(conditionOf('above .5')).toEqual({ kind: 'above', at: 0.5 });
+        expect(conditionOf('ON')).toEqual({ kind: 'on' });
+        expect(conditionOf('changes')).toEqual({ kind: 'changes' });
+        expect(conditionOf('soon')).toBeNull();
+    });
+
+    it('fires only on the way in, so a held condition fires once', () => {
+        const above = { kind: 'above', at: 0.5 } as const;
+
+        expect(fires(above, 0.4, 0.6)).toBe(true);
+        expect(fires(above, 0.6, 0.7)).toBe(false);
+        expect(fires(above, 0.6, 0.4)).toBe(false);
+        expect(fires({ kind: 'on' }, 0, 1)).toBe(true);
+        expect(fires({ kind: 'on' }, 1, 1)).toBe(false);
+        expect(fires({ kind: 'off' }, 1, 0)).toBe(true);
+        expect(fires({ kind: 'changes' }, 'dots', 'lines')).toBe(true);
+        expect(fires({ kind: 'changes' }, 3, 3)).toBe(false);
+    });
+
+    it('reads a when line, its target quoted or dotted, and a time limit', () => {
+        expect(whenOf('when Tide > 0.8')).toEqual({
+            target: 'Tide',
+            condition: { kind: 'above', at: 0.8 },
+            within: null,
+        });
+        expect(whenOf('when "filter 1".cutoff changes within 30')).toEqual({
+            target: 'filter 1.cutoff',
+            condition: { kind: 'changes' },
+            within: 30,
+        });
+        expect(whenOf('when "sketch 3".dot size < -2')).toEqual({
+            target: 'sketch 3.dot size',
+            condition: { kind: 'below', at: -2 },
+            within: null,
+        });
+        expect(whenOf('when Kick on within 9000s')?.within).toBe(3600);
+        expect(whenOf('when Kick')).toBeNull();
+        expect(whenOf('when Kick sometime')).toBeNull();
     });
 });

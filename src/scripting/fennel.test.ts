@@ -14,7 +14,9 @@ const played = async (source: string) => {
             ? { ok: true, text: `did ${ask.line}` }
             : ask.kind === 'windows'
               ? [{ name: 'signal 1' }, { name: 'signal 2' }]
-              : null;
+              : ask.kind === 'when'
+                ? 0.9
+                : null;
     const go = async (step: ScriptStep, left: number): Promise<ScriptStep> =>
         step.kind !== 'ask' || left === 0
             ? step
@@ -66,6 +68,15 @@ describe('a Fennel script', () => {
 
         expect(broken.end.kind === 'error' && broken.end.message).toMatch(/script:\d+/);
         expect(failing.end.kind === 'error' && failing.end.message).toMatch(/^script:3:/);
+    });
+
+    it('waits on a reading with when!, since when is a macro', async () => {
+        const { asks } = await played(`(print (when! :Tide "> 0.8"))`);
+
+        expect(asks.slice(1)).toEqual([
+            { kind: 'when', target: 'Tide', condition: '> 0.8', within: null },
+            { kind: 'print', text: '0.9' },
+        ]);
     });
 
     it('reaches nothing outside', async () => {

@@ -95,6 +95,22 @@ describe('a Lua script', () => {
         ]);
     });
 
+    it('waits on a reading by asking, and gets the reading that fired back', async () => {
+        const { asks } = await played(
+            `local level = when("Tide", "> 0.8", 5)
+            print(level)
+            when("dial.k1", "changes")`,
+            ask => (ask.kind === 'when' ? 0.9 : ok(ask)),
+        );
+
+        expect(asks).toEqual([
+            { kind: 'say', line: 'cd ..' },
+            { kind: 'when', target: 'Tide', condition: '> 0.8', within: 5 },
+            { kind: 'print', text: '0.9' },
+            { kind: 'when', target: 'dial.k1', condition: 'changes', within: null },
+        ]);
+    });
+
     it('reaches nothing outside: no files, no os, no loading code', async () => {
         const { end } = await played(`return io.open("x")`, ok);
         const loading = await played(`return load("return 1")`, ok);

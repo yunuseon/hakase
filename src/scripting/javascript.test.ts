@@ -16,7 +16,9 @@ const played = async (source: string) => {
             ? { ok: !ask.line.startsWith('nope'), text: `did ${ask.line}` }
             : ask.kind === 'windows'
               ? [{ name: 'sketch 1' }, { name: 'sketch 2' }]
-              : null;
+              : ask.kind === 'when'
+                ? 0.9
+                : null;
     const go = async (step: ScriptStep, left: number): Promise<ScriptStep> =>
         step.kind !== 'ask' || left === 0
             ? step
@@ -81,6 +83,17 @@ describe('a JavaScript script', () => {
             { kind: 'wait', seconds: 2 },
             { kind: 'sync', time: '0:08' },
             { kind: 'say', line: 'pause' },
+        ]);
+    });
+
+    it('waits on a reading by asking, and gets the reading that fired back', async () => {
+        const { asks } = await played(
+            `const level = when('Tide', '> 0.8', 5); console.log(level);`,
+        );
+
+        expect(asks.slice(1)).toEqual([
+            { kind: 'when', target: 'Tide', condition: '> 0.8', within: 5 },
+            { kind: 'print', text: '0.9' },
         ]);
     });
 

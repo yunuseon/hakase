@@ -54,4 +54,12 @@
         request({ kind: 'wait', seconds: Number(seconds) || 0 });
     });
     define('sync', time => request({ kind: 'sync', time: String(time) }));
+    define('when', (target, condition, within) =>
+        request({
+            kind: 'when',
+            target: String(target),
+            condition: String(condition),
+            within: typeof within === 'number' ? within : null,
+        }),
+    );
 })();

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { inputsFor } from './declarations.ts';
-import { completed, hereOf, namedWindows, said, tokensOf, type World } from './language.ts';
+import {
+    completed,
+    hereOf,
+    namedWindows,
+    said,
+    tokensOf,
+    whenTargetOf,
+    type World,
+} from './language.ts';
+import { settingReading } from './model/surface.ts';
 import { initialClock } from './shared/playhead.ts';
 import { defaultWorkspace, reduceWorkspace } from './workspace.ts';
 
@@ -282,6 +291,26 @@ describe('a terminal in a window', () => {
             ],
         ]),
     };
+
+    it('waits on a level by its state, or on a setting by its window, and reads the setting', () => {
+        expect(whenTargetOf(speaking, 'Sweep')).toEqual({
+            kind: 'level',
+            program: 'signal',
+            store: 'store-2',
+        });
+        expect(whenTargetOf(speaking, '"sketch 1".dot size')).toEqual({
+            kind: 'setting',
+            window: sketch?.id,
+            part: 'baseSize',
+        });
+        expect(whenTargetOf(speaking, 'Tone').kind).toBe('refused');
+        expect(settingReading(speaking.surfaces.get(sketch?.id ?? '') ?? [], 'baseSize')).toBe(3);
+        expect(said('when Sweep > 0.8 within 5', speaking).reply).toEqual({
+            lines: ['waiting until Sweep > 0.8, 5 s at most'],
+            error: false,
+        });
+        expect(said('when Sweep sometimes', speaking).reply.error).toBe(true);
+    });
 
     it('spots a window, one of its settings or a section, and lets go', () => {
         const id = sketch?.id ?? null;

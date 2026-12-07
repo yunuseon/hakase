@@ -3,6 +3,12 @@ export type ScriptAsk =
     | { readonly kind: 'print'; readonly text: string }
     | { readonly kind: 'wait'; readonly seconds: number }
     | { readonly kind: 'sync'; readonly time: string }
+    | {
+          readonly kind: 'when';
+          readonly target: string;
+          readonly condition: string;
+          readonly within: number | null;
+      }
     | { readonly kind: 'windows'; readonly program: string | null }
     | { readonly kind: 'states'; readonly program: string | null };
 
@@ -14,6 +20,8 @@ export type ScriptStep =
 export type ScriptAnswer =
     | null
     | boolean
+    | number
+    | string
     | { readonly ok: boolean; readonly text: string }
     | readonly Readonly<Record<string, string>>[];
 
@@ -36,6 +44,9 @@ const askOf = (value: unknown): ScriptAsk | null => {
     const time = text(field(value, 'time'));
     const seconds = field(value, 'seconds');
     const program = text(field(value, 'program'));
+    const target = text(field(value, 'target'));
+    const condition = text(field(value, 'condition'));
+    const within = field(value, 'within');
 
     switch (kind) {
         case 'say':
@@ -46,6 +57,15 @@ const askOf = (value: unknown): ScriptAsk | null => {
             return typeof seconds === 'number' ? { kind, seconds } : null;
         case 'sync':
             return time === null ? null : { kind, time };
+        case 'when':
+            return target === null || condition === null
+                ? null
+                : {
+                      kind,
+                      target,
+                      condition,
+                      within: typeof within === 'number' && Number.isFinite(within) ? within : null,
+                  };
         case 'windows':
         case 'states':
             return { kind, program };

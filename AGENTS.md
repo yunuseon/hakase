@@ -4323,6 +4323,24 @@ an ordinary step with its own label and undo:
   instrument: `@0:00 set cutoff 0.8` in a filter's drawer lands on the
   downbeat.
 
+**A script can react: `when` waits on the app, not the clock.** `when Tide
+
+> 0.8`, `when "filter 1".cutoff changes`, `when Kick on within 30`: a target is
+a level's state (a signal, a gate or a converter) or a window's setting, and a
+condition is `> n`, `< n`, `on`, `off`or`changes` (`conditionOf`, `whenOf`,
+`fires`in`model/script.ts`, pure, tested; the condition is read from the end
+of the line, since a setting's name may have spaces). It fires on a
+**crossing**, never on a state: the first reading is the baseline, and `> 0.8`fires when a reading goes from at most 0.8 to above it, so a loop of`when`s
+fires once a peak, not every frame of it. `within`gives up after that many
+seconds (an hour at most) and goes on. A command script's`when`line holds
+the next line back as a`wait`does; Lua, Fennel and JavaScript ask it like`sync` and resume with the reading that fired, or nil (`when!`in Fennel,
+where`when` is a macro). Typed into a terminal it only replies. The graph
+reads the target (`whenTargetOf`, then `when$`in the terminal graph): a level
+through`boundIn`at the script's own clock, sampled every frame of that
+clock, so a paused clock waits; a setting through the windows' surfaces, so
+it sees what`show`shows. Nothing is kept between two`when`s; it is a
+> stream that completes.
+
 `run <script>` and `stop <script>` say a script's own Run and Stop, as a
 `script-run` signal from its window, so a set can be started from anywhere
 the language reaches; `stop` with a clock's name still stops the clock. The

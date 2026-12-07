@@ -318,3 +318,34 @@ export const pressedOf = (sections: readonly Section[], name: string): Pressed =
                 shown: action.label,
             };
 };
+
+const readingOf = (property: Property): number | string | null => {
+    switch (property.kind) {
+        case 'range':
+        case 'number':
+        case 'choice':
+        case 'colour':
+        case 'text':
+            return property.value;
+        case 'toggle':
+            return property.value ? 1 : 0;
+        case 'drag': {
+            const value = parseFloat(property.typed ?? property.text);
+
+            return Number.isFinite(value) ? value : property.text;
+        }
+        case 'span':
+            return `${String(property.low.value)} to ${String(property.high.value)}`;
+        case 'action':
+            return null;
+    }
+};
+
+export const settingReading = (
+    sections: readonly Section[],
+    part: string,
+): number | string | null => {
+    const property = sections.flatMap(({ properties }) => properties).find(({ id }) => id === part);
+
+    return property === undefined ? null : readingOf(property);
+};

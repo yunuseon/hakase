@@ -7,7 +7,9 @@ import { defaultPicture } from './shared/picture.ts';
 import { asPaint } from './settings.ts';
 import { settingsKey } from './stores.ts';
 import { storeInputOf } from './inputs.ts';
-import { waitOf } from './model/script.ts';
+import { conditionText, waitOf, whenOf } from './model/script.ts';
+import { isGateKind } from './gates.ts';
+import { isConverterKind } from './converters.ts';
 import { namedIn, type Session } from './model/terminal.ts';
 import {
     actionsOf,
@@ -128,6 +130,12 @@ export const COMMANDS: readonly Spec[] = [
     spec('wait', ['count'], 'wait <seconds>', 'in a script, pause before the next line'),
     spec('say', ['text'], 'say <sentence…>', 'put a sentence on screen; say alone takes it away'),
     spec('next', [], 'next', 'in a script, stop here until Next or →'),
+    spec(
+        'when',
+        ['setting'],
+        'when <state | window.setting> <condition> [within <seconds>]',
+        'in a script, wait until a level crosses (> 0.8, < 0.2, on, off) or a setting changes',
+    ),
     spec(
         'spot',
         ['setting'],
@@ -436,6 +444,36 @@ const storesCalled = (world: World, word: string): readonly StoreEntry[] => {
           : byWindow.length > 0
             ? byWindow
             : stores.filter(({ name }) => norm(name) === wanted);
+};
+
+export type WhenTarget =
+    | { readonly kind: 'level'; readonly program: string; readonly store: StoreId }
+    | { readonly kind: 'setting'; readonly window: ProcessId; readonly part: string }
+    | { readonly kind: 'refused'; readonly reason: string };
+
+const makesLevel = (program: string): boolean =>
+    program === 'signal' || isGateKind(program) || isConverterKind(program);
+
+export const whenTargetOf = (world: World, quoted: string): WhenTarget => {
+    const target = quoted.replaceAll('"', '');
+    const found = surfaceAt(world, target);
+    const setting = found === undefined ? undefined : settingCalled(found.sections, found.name);
+
+    if (found !== undefined && setting !== undefined) {
+        return { kind: 'setting', window: found.window.id, part: setting.property.id };
+    }
+    const stores = storesCalled(world, target).filter(({ program }) => makesLevel(program));
+    const store = stores[0];
+
+    return stores.length === 1 && store !== undefined
+        ? { kind: 'level', program: store.program, store: store.id }
+        : {
+              kind: 'refused',
+              reason:
+                  stores.length > 1
+                      ? several(world, target, stores)
+                      : `when reads a signal, a gate or a converter, or a window's setting; ${target} is neither`,
+          };
 };
 
 const several = (world: World, word: string, found: readonly StoreEntry[]): string => {
@@ -1352,6 +1390,21 @@ export const said = (text: string, world: World, context: Context = SESSION): Sa
             return ok([{ kind: 'run', id: 'workspace:reset', text: null }]);
         case 'tidy':
             return ok([{ kind: 'run', id: 'workspace:tidy', text: null }], 'tidied');
+        case 'when': {
+            const when = whenOf(text);
+            const target = when === null ? null : whenTargetOf(world, when.target);
+
+            return when === null || target === null
+                ? refused(
+                      'when <state | window.setting> > n | < n | on | off | changes> [within <seconds>]',
+                  )
+                : target.kind === 'refused'
+                  ? refused(target.reason)
+                  : ok(
+                        [],
+                        `waiting until ${when.target} ${conditionText(when.condition)}${when.within === null ? '' : `, ${String(when.within)} s at most`}`,
+                    );
+        }
         case 'wait': {
             const seconds = waitOf(text);
 

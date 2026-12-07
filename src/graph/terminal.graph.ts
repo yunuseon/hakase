@@ -28,6 +28,7 @@ import {
     type Context,
     type Request,
     type World,
+    whenTargetOf,
 } from '../language.ts';
 import {
     emptySession,
@@ -46,12 +47,23 @@ import {
     emptyScript,
     type Script,
     type ScriptMode,
+    conditionOf,
+    fires,
+    LONGEST_WHEN,
     linesOf,
     ran,
     waitOf,
+    whenOf,
+    type Condition,
+    type Reading,
     type Run,
 } from '../model/script.ts';
-import { followedBy } from '../inputs.ts';
+import { followedBy, type Follow } from '../inputs.ts';
+import { isGateKind } from '../gates.ts';
+import { isConverterKind } from '../converters.ts';
+import { settingReading } from '../model/surface.ts';
+import { driverAt } from '../shared/signal.ts';
+import { NONE_SEEN, type Levels } from './levels.graph.ts';
 import { secondsOf } from '../shared/playhead.ts';
 import { hidden, type CaptionView, type Spot } from '../components/caption/caption.ts';
 import type { AppSignal, ProcessId } from '../protocol.ts';
@@ -70,7 +82,8 @@ import type { Intents } from './intents.graph.ts';
 type Reads = Pick<Chrome, 'terminal' | 'caption'> &
     Pick<Projections, 'workspace$' | 'blueprints$' | 'documents$' | 'history$'> &
     Pick<Timekeeping, 'playbacks$'> &
-    Pick<Intents, 'picked$'> & {
+    Pick<Intents, 'picked$'> &
+    Pick<Levels, 'boundIn'> & {
         readonly says$: Observable<Say>;
         readonly surfaces$: Observable<Surfacing>;
         readonly inputs$: Observable<AppSignal>;
@@ -123,6 +136,7 @@ const PRELUDE_OWN = new Set([
     'cmd',
     'windows',
     'states',
+    'when',
 ]);
 
 const SCRIPT_COMMANDS = COMMANDS.map(({ name }) => name).filter(
@@ -130,6 +144,15 @@ const SCRIPT_COMMANDS = COMMANDS.map(({ name }) => name).filter(
 );
 
 const LONGEST_WAIT = 3600;
+
+const levelBinding = (program: string, store: string): Follow | null =>
+    program === 'signal'
+        ? { kind: 'signal', store }
+        : isGateKind(program)
+          ? { kind: program, store }
+          : isConverterKind(program)
+            ? { kind: program, store }
+            : null;
 
 type CaptionEvent =
     | {
@@ -175,6 +198,7 @@ export const terminalOf = ({
     picked$,
     lan$,
     scriptRun$,
+    boundIn,
 }: Reads) => {
     const latest$ = surfaces$.pipe(
         scan(
@@ -277,7 +301,21 @@ export const terminalOf = ({
                                     speaker,
                                     ask: { kind: 'submit', text: line, id: null },
                                 }),
-                                timer((waitOf(line) ?? 0) * 1000 + LINE_MS).pipe(ignoreElements()),
+                                defer(() => {
+                                    const when = whenOf(line);
+
+                                    return when === null
+                                        ? timer((waitOf(line) ?? 0) * 1000 + LINE_MS)
+                                        : concat(
+                                              when$(
+                                                  when.target,
+                                                  when.condition,
+                                                  when.within,
+                                                  speaker,
+                                              ),
+                                              timer(LINE_MS),
+                                          );
+                                }).pipe(ignoreElements()),
                             ),
                         ),
                     ),
@@ -298,6 +336,65 @@ export const terminalOf = ({
                 return clock === undefined ? [] : [clock];
             }),
         );
+
+    const readings$ = (target: string, speaker: ProcessId | null): Observable<Reading | null> =>
+        world$.pipe(
+            take(1),
+            switchMap(world => {
+                const found = whenTargetOf(world, target);
+
+                if (found.kind === 'setting') {
+                    return world$.pipe(
+                        map(({ surfaces }) =>
+                            settingReading(surfaces.get(found.window) ?? [], found.part),
+                        ),
+                    );
+                }
+                const binding =
+                    found.kind === 'level' ? levelBinding(found.program, found.store) : null;
+
+                if (binding === null) {
+                    return of(null);
+                }
+                const clock$ = clockFor$(speaker).pipe(share());
+
+                return boundIn(
+                    binding,
+                    clock$.pipe(
+                        map(clock => ({ seconds: secondsOf(clock), ticks: clock.ticks })),
+                        distinctUntilChanged(
+                            (a, b) => a.seconds === b.seconds && a.ticks === b.ticks,
+                        ),
+                    ),
+                    NONE_SEEN,
+                ).pipe(
+                    switchMap(driver =>
+                        driver === null
+                            ? of(null)
+                            : clock$.pipe(map(({ at }) => driverAt(driver, at))),
+                    ),
+                );
+            }),
+        );
+
+    const when$ = (
+        target: string,
+        condition: Condition,
+        within: number | null,
+        speaker: ProcessId | null,
+    ): Observable<Reading | null> =>
+        merge(
+            readings$(target, speaker).pipe(
+                filter((reading): reading is Reading => reading !== null),
+                distinctUntilChanged(),
+                pairwise(),
+                filter(([before, after]) => fires(condition, before, after)),
+                map(([, after]) => after),
+            ),
+            timer(Math.min(Math.max(within ?? LONGEST_WHEN, 0), LONGEST_WHEN) * 1000).pipe(
+                map(() => null),
+            ),
+        ).pipe(take(1));
 
     const cued$: Observable<Asked> = runs$.pipe(
         mergeMap(started => (started.arm === null ? [] : [started])),
@@ -554,6 +651,41 @@ export const terminalOf = ({
                               }),
                               take(1),
                               mergeMap(() => resumed(true)),
+                          );
+                }
+                case 'when': {
+                    const condition = conditionOf(ask.condition);
+
+                    return condition === null
+                        ? concat(
+                              of<Turn>({
+                                  heard: [
+                                      printed(
+                                          store,
+                                          [`when: no such condition, ${ask.condition}`],
+                                          true,
+                                      ),
+                                  ],
+                                  step: null,
+                              }),
+                              resumed(null),
+                          )
+                        : now$.pipe(
+                              mergeMap(world => {
+                                  const found = whenTargetOf(world, ask.target);
+
+                                  return found.kind === 'refused'
+                                      ? concat(
+                                            of<Turn>({
+                                                heard: [printed(store, [found.reason], true)],
+                                                step: null,
+                                            }),
+                                            resumed(null),
+                                        )
+                                      : when$(ask.target, condition, ask.within, speaker).pipe(
+                                            mergeMap(reading => resumed(reading)),
+                                        );
+                              }),
                           );
                 }
                 case 'windows':
