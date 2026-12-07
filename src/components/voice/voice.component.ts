@@ -34,6 +34,7 @@ const TEMPLATE = () =>
                 <canvas width="600" height="240"></canvas><span class="cursor"></span
                 ><span class="now"></span>
             </div>
+            <slot name="roll"></slot>
             <p class="ui-hint hint" data-detail>
                 Plug a signal into <b>pitch</b> in the state menu or in state mode: its value is
                 octaves above the root, snapped to the scale. A steps signal plays a melody.
@@ -117,8 +118,19 @@ export class HksVoice extends HTMLElement {
         const token = (name: string) =>
             getComputedStyle(this).getPropertyValue(name).trim() || '#000000';
 
+        const plays$ = heard$.pipe(
+            map(({ sounding }) => sounding.voice.plays),
+            distinctUntilChanged(),
+            tap(plays => {
+                this.setAttribute('data-plays', plays);
+            }),
+        );
+
         const hinted$ = heard$.pipe(
-            map(({ sounding }) => sounding.waves.pitch === null),
+            map(
+                ({ sounding }) =>
+                    sounding.voice.plays === 'levels' && sounding.waves.pitch === null,
+            ),
             distinctUntilChanged(),
             tap(shown => {
                 hint.hidden = !shown;
@@ -155,7 +167,7 @@ export class HksVoice extends HTMLElement {
 
         return merge(
             this.rendering.lifetime$,
-            merge(hinted$, roll$, moment$, listened$).pipe(map(() => undefined)),
+            merge(plays$, hinted$, roll$, moment$, listened$).pipe(map(() => undefined)),
         );
     }
 }

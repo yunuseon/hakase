@@ -9,6 +9,8 @@ import { HksCircularSlider } from '../components/slider/circular/circular-slider
 import { HksVoice } from '../components/voice/voice.component.ts';
 import { voiceCommandOf, voiceSections } from '../components/voice/voice-controls.ts';
 import { defaultVoice, notesOf, reduceVoice, soundingOf } from '../model/voice.ts';
+import { HksRoll } from '../components/roll/roll.component.ts';
+import { emptyRoll, notesOfText, reduceRoll } from '../model/roll.ts';
 import { HksDrums } from '../components/drums/drums.component.ts';
 import { drumsCommandOf, drumsSections } from '../components/drums/drums-controls.ts';
 import { defaultDrums, reduceDrums } from '../model/drums.ts';
@@ -279,6 +281,42 @@ export const controlStories: readonly Story[] = [
                     element.changes$.pipe(map(event => recorded(event.kind, event))),
                     commands$.pipe(map(command => recorded('command', command))),
                 ),
+            };
+        },
+    },
+    {
+        id: 'roll',
+        title: 'Piano roll',
+        group: 'Creative tools',
+        description:
+            "A voice's notes on a keyboard of rows across the loop. Drag on empty space to draw a note as long as the drag, drag a note to move it, drag its end to stretch it, click it to delete it; shift draws a hard note.",
+        elements: ['hks-roll', 'RollView', 'RollEdit'],
+        variants: [...normal, { id: 'empty', title: 'Empty' }],
+        controls: ['value'],
+        defaults,
+        height: 360,
+        action: null,
+        code: 'const roll = new HksRoll();\nconst lifetime$ = roll.connect$(view$, position$);\nconst edits$ = roll.changes$; // { command, start }: one undo step per gesture',
+        create: ({ args$, variant }) => {
+            const element = new HksRoll();
+            element.style.blockSize = '300px';
+            const start =
+                variant === 'empty'
+                    ? emptyRoll
+                    : reduceRoll(emptyRoll, {
+                          kind: 'notes',
+                          notes: notesOfText('C2@2 C2@5 C3@7 C2@10 Bb1@12+2 G2@14!') ?? [],
+                      });
+            const edits$ = element.changes$.pipe(share());
+            const view$ = edits$.pipe(
+                scan((roll, { command }) => reduceRoll(roll, command), start),
+                startWith(start),
+                map(roll => ({ roll, root: 36 })),
+            );
+            return {
+                element,
+                run$: element.connect$(view$, args$.pipe(map(args => args.value / 100))),
+                events$: edits$.pipe(map(edit => recorded('edit', edit))),
             };
         },
     },

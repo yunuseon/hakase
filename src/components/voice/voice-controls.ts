@@ -3,11 +3,13 @@ import {
     DECAY,
     GLIDE,
     isArticulation,
+    isPlays,
     isScale,
     isShape,
     isTouchField,
     isVoiceInstrument,
     noteName,
+    PLAYS,
     ROOTS,
     SCALES,
     SHAPES,
@@ -17,6 +19,7 @@ import {
     type Voice,
     type VoiceCommand,
 } from '../../model/voice.ts';
+import { isRollSteps, notesOfText, ROLL_STEPS, rollText } from '../../model/roll.ts';
 import {
     numberOf,
     section,
@@ -75,6 +78,29 @@ export const voiceSections = (voice: Voice): readonly Section[] => {
                     text: `${Math.round(voice.volume * 100)}%`,
                     hint: 'how loud; a volume signal swells it',
                 },
+                {
+                    kind: 'choice',
+                    id: 'plays',
+                    label: 'plays',
+                    value: voice.plays,
+                    options: named(PLAYS),
+                    hint: 'levels: the pitch and volume inputs make the notes; roll: notes drawn on the roll',
+                },
+                ...(voice.plays === 'roll'
+                    ? [
+                          {
+                              kind: 'choice' as const,
+                              id: 'steps',
+                              label: 'steps',
+                              value: String(voice.roll.steps),
+                              options: ROLL_STEPS.map(steps => ({
+                                  value: String(steps),
+                                  label: String(steps),
+                              })),
+                              hint: 'how many steps the roll has across the loop',
+                          },
+                      ]
+                    : []),
             ],
             false,
         ),
@@ -172,6 +198,17 @@ export const voiceSections = (voice: Voice): readonly Section[] => {
     ];
 };
 
+export const rollSection = (voice: Voice): Section =>
+    section('roll', 'Roll', [
+        {
+            kind: 'text',
+            id: 'notes',
+            label: 'notes',
+            value: rollText(voice.roll),
+            placeholder: 'C3@0+2 G3@4! — pitch@step, +length, ! struck hard',
+        },
+    ]);
+
 export const voiceCommandOf = (change: PropertyChange): VoiceCommand[] => {
     const text = textOf(change) ?? '';
     const value = numberOf(change);
@@ -183,6 +220,19 @@ export const voiceCommandOf = (change: PropertyChange): VoiceCommand[] => {
             return isShape(text) ? [{ kind: 'shape', shape: text }] : [];
         case 'articulation':
             return isArticulation(text) ? [{ kind: 'articulation', articulation: text }] : [];
+        case 'notes': {
+            const notes = notesOfText(text);
+
+            return notes === null
+                ? []
+                : [{ kind: 'roll', command: { kind: 'notes', notes }, start: true }];
+        }
+        case 'plays':
+            return isPlays(text) ? [{ kind: 'plays', plays: text }] : [];
+        case 'steps':
+            return isRollSteps(Number(text))
+                ? [{ kind: 'roll', command: { kind: 'steps', steps: Number(text) }, start: true }]
+                : [];
         case 'scale':
             return isScale(text) ? [{ kind: 'scale', scale: text }] : [];
         case 'root':

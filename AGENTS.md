@@ -2404,6 +2404,35 @@ output. Glue and drive are fields of the room document, set in the Mixer's
 Master section, and applied together once a drag settles (60 ms), since a
 new curve per frame clicks.
 
+**A voice can play a roll instead of its levels.** Its `plays` is `levels`,
+as every voice did and a saved one still does, or `roll`: notes drawn on a
+piano roll (`Roll` in `model/roll.ts`: 8 to 64 steps across the loop, each
+note a step, a length, a MIDI pitch and a velocity). The roll lives **in the
+voice document**, as a step table lives in a signal: a separate roll program
+would have needed a port type, a document kind and a link for what is one
+more way of making notes. With a roll, `notesOf` is the roll's notes
+(`rolled`, semitones above the root, so the scale does not snap them), which
+may overlap, so an instrument plays chords; the pitch input is ignored and
+the volume input still swells the bus. A synth follows the latest note and
+is silent between notes; before a roll's first note in a loop, the last one
+of the loop before is what is fading (`onsetAt`).
+
+- **The editor is notes as elements, not a canvas** (`hks-roll`, slotted
+  into the voice window's stage while it plays a roll), so a press knows
+  whether it hit a note, its end or empty space from the element under it,
+  as the agenda's blocks do. Drag on empty space draws a note as long as the
+  drag (shift: hard), drag a note to move it, drag its end to stretch it,
+  click it to delete it. `stroked` (pure, in `components/roll/roll.ts`)
+  turns a gesture into commands, nothing on the press, for the raise rule.
+- **A gesture is one undo step**: each roll command carries `start`, and
+  `stepOfDocument` keys them `voices:<store>:roll`, joining all but the
+  first. The reducer refuses a note that would overlap another on its row,
+  or leave the loop or the keyboard (C1 to C7).
+- **It can be said.** The voice's surface carries a Roll section whose
+  `notes` reads `C2@2 G2@6+2!` (pitch@step, +length, ! hard;
+  `rollText`, `notesOfText`), so `set Growl.notes "…"` writes a riff and
+  Copy as commands carries one.
+
 **Basses are presets, and a preset may drive and resonate.** An
 `Instrument` may name a `drive` (a 4x-oversampled tanh shaper after its
 tone, `driven`) and a `q` for its lowpass. Its gain is applied **after** the
@@ -3572,9 +3601,9 @@ and a medium.
   by stage) and **World desk** (world clocks, and a lamp lit while the Tokyo
   office is open: a `zones → bit` converter read on a day clock).
 - **Create**: **Bass house** (four bars at 126 bpm: the house kit, a
-  growl bass on a syncopated riff of strengths through a lowpass a sine
-  wobbles twice a bar, pumped by the kick, a stab on the offbeat and the
-  mixer), **Groovebox** (drums, a bass line struck by a pattern gate
+  growl bass playing a syncopated riff from its roll through a lowpass a
+  sine wobbles twice a bar, pumped by the kick, a stab on the offbeat from
+  its own roll, and the mixer), **Groovebox** (drums, a bass line struck by a pattern gate
   through a filter a sine sweeps, the mixer), Canon in D, Noise song and Light
   band for sound; **Reaction** (Coral through a colour map into an Output,
   its feed on a sine), **Pen plotter** (two sines draw a Lissajous figure a

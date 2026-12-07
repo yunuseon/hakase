@@ -1,0 +1,98 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+    flex: 1;
+    font: var(--text-xs) / 1 var(--font-mono);
+    color: var(--muted);
+}
+
+.sheet {
+    contain: size;
+    flex: 1;
+    min-block-size: calc(var(--spacing) * 24);
+    overflow: auto;
+    background: var(--well);
+    border-radius: var(--radius-xl);
+}
+
+.paper {
+    --row: calc(var(--spacing) * 3);
+
+    display: grid;
+    grid-template-columns: var(--space-8) 1fr;
+    min-inline-size: calc(var(--space-8) + var(--spacing) * 2.5 * var(--steps, 16));
+    block-size: calc(var(--row) * var(--rows));
+}
+
+.keys {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 2;
+    display: grid;
+    grid-auto-rows: var(--row);
+    background: var(--panel);
+    border-inline-end: 1px solid var(--edge);
+}
+
+.key {
+    display: flex;
+    align-items: center;
+    padding-inline-start: var(--space-1);
+    font-size: calc(var(--text-xs) * 0.85);
+}
+
+.key[data-black] {
+    background: color-mix(in srgb, var(--ink) 10%, var(--panel));
+}
+
+.key[data-root] {
+    color: var(--accent);
+}
+
+.grid {
+    position: relative;
+    touch-action: none;
+    cursor: crosshair;
+    background:
+        repeating-linear-gradient(
+            to right,
+            var(--edge) 0 1px,
+            transparent 1px calc(100% / var(--steps, 16) * 4)
+        ),
+        repeating-linear-gradient(
+            to bottom,
+            transparent 0 calc(var(--row) - 1px),
+            color-mix(in srgb, var(--edge) 50%, transparent) calc(var(--row) - 1px) var(--row)
+        );
+}
+
+.grid::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--t, 0) * 100%);
+    inline-size: 2px;
+    background: var(--accent);
+    pointer-events: none;
+}
+
+.note {
+    position: absolute;
+    inset-inline-start: calc(100% / var(--steps, 16) * var(--step));
+    inset-block-start: calc(var(--row) * var(--lane));
+    inline-size: calc(100% / var(--steps, 16) * var(--length) - 1px);
+    block-size: calc(var(--row) - 1px);
+    background: color-mix(in srgb, var(--accent) calc(var(--velocity) * 100%), var(--panel));
+    border-radius: var(--radius-sm);
+    cursor: grab;
+}
+
+.edge {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: max(var(--space-1-5), 30%);
+    max-inline-size: var(--space-2);
+    cursor: ew-resize;
+}

@@ -15,6 +15,7 @@ import {
     type Instrument,
 } from './instruments.ts';
 import { driverAt, sameDriver, type Signal, waveOf } from '../shared/signal.ts';
+import { emptyRoll, parseRoll, reduceRoll, type Roll, type RollCommand } from './roll.ts';
 
 const VOICE_PARAMS = ['pitch', 'volume', 'filter', 'pan'] as const;
 type VoiceParam = (typeof VOICE_PARAMS)[number];
@@ -33,6 +34,10 @@ export const ARTICULATIONS = ['pluck', 'drone'] as const;
 type Articulation = (typeof ARTICULATIONS)[number];
 export const isArticulation = (value: string): value is Articulation =>
     ARTICULATIONS.some(articulation => articulation === value);
+
+export const PLAYS = ['levels', 'roll'] as const;
+type Plays = (typeof PLAYS)[number];
+export const isPlays = (value: string): value is Plays => PLAYS.some(plays => plays === value);
 
 export const VOICE_INSTRUMENTS = ['synth', ...INSTRUMENT_NAMES] as const;
 type VoiceInstrument = 'synth' | InstrumentName;
@@ -62,6 +67,8 @@ export type Voice = {
     readonly glide: number;
     readonly volume: number;
     readonly muted: boolean;
+    readonly plays: Plays;
+    readonly roll: Roll;
     readonly sources: Readonly<Record<VoiceParam, string | null>>;
 } & Readonly<Record<TouchField, number>>;
 
@@ -75,6 +82,8 @@ export const defaultVoice: Voice = {
     glide: 0.02,
     volume: 0.6,
     muted: false,
+    plays: 'levels',
+    roll: emptyRoll,
     dynamics: 1,
     humanise: 1,
     send: 0.55,
@@ -92,7 +101,9 @@ export type VoiceCommand =
     | { readonly kind: 'volume'; readonly volume: number }
     | { readonly kind: 'mute'; readonly muted: boolean }
     | { readonly kind: 'touch'; readonly field: TouchField; readonly value: number }
-    | { readonly kind: 'source'; readonly param: VoiceParam; readonly source: string | null };
+    | { readonly kind: 'source'; readonly param: VoiceParam; readonly source: string | null }
+    | { readonly kind: 'plays'; readonly plays: Plays }
+    | { readonly kind: 'roll'; readonly command: RollCommand; readonly start: boolean };
 
 const within = (value: number, low: number, high: number) =>
     Number.isFinite(value) ? Math.min(high, Math.max(low, value)) : null;
@@ -143,6 +154,13 @@ export const reduceVoice = (voice: Voice, command: VoiceCommand): Voice => {
             return value === null || value === voice[command.field]
                 ? voice
                 : { ...voice, [command.field]: value };
+        }
+        case 'plays':
+            return command.plays === voice.plays ? voice : { ...voice, plays: command.plays };
+        case 'roll': {
+            const roll = reduceRoll(voice.roll, command.command);
+
+            return roll === voice.roll ? voice : { ...voice, roll };
         }
         case 'source':
             return voice.sources[command.param] === command.source
@@ -205,8 +223,33 @@ export const semitonesOf = (octaves: number, scale: Scale) => {
     return octave * 12 + degree;
 };
 
+const rolled = ({ roll, root }: Voice): readonly Note[] =>
+    roll.notes.map(({ step, length, pitch, velocity }) => ({
+        from: step / roll.steps,
+        to: (step + length) / roll.steps,
+        semitones: pitch - root,
+        carried: false,
+        velocity,
+    }));
+
+const latest = (notes: readonly Note[], t: number) => {
+    const at = ((t % 1) + 1) % 1;
+
+    return notes.filter(({ from }) => from <= at).at(-1) ?? notes.at(-1);
+};
+
+const sounds = (notes: readonly Note[], t: number) => {
+    const at = ((t % 1) + 1) % 1;
+
+    return notes.some(({ from, to }) => from <= at && at < to);
+};
+
 export const semitonesAt = ({ voice, waves }: Sounding, t: number) =>
-    waves.pitch === null ? 0 : semitonesOf(driverAt(waves.pitch, t), voice.scale);
+    voice.plays === 'roll'
+        ? (latest(rolled(voice), t)?.semitones ?? 0)
+        : waves.pitch === null
+          ? 0
+          : semitonesOf(driverAt(waves.pitch, t), voice.scale);
 
 export const frequencyOf = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
@@ -236,6 +279,10 @@ const volumeAt = ({ waves }: Sounding, t: number) =>
 
 // A note starts where the pitch moves to another semitone, or where the volume rises out of silence: a gate re-strikes a repeated note.
 export const notesOf = (sounding: Sounding): readonly Note[] => {
+    if (sounding.voice.plays === 'roll') {
+        return rolled(sounding.voice);
+    }
+
     const heard = Array.from({ length: NOTE_SAMPLES }, (_, index) => {
         const volume = volumeAt(sounding, index / NOTE_SAMPLES);
 
@@ -287,13 +334,13 @@ export const notesOf = (sounding: Sounding): readonly Note[] => {
           ];
 };
 
-// Negative for a carried note: it began in the loop before, at the last note's start.
+// Negative for a carried note, or before a roll's first: it began in the loop before, at the last note's start.
 export const onsetAt = (notes: readonly Note[], t: number) => {
     const at = ((t % 1) + 1) % 1;
     const current = notes.filter(({ from }) => from <= at).at(-1);
 
     return current === undefined
-        ? 0
+        ? (notes.at(-1)?.from ?? 1) - 1
         : current.carried
           ? (notes.at(-1)?.from ?? 0) - 1
           : current.from;
@@ -337,7 +384,8 @@ export const levelAt = (
     }
 
     const since = (t - onsetAt(notes, t)) * seconds;
-    const envelope = voice.articulation === 'pluck' ? Math.exp(-since / voice.decay) : 1;
+    const gate = voice.plays === 'roll' && !sounds(notes, t) ? 0 : 1;
+    const envelope = gate * (voice.articulation === 'pluck' ? Math.exp(-since / voice.decay) : 1);
 
     return {
         frequency,
@@ -360,7 +408,9 @@ const heldAt = (notes: readonly Note[], t: number) => {
     const last = notes.at(-1);
 
     return current === undefined || last === undefined
-        ? 1
+        ? last === undefined
+            ? 1
+            : last.to - last.from
         : current.carried
           ? last.to - last.from + current.to
           : current === last && first?.carried === true
@@ -373,13 +423,15 @@ const heardAt = (sounding: Sounding, notes: readonly Note[], t: number, seconds:
 
     return voice.instrument === 'synth'
         ? levelAt(sounding, notes, t, seconds).gain
-        : voice.volume *
-              swellAt(sounding, t) *
-              envelopeAt(
-                  INSTRUMENTS[voice.instrument].amp,
-                  (t - onsetAt(notes, t)) * seconds,
-                  heldAt(notes, t) * seconds,
-              );
+        : notes.length === 0
+          ? 0
+          : voice.volume *
+            swellAt(sounding, t) *
+            envelopeAt(
+                INSTRUMENTS[voice.instrument].amp,
+                (t - onsetAt(notes, t)) * seconds,
+                heldAt(notes, t) * seconds,
+            );
 };
 
 export const voiceCurve = (sounding: Sounding, seconds: number) => {
@@ -488,6 +540,8 @@ export const parseVoice = (value: unknown): Voice => {
         glide: numberIn(field(value, 'glide'), GLIDE.low, GLIDE.high, defaultVoice.glide),
         volume: numberIn(field(value, 'volume'), 0, 1, defaultVoice.volume),
         muted: field(value, 'muted') === true,
+        plays: field(value, 'plays') === 'roll' ? 'roll' : 'levels',
+        roll: parseRoll(field(value, 'roll')),
         dynamics: numberIn(field(value, 'dynamics'), 0, 1, defaultVoice.dynamics),
         humanise: numberIn(field(value, 'humanise'), 0, 2, defaultVoice.humanise),
         send: numberIn(field(value, 'send'), 0, 1, defaultVoice.send),

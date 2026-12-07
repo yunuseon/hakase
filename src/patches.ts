@@ -4,6 +4,7 @@ import { defaultDrums, PRESETS } from './model/drums.ts';
 import { defaultPanel } from './model/sketch/params.ts';
 import { unlinkedSketch } from './model/sketch/links.ts';
 import { defaultPen } from './model/pen.ts';
+import { emptyRoll, HARD, reduceRoll, SOFT, type RollNote } from './model/roll.ts';
 import { GATES } from './gates.ts';
 import { CONVERTER_DEFAULTS } from './converters.ts';
 import { defaultSketch } from './settings.ts';
@@ -77,8 +78,44 @@ const create = (medium: 'sound' | 'picture') => ({ kind: 'create', medium }) as 
 const GROOVE = playing('groove');
 const DROP = playing('drop');
 
-export const BASS_RIFF = [0, 0, 1, 0, 0, 0.7, 0, 1, 0, 0, 1, 0, 0.8, 0, 1, 0] as const;
-const STAB_HITS = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0] as const;
+const BARS = [
+    { root: 36, up: 48 },
+    { root: 36, up: 43 },
+    { root: 32, up: 44 },
+    { root: 34, up: 46 },
+] as const;
+
+export const RIFF = [
+    { step: 2, hard: true, up: false },
+    { step: 5, hard: false, up: false },
+    { step: 7, hard: true, up: false },
+    { step: 10, hard: true, up: false },
+    { step: 12, hard: false, up: true },
+    { step: 14, hard: true, up: true },
+] as const;
+
+const rolled = (notes: readonly RollNote[]) =>
+    reduceRoll({ ...emptyRoll, steps: 64 }, { kind: 'notes', notes });
+
+const GROWL = rolled(
+    BARS.flatMap(({ root, up }, bar) =>
+        RIFF.map(hit => ({
+            step: bar * 16 + hit.step,
+            length: 1,
+            pitch: hit.up ? up : root,
+            velocity: hit.hard ? HARD : SOFT,
+        })),
+    ),
+);
+
+const STABS = rolled(
+    BARS.map(({ root }, bar) => ({
+        step: bar * 16 + 6,
+        length: 2,
+        pitch: root + 24,
+        velocity: HARD,
+    })),
+);
 
 const INK = playing('ink');
 const GROW = playing('grow');
@@ -184,21 +221,13 @@ export const PATCHES = {
             size: { width: 1356, height: 1060 },
             windows: [
                 opened('drop', 'timeline', 'drop', { x: 24, y: 48, width: 360, height: 120 }),
-                opened('kit', 'drums', 'kit', { x: 24, y: 300, width: 560, height: 400 }, DROP),
-                opened('riff', 'signal', 'riff', { x: 400, y: 48, width: 300, height: 236 }, DROP),
-                opened(
-                    'roots',
-                    'signal',
-                    'roots',
-                    { x: 716, y: 48, width: 300, height: 236 },
-                    DROP,
-                ),
-                opened('bass', 'voice', 'bass', { x: 600, y: 300, width: 400, height: 360 }, DROP),
+                opened('kit', 'drums', 'kit', { x: 24, y: 184, width: 560, height: 400 }, DROP),
+                opened('bass', 'voice', 'bass', { x: 600, y: 48, width: 400, height: 480 }, DROP),
                 opened(
                     'wobble',
                     'signal',
                     'wobble',
-                    { x: 1032, y: 48, width: 300, height: 236 },
+                    { x: 1016, y: 48, width: 300, height: 236 },
                     DROP,
                 ),
                 opened(
@@ -209,8 +238,8 @@ export const PATCHES = {
                     DROP,
                 ),
                 opened('duck', 'pump', 'duck', { x: 1016, y: 656, width: 300, height: 260 }, DROP),
-                opened('stab', 'voice', 'stab', { x: 600, y: 676, width: 400, height: 360 }, DROP),
-                opened('mix', 'mixer', 'mix', { x: 24, y: 716, width: 560, height: 320 }),
+                opened('stab', 'voice', 'stab', { x: 600, y: 544, width: 400, height: 480 }, DROP),
+                opened('mix', 'mixer', 'mix', { x: 24, y: 600, width: 560, height: 320 }),
             ],
             stores: [
                 {
@@ -218,25 +247,15 @@ export const PATCHES = {
                     clock: { duration: (16 * 60) / 126, looping: true, ticks: 16 },
                 },
                 own('kit', 'drums', 'Kit'),
-                own('riff', 'signal', 'Riff'),
-                own('roots', 'signal', 'Roots'),
                 own('bass', 'voice', 'Growl'),
                 own('wobble', 'signal', 'Wobble'),
                 own('tone', 'filter', 'Tone'),
                 own('duck', 'pump', 'Pump'),
                 own('stab', 'voice', 'Stab'),
-                own('hits', 'signal', 'Stab hits'),
-                own('chords', 'signal', 'Chords'),
             ],
             held: {
                 ...held,
-                signals: [
-                    ['riff', { ...defaultSignal, shape: 'steps', rate: 4, steps: BASS_RIFF }],
-                    ['roots', tune([0, 0, 0, 12, 0, 0, 0, 7, -4, -4, -4, 8, -2, -2, -2, 10], 1)],
-                    ['wobble', { ...defaultSignal, rate: 8, offset: 0.5, depth: 0.22 }],
-                    ['hits', { ...defaultSignal, shape: 'steps', rate: 4, steps: STAB_HITS }],
-                    ['chords', tune([0, 0, -4, -2], 1)],
-                ],
+                signals: [['wobble', { ...defaultSignal, rate: 8, offset: 0.5, depth: 0.22 }]],
                 voices: [
                     [
                         'bass',
@@ -246,7 +265,8 @@ export const PATCHES = {
                             root: 36,
                             volume: 0.8,
                             send: 0.15,
-                            sources: sources({ pitch: 'roots', volume: 'riff' }),
+                            plays: 'roll',
+                            roll: GROWL,
                         }),
                     ],
                     [
@@ -257,7 +277,8 @@ export const PATCHES = {
                             root: 60,
                             volume: 0.45,
                             send: 0.6,
-                            sources: sources({ pitch: 'chords', volume: 'hits' }),
+                            plays: 'roll',
+                            roll: STABS,
                         }),
                     ],
                 ],

@@ -62,3 +62,15 @@ button {
 .hint[hidden] {
     display: none;
 }
+
+slot[name='roll'] {
+    display: none;
+}
+
+:host([data-plays='roll']) slot[name='roll'] {
+    display: contents;
+}
+
+:host([data-plays='roll']) .roll {
+    display: none;
+}

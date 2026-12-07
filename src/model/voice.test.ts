@@ -168,3 +168,58 @@ describe('an Envelope reading a voice', () => {
         });
     });
 });
+
+describe('a voice playing its roll', () => {
+    const rolled = (voice: Partial<Voice> = {}) => {
+        const roll = [
+            { kind: 'add', step: 4, pitch: 52, length: 2, velocity: 1 },
+            { kind: 'add', step: 8, pitch: 55, length: 4, velocity: 0.6 },
+        ] as const;
+
+        return soundingOf(
+            roll.reduce(
+                (each, command) => reduceVoice(each, { kind: 'roll', command, start: true }),
+                reduceVoice(
+                    { ...defaultVoice, root: 48, ...voice },
+                    { kind: 'plays', plays: 'roll' },
+                ),
+            ),
+            signals,
+        );
+    };
+
+    it('strikes each note at its step, above the root, ignoring the pitch input', () => {
+        expect(notesOf(rolled())).toEqual([
+            { from: 0.25, to: 0.375, semitones: 4, carried: false, velocity: 1 },
+            { from: 0.5, to: 0.75, semitones: 7, carried: false, velocity: 0.6 },
+        ]);
+        expect(semitonesAt(rolled(), 0.6)).toBe(7);
+        expect(semitonesAt(rolled(), 0.1)).toBe(7);
+    });
+
+    it('is silent between notes, and before its first one the last one is still fading', () => {
+        const synth = rolled({ articulation: 'drone' });
+        const notes = notesOf(synth);
+
+        expect(levelAt(synth, notes, 0.3, 8).gain).toBeGreaterThan(0);
+        expect(levelAt(synth, notes, 0.4, 8).gain).toBe(0);
+        expect(onsetAt(notes, 0.1)).toBe(-0.5);
+
+        const empty = soundingOf(
+            reduceVoice(
+                { ...defaultVoice, instrument: 'marimba' },
+                { kind: 'plays', plays: 'roll' },
+            ),
+            signals,
+        );
+
+        expect(driverAt(voiceCurve(empty, 8), 0.3)).toBe(0);
+    });
+
+    it('is kept with the voice', () => {
+        const voice = rolled().voice;
+
+        expect(parseVoice(JSON.parse(JSON.stringify(voice)))).toEqual(voice);
+        expect(parseVoice({}).plays).toBe('levels');
+    });
+});

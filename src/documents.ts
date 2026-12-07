@@ -1287,6 +1287,10 @@ export const stepOfDocument = (action: DocumentAction, before: Documents): StepK
                 return { key: null, breaks: false };
             }
 
+            if (action.kind === 'voices' && action.command.kind === 'roll') {
+                return { key: `voices:${action.store}:roll`, joins: !action.command.start };
+            }
+
             if (action.kind === 'paintings' && action.command.kind === 'stroke') {
                 return { key: `paintings:${action.store}:stroke`, joins: !action.command.start };
             }

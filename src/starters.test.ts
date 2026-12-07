@@ -5,6 +5,7 @@ import { inputsFor } from './declarations.ts';
 import { emptyLibrary } from './library.ts';
 import { emptyBlueprints, parseBlueprints, placed } from './blueprints.ts';
 import { blueprintIn, RHYTHM, STARTERS } from './starters.ts';
+import { RIFF } from './patches.ts';
 import { bitCurve, circuitTable } from './circuit.ts';
 import { defaultWorkspace } from './workspace.ts';
 import { notesOf, soundingOf } from './model/voice.ts';
@@ -346,31 +347,21 @@ describe('starter blueprints', () => {
         expect(row).toEqual([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]);
     });
 
-    it('growls the bass house riff on its sixteenths, over C, C, Ab and Bb', () => {
+    it('growls the bass house riff from its roll, over C, C, Ab and Bb', () => {
         const { held } = starter('starter-bass-house');
         const bass = new Map(held.voices).get('bass');
-        const signals = new Map(held.signals);
         if (bass === undefined) {
             throw new Error('Bass house is missing its bass');
         }
-        const notes = notesOf({
-            voice: bass,
-            waves: {
-                pitch: waveOf(signals, 'roots'),
-                volume: waveOf(signals, 'riff'),
-                filter: null,
-                pan: null,
-            },
-        });
-        const bar = notes
-            .filter(({ from, carried, velocity }) => from < 0.25 && !carried && velocity > 0)
-            .map(({ from }) => from * 64);
-        const roots = [0, 0.25, 0.5, 0.75].map(
-            start => notes.find(({ from }) => from >= start)?.semitones,
+        const notes = notesOf(soundingOf(bass, new Map()));
+        const bars = [0, 1, 2, 3].map(bar =>
+            notes.filter(({ from }) => from >= bar / 4 && from < (bar + 1) / 4),
         );
 
-        expect(bar.map(step => Math.round(step))).toEqual([2, 5, 7, 10, 12, 14]);
-        expect(roots).toEqual([0, 0, -4, -2]);
+        expect(bars[0]?.map(({ from }) => Math.round(from * 64))).toEqual(
+            RIFF.map(({ step }) => step),
+        );
+        expect(bars.map(bar => bass.root + (bar[0]?.semitones ?? 0))).toEqual([36, 36, 32, 34]);
     });
 
     it('pumps the filtered bass on the kit and plays four bars at 126 bpm', () => {
