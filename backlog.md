@@ -56,6 +56,6 @@ picture window can drop its picture to be a module with controls only.
 typescript-eslint 8.72 accepts `typescript <6.1.0`, and 7's programmatic API is
 still `unstable/*`, which typed linting is built on. Done looks like:
 `typescript@^7` with typescript-eslint's typed rules still running, typecheck,
-lint and tests green. Its minimatch advisory (moderate, dev-only) should clear
-with the same typescript-eslint release. `@types/node` stays on 24 while
-`.nvmrc` does.
+lint and tests green. typescript-eslint 8.74 still takes `typescript <6.1.0`,
+with TypeScript 7 only from the 7.1 betas, so this waits for 7.1. `@types/node`
+stays on 24 while `.nvmrc` does.

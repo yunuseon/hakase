@@ -461,7 +461,10 @@ singleton:
   appended by a `tap` in `liveProcess$` when the module arrives; an
   unsubscribe before then appends nothing. The main chunk went from 851 kB to
   501 kB (241 to 155 kB gzipped) and is now the app's core: the reducers, the
-  workspace, the window chrome and the engine.
+  workspace, the window chrome and the engine. The core has grown back since,
+  with the language, the starters and the documents, to 846 kB (260 gzipped)
+  at the scripts' work; what the split guards is that no component class is in
+  it, only the pure siblings the core and the engine read.
 - State keyed by `ProgramId` would collide, so `Workspace` is keyed by `ProcessId`,
   named from the log's sequence (see "Undo"), so a relaunch never reuses a dead id.
   Its `processes` array is ordered back to front, so a process's **index is its
