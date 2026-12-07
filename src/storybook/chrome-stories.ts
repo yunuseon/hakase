@@ -562,28 +562,43 @@ export const chromeStories: readonly Story[] = [
         title: 'Caption',
         group: 'Workspace',
         description:
-            "A tour's sentence at the bottom of the screen, with Next (→) and End (Esc). A script puts it there with say; here Next and End are logged.",
+            "A tour's sentence, with Next (→) and End (Esc). A script puts it there with say, and spot dims everything but a window or one of its rows and hangs the sentence beside it; Spotted spots a stand-in window. Next and End are logged.",
         elements: ['hks-caption'],
-        variants: normal,
+        variants: [
+            { id: 'default', title: 'Default' },
+            { id: 'spotted', title: 'Spotted' },
+        ],
         controls: [],
         defaults,
-        height: 200,
+        height: 260,
         action: null,
-        code: "const caption = new HksCaption();\nconst lifetime$ = caption.connect$(view$); // { text, shown, key, speaker }\nconst asks$ = caption.changes$; // { kind: 'next' | 'end', key, speaker }",
-        create: () => {
-            const element = new HksCaption();
+        code: "const caption = new HksCaption();\nconst lifetime$ = caption.connect$(view$); // { text, shown, key, speaker, spot }\nconst asks$ = caption.changes$; // { kind: 'next' | 'end', key, speaker }",
+        create: ({ variant }) => {
+            const caption = new HksCaption();
+            const target = document.createElement('div');
+            target.setAttribute('data-spot-demo', '');
+            target.textContent = 'A window';
+            target.style.cssText =
+                'position: absolute; inset: 24px auto auto 24px; padding: 32px 48px; background: var(--panel); border: 1px solid var(--edge); border-radius: 18px; color: var(--label);';
+            const element = document.createElement('div');
+            element.style.cssText = 'position: relative; block-size: 100%; min-block-size: 220px;';
+            element.append(...(variant === 'spotted' ? [target] : []), caption);
 
             return {
                 element,
-                run$: element.connect$(
+                run$: caption.connect$(
                     of({
                         text: 'This vortex breathes: it swells and settles once a loop.',
                         shown: true,
                         key: 'tour',
                         speaker: null,
+                        spot:
+                            variant === 'spotted'
+                                ? { selector: '[data-spot-demo]', part: null }
+                                : null,
                     }),
                 ),
-                events$: element.changes$.pipe(map(ask => recorded(ask.kind, ask))),
+                events$: caption.changes$.pipe(map(ask => recorded(ask.kind, ask))),
             };
         },
     },

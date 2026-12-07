@@ -9,7 +9,14 @@ import { settingsKey } from './stores.ts';
 import { storeInputOf } from './inputs.ts';
 import { waitOf } from './model/script.ts';
 import { namedIn, type Session } from './model/terminal.ts';
-import { actionsOf, pressedOf, shownOf, settingsOf, toldOf } from './model/surface.ts';
+import {
+    actionsOf,
+    pressedOf,
+    settingCalled,
+    settingsOf,
+    shownOf,
+    toldOf,
+} from './model/surface.ts';
 import type { PropertyChange, Section } from './shared/properties.ts';
 import { isPedalKind, PEDALS } from './pedals.ts';
 import {
@@ -37,6 +44,7 @@ export type Request =
     | { readonly kind: 'cd'; readonly at: ProcessId | null }
     | { readonly kind: 'open'; readonly program: ProgramId; readonly name: string }
     | { readonly kind: 'caption'; readonly text: string }
+    | { readonly kind: 'spot'; readonly window: ProcessId | null; readonly part: string | null }
     | { readonly kind: 'remote'; readonly allowed: boolean };
 
 export type Reply = { readonly lines: readonly string[]; readonly error: boolean };
@@ -120,6 +128,13 @@ export const COMMANDS: readonly Spec[] = [
     spec('wait', ['count'], 'wait <seconds>', 'in a script, pause before the next line'),
     spec('say', ['text'], 'say <sentence…>', 'put a sentence on screen; say alone takes it away'),
     spec('next', [], 'next', 'in a script, stop here until Next or →'),
+    spec(
+        'spot',
+        ['setting'],
+        'spot [window[.setting | .section]]',
+        'dim everything but a window or a part of it, and hang the caption beside it; spot alone lets go',
+        ['highlight'],
+    ),
     spec('undo', ['count'], 'undo [n]', 'undo the last step, or n of them'),
     spec('redo', ['count'], 'redo [n]', 'redo the last step undone, or n of them'),
     spec('play', ['clock'], 'play [clock]', 'play a clock, the main one unless named'),
@@ -1156,6 +1171,38 @@ const cdSaid = (world: World, word: string): Said => {
           : refused(`no window ${word}; ls lists them`);
 };
 
+const partOf = (sections: readonly Section[], name: string): string | undefined =>
+    settingCalled(sections, name)?.property.id ??
+    sections.find(({ id, title }) => id === name || (title !== null && norm(title) === norm(name)))
+        ?.id;
+
+const spotted = (world: World, target: string): Said => {
+    if (target === '') return ok([{ kind: 'spot', window: null, part: null }], 'nothing spotted');
+    const windows = windowsCalled(world, target);
+    const whole = windows.length === 1 ? windows[0] : undefined;
+    const found = whole === undefined ? surfaceAt(world, target) : undefined;
+    const part = found === undefined ? undefined : partOf(found.sections, found.name);
+    const window = whole ?? (part === undefined ? undefined : found?.window);
+
+    return window === undefined
+        ? refused(
+              found !== undefined
+                  ? `${found.window.name} has no ${found.name}; show ${found.window.name} lists its settings`
+                  : windows.length > 1
+                    ? `${target} names ${windows.length} windows: ${listOf(windows.map(({ name }) => name))}`
+                    : `no window ${target}`,
+          )
+        : ok(
+              [
+                  { kind: 'workspace', action: { kind: 'raise', id: window.id } },
+                  { kind: 'spot', window: window.id, part: part ?? null },
+              ],
+              part === undefined
+                  ? `spotted ${window.name}`
+                  : `spotted ${window.name}.${found?.name ?? ''}`,
+          );
+};
+
 const NEXT_LINE = 'next stops a script here until Next or →';
 
 export const said = (text: string, world: World, context: Context = SESSION): Said => {
@@ -1277,6 +1324,8 @@ export const said = (text: string, world: World, context: Context = SESSION): Sa
                 ? refused(`no blueprint ${tail}; blueprints lists them`)
                 : ok([{ kind: 'place', blueprint: blueprint.id }], `placed ${blueprint.name}`);
         }
+        case 'spot':
+            return spotted(world, tail);
         case 'go': {
             const windows = windowsCalled(world, tail);
             const section = world.workspace.sections.find(

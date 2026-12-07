@@ -4234,7 +4234,34 @@ it, so a tour shipped in a blueprint can name its windows by their states
 scripts like any document (`Held.scripts`), and **LFO on a knob ships a tour**:
 it plays the clock, flies to the sketch, the signal and back, explains that the
 sketch's k1 follows the sine, sets the signal's depth to 0.15 (an ordinary
-undo step) and ends.
+undo step) and ends, spotting each thing it talks about.
+
+**A tour can point.** `spot <window>`, `spot <window>.<setting>` or
+`spot <window>.<section>` dims everything else and rings the target, and the
+caption hangs beside it; `spot` alone, `say` alone, End and Stop let go. A
+spot is a view, not a step: it is part of the caption's fold (`CaptionView.spot`,
+a selector and a part), raises its window as a set does, and reaches Lua,
+Fennel and JavaScript as `spot()` like every command. Four choices hold it:
+
+- **A part is a `data-part`.** `hks-properties` marks every row and section
+  with its id, and the language resolves a part by the window's surface
+  (`settingCalled`, or a section's id or title), so a spot names what `show`
+  and `set` name, and a wrong name is refused with a pointer to `show`.
+- **The caption measures, the fold does not.** While something is spotted,
+  `hks-caption` finds it each animation frame (the window by its selector, the
+  part through its shadow roots), so the ring follows a pan, a flight or a drag
+  with no events of its own; a part that is hidden (another tab, a far card)
+  falls back to its window until it shows again. It measures in its own box's
+  pixels, not the screen's: a Storybook preview puts it inside a zoomed window.
+- **Where the caption goes is pure** (`placedBeside`, `caption.ts`): below the
+  target, else above, right or left, centred and kept on screen, never over the
+  hole; nothing fits, and it stays at the bottom centre.
+- **The scrim is one SVG path with an even-odd hole** (`scrimPath`), tinted
+  from `--shadow`: a spread box-shadow would be a hand-written shadow, which
+  `check:ui` refuses, and a path follows the target exactly every frame.
+
+A spot does not fly: a tour writes `go` before it when the target may be out of
+view, since only the camera knows what reading distance is.
 
 **Copy as commands, and share links.** The selection bar's **Copy as
 commands** puts on the clipboard the script that builds the selected windows

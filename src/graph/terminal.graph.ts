@@ -53,7 +53,7 @@ import {
 } from '../model/script.ts';
 import { followedBy } from '../inputs.ts';
 import { secondsOf } from '../shared/playhead.ts';
-import { hidden, type CaptionView } from '../components/caption/caption.ts';
+import { hidden, type CaptionView, type Spot } from '../components/caption/caption.ts';
 import type { AppSignal, ProcessId } from '../protocol.ts';
 import type { Section } from '../shared/properties.ts';
 import type { Told } from './windows.graph.ts';
@@ -130,6 +130,21 @@ const SCRIPT_COMMANDS = COMMANDS.map(({ name }) => name).filter(
 );
 
 const LONGEST_WAIT = 3600;
+
+type CaptionEvent =
+    | {
+          readonly kind: 'say';
+          readonly key: string;
+          readonly speaker: string | null;
+          readonly text: string;
+      }
+    | {
+          readonly kind: 'spot';
+          readonly key: string;
+          readonly speaker: string | null;
+          readonly spot: Spot | null;
+      }
+    | { readonly kind: 'end'; readonly key: string };
 
 const LINE_MS = 16;
 
@@ -659,34 +674,53 @@ export const terminalOf = ({
     const captionView$ = merge(
         heard$.pipe(
             mergeMap(({ key, speaker, requests }) =>
-                requests.flatMap(request =>
+                requests.flatMap((request): readonly CaptionEvent[] =>
                     request.kind === 'caption'
                         ? [
                               {
-                                  kind: 'say' as const,
+                                  kind: 'say',
                                   key,
                                   speaker: speaker ?? null,
                                   text: request.text,
                               },
                           ]
-                        : [],
+                        : request.kind === 'spot'
+                          ? [
+                                {
+                                    kind: 'spot',
+                                    key,
+                                    speaker: speaker ?? null,
+                                    spot:
+                                        request.window === null
+                                            ? null
+                                            : {
+                                                  selector: `hks-window[data-process="${request.window}"]`,
+                                                  part: request.part,
+                                              },
+                                },
+                            ]
+                          : [],
                 ),
             ),
         ),
-        ended$.pipe(map(key => ({ kind: 'end' as const, key }))),
+        ended$.pipe(map((key): CaptionEvent => ({ kind: 'end', key }))),
     ).pipe(
         scan(
-            (view: CaptionView, event): CaptionView =>
+            (view: CaptionView, event: CaptionEvent): CaptionView =>
                 event.kind === 'say'
                     ? {
+                          ...view,
                           text: event.text === '' ? view.text : event.text,
                           shown: event.text !== '',
+                          spot: event.text === '' ? null : view.spot,
                           key: event.key,
                           speaker: event.speaker,
                       }
-                    : event.key === view.key
-                      ? { ...view, shown: false }
-                      : view,
+                    : event.kind === 'spot'
+                      ? { ...view, spot: event.spot, key: event.key, speaker: event.speaker }
+                      : event.key === view.key
+                        ? { ...view, shown: false, spot: null }
+                        : view,
             hidden,
         ),
         startWith(hidden),

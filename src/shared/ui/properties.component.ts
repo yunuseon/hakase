@@ -79,7 +79,12 @@ const Row = (property: Property) => {
 
     switch (property.kind) {
         case 'choice':
-            return html`<div class="row" data-kind="choice" title=${ifDefined(hint)}>
+            return html`<div
+                class="row"
+                data-part=${id}
+                data-kind="choice"
+                title=${ifDefined(hint)}
+            >
                 <span class="key">${label}</span>
                 <div class="fit" data-fits="true">
                     <div class="ui-choices" role="radiogroup" aria-label=${label}>
@@ -111,7 +116,12 @@ const Row = (property: Property) => {
                 </div>
             </div>`;
         case 'range':
-            return html`<label class="row" data-kind="range" title=${ifDefined(hint)}>
+            return html`<label
+                class="row"
+                data-part=${id}
+                data-kind="range"
+                title=${ifDefined(hint)}
+            >
                 <span class="key">${label}</span>
                 <input
                     class="ui-range"
@@ -156,7 +166,12 @@ const Row = (property: Property) => {
                 </span>
             </label>`;
         case 'number':
-            return html`<label class="row" data-kind="number" title=${ifDefined(hint)}>
+            return html`<label
+                class="row"
+                data-part=${id}
+                data-kind="number"
+                title=${ifDefined(hint)}
+            >
                 <span class="key">${label}</span>
                 ${field({ id, label, value: property.value }, property.step)}${
                     property.unit === undefined
@@ -167,6 +182,7 @@ const Row = (property: Property) => {
         case 'span':
             return html`<div
                 class="row"
+                data-part=${id}
                 data-kind="span"
                 role="group"
                 aria-label=${label}
@@ -181,12 +197,22 @@ const Row = (property: Property) => {
                 </span>
             </div>`;
         case 'toggle':
-            return html`<label class="row" data-kind="toggle" title=${ifDefined(hint)}>
+            return html`<label
+                class="row"
+                data-part=${id}
+                data-kind="toggle"
+                title=${ifDefined(hint)}
+            >
                 <span class="key">${label}</span>
                 <input class="ui-check" type="checkbox" data-id=${id} .checked=${property.value} />
             </label>`;
         case 'drag':
-            return html`<label class="row" data-kind="drag" title=${ifDefined(hint)}>
+            return html`<label
+                class="row"
+                data-part=${id}
+                data-kind="drag"
+                title=${ifDefined(hint)}
+            >
                 <span class="key">${label}</span>
                 <input
                     class="ui-field drag"
@@ -216,12 +242,22 @@ const Row = (property: Property) => {
                 }
             </label>`;
         case 'colour':
-            return html`<label class="row" data-kind="colour" title=${ifDefined(hint)}>
+            return html`<label
+                class="row"
+                data-part=${id}
+                data-kind="colour"
+                title=${ifDefined(hint)}
+            >
                 <span class="key">${label}</span>
                 <input class="ui-colour" type="color" data-id=${id} .value=${property.value} />
             </label>`;
         case 'text':
-            return html`<label class="row" data-kind="text" title=${ifDefined(hint)}>
+            return html`<label
+                class="row"
+                data-part=${id}
+                data-kind="text"
+                title=${ifDefined(hint)}
+            >
                 <span class="key">${label}</span>
                 <input
                     class="ui-field"
@@ -234,7 +270,7 @@ const Row = (property: Property) => {
                 />
             </label>`;
         case 'action':
-            return html`<div class="row" data-kind="action">
+            return html`<div class="row" data-part=${id} data-kind="action">
                 <button
                     class="ui-button"
                     type="button"
@@ -258,6 +294,7 @@ const TEMPLATE = ({ sections, open }: View) =>
             html`<section
                 ?data-inline=${inline === true}
                 class="section"
+                data-part=${id}
                 aria-label=${ifDefined(title ?? undefined)}
                 ?data-fold=${fold}
                 ?data-open=${open.has(id)}

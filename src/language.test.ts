@@ -283,6 +283,30 @@ describe('a terminal in a window', () => {
         ]),
     };
 
+    it('spots a window, one of its settings or a section, and lets go', () => {
+        const id = sketch?.id ?? null;
+
+        expect(said('spot "sketch 1"', speaking).requests.at(-1)).toEqual({
+            kind: 'spot',
+            window: id,
+            part: null,
+        });
+        expect(said('spot "sketch 1".dot size', speaking).requests.at(-1)).toEqual({
+            kind: 'spot',
+            window: id,
+            part: 'baseSize',
+        });
+        expect(said('spot "sketch 1".Drawing', speaking).requests.at(-1)).toEqual({
+            kind: 'spot',
+            window: id,
+            part: 'drawing',
+        });
+        expect(said('spot "sketch 1".nothing', speaking).reply.lines[0]).toContain('show sketch 1');
+        expect(said('spot', speaking).requests).toEqual([
+            { kind: 'spot', window: null, part: null },
+        ]);
+    });
+
     it('speaks to the window it is in, with no name needed', () => {
         expect(hereOf(speaking, sketch?.id ?? null)?.window?.name).toBe('sketch 1');
         expect(said('set dot size 4', speaking, inSketch).requests.at(-1)).toEqual({
