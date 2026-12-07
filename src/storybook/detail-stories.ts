@@ -1,3 +1,4 @@
+import { codeChoicesOf } from '../pedal-code.ts';
 import { EMPTY, from, merge, of, type Observable } from 'rxjs';
 import { HksImageView } from '../components/image-view/image-view.component.ts';
 import { HksPedal } from '../components/pedal/pedal.component.ts';
@@ -343,7 +344,17 @@ export const detailStories: readonly Story[] = [
                         name,
                         from: index === 0 ? 'sketch 2' : null,
                     })),
-                    code: pedal.kind === 'shader' ? { text: pedal.code, error: null } : null,
+                    code:
+                        pedal.kind === 'shader'
+                            ? {
+                                  text: pedal.code,
+                                  error: null,
+                                  from: codeChoicesOf(
+                                      [{ id: 'store-7', name: 'Tunnel', wgsl: true }],
+                                      null,
+                                  ),
+                              }
+                            : null,
                 })),
                 shareReplay({ bufferSize: 1, refCount: true }),
             );

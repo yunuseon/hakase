@@ -23,7 +23,7 @@ export type PictureReading = {
 };
 
 export type ScriptLevels = (
-    mode: Exclude<ScriptMode, 'commands'>,
+    mode: Exclude<ScriptMode, 'commands' | 'wgsl'>,
     source: string,
     sampling: Sampling,
 ) => Observable<readonly number[] | string>;

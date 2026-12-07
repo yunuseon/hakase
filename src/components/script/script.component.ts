@@ -26,6 +26,7 @@ const PLACEHOLDERS: Readonly<Record<ScriptMode, string>> = {
     fennel: 'Fennel: (for [i 1 8] (open :signal {:as (.. :S i)})), or make a level: (fn _G.level [t inputs] (* t inputs.a))',
     javascript:
         "JavaScript: windows('sketch').forEach(({ name }) => set(name, 'trails', 0.5)), or make a level: function level(t, { a }) { return t * a }",
+    wgsl: 'WGSL for a Shader to follow: fn picture(uv: vec2f) -> vec3f { return a(uv); }, with b(), past(), ramp(), t and k1 to k4 as in the Shader pedal.',
 };
 
 const MODES: readonly { readonly value: ScriptMode; readonly label: string }[] = [
@@ -33,6 +34,7 @@ const MODES: readonly { readonly value: ScriptMode; readonly label: string }[] =
     { value: 'lua', label: 'Lua' },
     { value: 'fennel', label: 'Fennel' },
     { value: 'javascript', label: 'JavaScript' },
+    { value: 'wgsl', label: 'WGSL' },
 ];
 
 export type ScriptChoices = {

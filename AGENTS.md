@@ -2815,6 +2815,19 @@ blueprints are the pedals' own.
   each `.wgsl` under `src/shader-examples/` and loaded as one `code` command,
   so one ⌘Z takes it back.
 
+**A Shader can follow a script.** A script's fifth mode is `wgsl`, which is
+never run: it is code kept by name for Shaders to draw. A Shader's `code` is a
+store input (`codeInput`, `SHADER_CODE`) that takes a `script`, and the picker
+above its text (`codeChoicesOf`: its own code, then every WGSL script, and the
+one it follows even if that has since changed language) sets the link, so
+picking is one step and shows as a wire in state mode, as a formula picked by a
+sketch would if it were a link. `writtenIn` (levels graph) swaps the followed
+text into the pedal before anyone reads it, the chain, the window's `pedal$`
+and the check alike, so an edit in the script's window repaints every Shader
+following it; a script in another language reads as a comment, which draws
+black. While it follows, the Shader's text is read-only and says where to edit
+it; its own `code` is kept for when it is let go.
+
 **Every built-in picture effect is written as a Shader would write it.** Its
 `.wgsl` under `src/pedal-effects/` is one function over the prelude
 (`kaleido(uv, segments, rotate, x, y, mode)`, reading `a()`, `past()`,
@@ -3382,7 +3395,7 @@ delay.
 
 **Every port has a type the user can see.** `PORT_TYPES` in `src/port-types.ts`
 is the closed list (clock, level, bit, picture, sheet, sound, schedule, timer,
-tasks, reading, and the documents only their own program reads: zones, notes,
+tasks, reading, script, and the documents only their own program reads: zones, notes,
 habits, bookmarks, formula, theme, component). Each source kind says what it `makes` and each input definition
 what it `takes`, on the definition itself, so a new input cannot leave its type
 out. In state mode a jack keeps its state's colour and its **shape** is its type
@@ -3408,7 +3421,8 @@ level.
 
 **Only a conversion with nothing to choose may stay implicit.** `CONVERSIONS`
 lists every one an input still accepts: bit to level (0 or 1), the three plan
-documents to a reading (their own summary, for the progress bar). Sound to level
+documents to a reading (their own summary, for the progress bar), and script to
+level (a script's `level`, a script's own output, which a Shader reads as code). Sound to level
 was the last to retire: a voice's loudness and a kit's mix were choices, so they
 moved into the Envelope converter. `port-types.test.ts` checks that every input of
 every program takes only its own type or one listed there, so a new hidden
@@ -4691,9 +4705,10 @@ terminal reads its own signals back through the same merged `inputs$` the
 core gets, a back edge `main.ts` already closes.
 
 **A script can be written in Lua, Fennel or JavaScript.** A script has a
-mode, `commands`, `lua`, `fennel` or `javascript` (`SCRIPT_MODES`, an
+mode, `commands`, `lua`, `fennel`, `javascript` or `wgsl` (`SCRIPT_MODES`, an
 `hks-select` at the end of its bar, saved, forked and shared with it: `#lua=`,
-`#fennel=` and `#js=` beside `#script=`). Four choices did not fit a 208-wide
+`#fennel=`, `#js=` and `#wgsl=` beside `#script=`; a WGSL script is not run,
+see "The Shader pedal"). Five choices do not fit a 208-wide
 window as a segment, so it is a select, and Step, the select and the session
 are `data-detail`, so a glance is Run, Stop and the text; the text's own
 `min-block-size` is lifted there, after its rule, or the later rule wins. The terminal stays the command language: a
@@ -4796,7 +4811,8 @@ S signals, `console.log` wrote to the log, and an error named its line 5.
 
 **A script can make a level.** A Lua, Fennel or JavaScript script that
 defines `level(t, inputs)` is a level source like a signal: its output jack
-makes `level` (`scriptSource`), so a knob, a voice, a pedal or a gate's
+makes `script` (`scriptSource`), which every level input takes as the script's
+level (a listed conversion, since a Shader takes the same jack as code), so a knob, a voice, a pedal or a gate's
 compare can follow it, and it has four store inputs of its own, `a` to `d`
 (`scriptInputs`, `Script.sources`), which take any level. A script is a linked
 document now, saved, forked, pruned, relinked by blueprints and checked for

@@ -376,6 +376,29 @@ describe('reading a source of another type', () => {
     });
 });
 
+describe('a Shader following a script', () => {
+    const launch = (program: 'shader' | 'script' | 'signal') =>
+        act({ kind: 'launch', program, size: { width: 300, height: 300 }, viewport });
+    const opened = run(fresh(), [launch('shader'), launch('script'), launch('signal')]);
+    const storeOf = (program: string) =>
+        opened.present.workspace.processes.find(process => process.program === program)?.store ??
+        '';
+    const shader = storeOf('shader');
+
+    it('links its code to a script, and to nothing else', () => {
+        const linked = run(opened, [
+            { kind: 'link', store: shader, param: 'code', source: storeOf('script') },
+        ]);
+        const pedal = linked.present.pedals.get(shader);
+
+        expect(pedal?.sources['code']).toBe(storeOf('script'));
+        expect(
+            run(opened, [{ kind: 'link', store: shader, param: 'code', source: storeOf('signal') }])
+                .present,
+        ).toBe(opened.present);
+    });
+});
+
 describe('editing an effect as a shader', () => {
     const launch = (program: 'kaleido' | 'colourmap' | 'signal') =>
         act({ kind: 'launch', program, size: { width: 300, height: 300 }, viewport });

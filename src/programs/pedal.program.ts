@@ -8,17 +8,18 @@ import {
     mergeMap,
     shareReplay,
     startWith,
+    withLatestFrom,
 } from 'rxjs/operators';
 import { pedalChangeOf, pedalSections, type PedalView } from '../components/pedal/pedal.ts';
 import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
 import { PRESENT, presentMenu } from '../shared/present.ts';
 import { view$ } from '../engine/view.ts';
-import { codeOf, PEDALS, valueOf, type PedalKind } from '../pedals.ts';
+import { codeOf, PEDALS, SHADER_CODE, sourceOf, valueOf, type PedalKind } from '../pedals.ts';
 import { knobLabelsOf } from '../components/sketch/gpu/sketch-program.ts';
 import { shaderChecked$ } from '../engine/view.ts';
 import { shaderExampleOf, shaderMenu } from '../shader-examples.ts';
 import { surfacing$ } from '../surfacing.ts';
-import { isEffectKind } from '../pedal-code.ts';
+import { codeChoicesOf, isEffectKind, OWN_CODE } from '../pedal-code.ts';
 import type { MenuGroup } from '../shared/menu.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
@@ -71,8 +72,9 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                         zoom$,
                         aspect$,
                         previewSide$,
+                        codeScripts$,
                     },
-                    { told$ },
+                    { told$, store$ },
                 ) => {
                     const driven$ = combineLatest(
                         spec.knobs.map(({ name }) =>
@@ -99,14 +101,16 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                               startWith(null),
                           )
                         : of(null);
+                    const from$ = writes ? codeScripts$ : of(null);
                     const pedalView$ = combineLatest([
                         pedal$,
                         driven$,
                         inputs$,
                         chains$,
                         error$,
+                        from$,
                     ]).pipe(
-                        map(([document, driven, inputs, chains, error]): PedalView => ({
+                        map(([document, driven, inputs, chains, error, from]): PedalView => ({
                             summary: spec.summary,
                             knobs: spec.knobs.map((knob, index) => ({
                                 ...knob,
@@ -122,7 +126,17 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                             choices: spec.choices,
                             choice: document.choice,
                             inputs,
-                            code: writes ? { text: codeOf(document), error } : null,
+                            code:
+                                from === null
+                                    ? null
+                                    : {
+                                          text: codeOf(document),
+                                          error,
+                                          from: codeChoicesOf(
+                                              from,
+                                              sourceOf(document, SHADER_CODE),
+                                          ),
+                                      },
                         })),
                         shareReplay({ bufferSize: 1, refCount: true }),
                     );
@@ -185,6 +199,15 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                         menu.picks$.pipe(
                             filter(({ id }) => id === AS_SHADER),
                             map((): AppInput => ({ kind: 'as-shader', minimum: MINIMUM })),
+                        ),
+                        pedal.sources$.pipe(
+                            withLatestFrom(store$),
+                            map(([source, store]): AppInput => ({
+                                kind: 'modulate',
+                                store,
+                                param: SHADER_CODE,
+                                source: source === OWN_CODE ? null : source,
+                            })),
                         ),
                         pedal.whys$.pipe(map((input): AppInput => ({ kind: 'why', input }))),
                     );

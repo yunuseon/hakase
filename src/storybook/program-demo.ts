@@ -332,6 +332,7 @@ export const programDemo = (
         }),
         box$: of({ name: 'component', ticks: 16, inputs: [], outputs: [] }),
         linkedName$: () => of(null),
+        codeScripts$: of([]),
         chains$: of(new Map<string, string>()),
         followedLevel$: input =>
             empty || input !== 'a'

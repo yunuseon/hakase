@@ -1,3 +1,5 @@
+import type { Script } from './model/script.ts';
+import type { StoreEntry, StoreId } from './stores.ts';
 import blur from './pedal-effects/blur.wgsl?raw';
 import colourmap from './pedal-effects/colourmap.wgsl?raw';
 import feedback from './pedal-effects/feedback.wgsl?raw';
@@ -115,3 +117,44 @@ export const shaderOf = (pedal: Pedal): Pedal | null => {
         }\n${pictureOf(effect.whole ?? effect.call, args)}`,
     };
 };
+
+export const OWN_CODE = 'own';
+
+export type CodeScript = { readonly id: StoreId; readonly name: string; readonly wgsl: boolean };
+
+export const codeScriptsOf = (
+    stores: readonly StoreEntry[],
+    scripts: ReadonlyMap<StoreId, Pick<Script, 'mode'>>,
+): readonly CodeScript[] =>
+    stores
+        .filter(({ program }) => program === 'script')
+        .map(({ id, name }) => ({ id, name, wgsl: scripts.get(id)?.mode === 'wgsl' }));
+
+export const sameCodeScripts = (a: readonly CodeScript[], b: readonly CodeScript[]): boolean =>
+    a.length === b.length &&
+    a.every(
+        (each, index) =>
+            each.id === b[index]?.id &&
+            each.name === b[index]?.name &&
+            each.wgsl === b[index]?.wgsl,
+    );
+
+export type CodeChoices = {
+    readonly choices: readonly { readonly value: string; readonly label: string }[];
+    readonly current: string;
+    readonly follows: string | null;
+};
+
+export const codeChoicesOf = (
+    scripts: readonly CodeScript[],
+    current: StoreId | null,
+): CodeChoices => ({
+    choices: [
+        { value: OWN_CODE, label: 'its own code' },
+        ...scripts
+            .filter(({ id, wgsl }) => wgsl || id === current)
+            .map(({ id, name }) => ({ value: id, label: name })),
+    ],
+    current: current ?? OWN_CODE,
+    follows: current === null ? null : (scripts.find(({ id }) => id === current)?.name ?? current),
+});

@@ -26,6 +26,10 @@ const started = (
             );
         case 'commands':
             return Promise.resolve(failed('a list of commands runs line by line, not here'));
+        case 'wgsl':
+            return Promise.resolve(
+                failed('WGSL is not run: a Shader that follows this script draws it'),
+            );
     }
 };
 

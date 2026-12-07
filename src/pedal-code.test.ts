@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { builtinCode, literal, shaderOf } from './pedal-code.ts';
+import {
+    builtinCode,
+    codeChoicesOf,
+    codeScriptsOf,
+    literal,
+    OWN_CODE,
+    shaderOf,
+} from './pedal-code.ts';
 import { defaultPedal, reducePedal, type Pedal } from './pedals.ts';
 
 const set = (pedal: Pedal, name: string, value: number) =>
@@ -74,5 +81,51 @@ describe('an effect rewritten as a shader', () => {
     it('writes numbers WGSL reads as floats', () => {
         expect(literal(2)).toBe('2.0');
         expect(literal(-0.05)).toBe('-0.05');
+    });
+});
+
+describe('the scripts a Shader can follow', () => {
+    const scripts = codeScriptsOf(
+        [
+            {
+                id: 'store-1',
+                program: 'script',
+                name: 'Tunnel',
+                kept: true,
+                copy: null,
+                clock: null,
+            },
+            {
+                id: 'store-2',
+                program: 'script',
+                name: 'Melody',
+                kept: true,
+                copy: null,
+                clock: null,
+            },
+            { id: 'store-3', program: 'signal', name: 'Wave', kept: true, copy: null, clock: null },
+        ],
+        new Map([
+            ['store-1', { mode: 'wgsl' }],
+            ['store-2', { mode: 'lua' }],
+        ]),
+    );
+
+    it('are the WGSL scripts, after its own code', () => {
+        expect(codeChoicesOf(scripts, null)).toEqual({
+            choices: [
+                { value: OWN_CODE, label: 'its own code' },
+                { value: 'store-1', label: 'Tunnel' },
+            ],
+            current: OWN_CODE,
+            follows: null,
+        });
+    });
+
+    it('keep the one it follows even once it is no longer WGSL', () => {
+        const chosen = codeChoicesOf(scripts, 'store-2');
+
+        expect(chosen.choices.map(({ value }) => value)).toEqual([OWN_CODE, 'store-1', 'store-2']);
+        expect(chosen.follows).toBe('Melody');
     });
 });

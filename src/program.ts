@@ -45,6 +45,7 @@ import type { Settings } from './settings.ts';
 import type { Declaration } from './declarations.ts';
 import type { PlaybackBinding } from './inputs.ts';
 import type { Reading } from './model/reading.ts';
+import type { CodeScript } from './pedal-code.ts';
 
 import type { AppInput, ProcessId, ProgramId, Source, Written } from './protocol.ts';
 
@@ -122,6 +123,7 @@ export type AppState = {
     readonly followedImage$: (input: string) => Observable<Image>;
     readonly image$: Observable<Image>;
     readonly linkedName$: (param: string) => Observable<string | null>;
+    readonly codeScripts$: Observable<readonly CodeScript[]>;
     readonly chains$: Observable<ReadonlyMap<string, string>>;
     // One stream, not a wave beside a name: a rebind changes both, and two would fire twice.
     readonly followedLevel$: (input: string) => Observable<FollowedLevel | null>;

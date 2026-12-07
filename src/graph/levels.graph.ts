@@ -54,6 +54,7 @@ import {
     isPedalKind,
     isPicturePedal,
     PEDALS,
+    SHADER_CODE,
     type Pedal,
     type PedalKind,
 } from '../pedals.ts';
@@ -64,7 +65,7 @@ import { sameOrbit } from '../model/sketch/space.ts';
 import { isThemeName, themes } from '../model/sketch/themes/registry.ts';
 import { dayOf } from '../lib/day.ts';
 import type { PictureFrames, Ports, ScriptLevels } from '../ports.ts';
-import { emptyScript, SCRIPT_INPUTS } from '../model/script.ts';
+import { emptyScript, followedCode, SCRIPT_INPUTS } from '../model/script.ts';
 import { CURVE_SAMPLES, curveOf, type Driver } from '../shared/curve.ts';
 import { secondsOf } from '../shared/playhead.ts';
 import {
@@ -707,7 +708,7 @@ export const levelsOf = ({
             distinctUntilChanged((a, b) => a.text === b.text && a.mode === b.mode),
             debounceTime(SETTLE_MS),
             switchMap(({ text, mode }) =>
-                mode === 'commands'
+                mode === 'commands' || mode === 'wgsl'
                     ? of(NO_LEVEL)
                     : combineLatest(
                           SCRIPT_INPUTS.map(param =>
@@ -995,13 +996,31 @@ export const levelsOf = ({
                   distinctUntilChanged(sameImage),
               );
 
+    const writtenIn = (store: StoreId): Observable<Pedal> =>
+        combineLatest([
+            pedalIn(store),
+            linkIn(store, SHADER_CODE).pipe(
+                switchMap(binding =>
+                    binding === null ? of(null) : scriptIn(binding.store).pipe(map(followedCode)),
+                ),
+                distinctUntilChanged(),
+            ),
+        ]).pipe(
+            map(([pedal, code]) =>
+                pedal.kind === 'shader' && code !== null && code !== pedal.code
+                    ? { ...pedal, code }
+                    : pedal,
+            ),
+            distinctUntilChanged(),
+        );
+
     const stageIn = (
         store: StoreId,
         kind: PedalKind,
         pace$: Observable<Pace>,
         seen: ReadonlySet<StoreId>,
     ): Observable<Image> => {
-        const pedal$ = pedalIn(store);
+        const pedal$ = kind === 'shader' ? writtenIn(store) : pedalIn(store);
 
         return combineLatest({
             pedal: pedal$,
@@ -1042,6 +1061,7 @@ export const levelsOf = ({
     };
 
     return {
+        writtenIn,
         pictureIn,
         pedalIn,
         sheetIn,

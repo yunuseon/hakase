@@ -6,6 +6,7 @@ import { displayValue, renderView, type RenderView } from '../../lib/lit.ts';
 import { styleSheet } from '../../lib/dom.ts';
 import { fromElementEvent$ } from '../../lib/rx.ts';
 import { controlsSheet, whys$ } from '../../shared/ui/controls.component.ts';
+import { connectSelects$, HksSelect } from '../../shared/select/select.component.ts';
 import type { PedalView } from './pedal.ts';
 import css from './pedal.css?inline';
 
@@ -36,8 +37,24 @@ const TEMPLATE = (view: PedalView) =>
         ${
             view.code === null
                 ? null
-                : html`<textarea
+                : html`<label class="from" data-detail>
+                          <span>code</span>
+                          <hks-select
+                              class="ui-field"
+                              aria-label="code"
+                              .value=${view.code.from.current}
+                              >${view.code.from.choices.map(
+                                  choice =>
+                                      html`<option .value=${choice.value}>${choice.label}</option>`,
+                              )}</hks-select
+                          >
+                      </label>
+                      <p class="follows" ?hidden=${view.code.from.follows === null} data-detail>
+                          Follows the script ${view.code.from.follows}: edit it in its own window.
+                      </p>
+                      <textarea
                           class="ui-field source"
+                          ?readonly=${view.code.from.follows !== null}
                           spellcheck="false"
                           aria-label="shader code"
                           placeholder=${CODE_HINT}
@@ -57,8 +74,10 @@ ${view.code.error ?? ''}</pre>`
 export class HksPedal extends HTMLElement {
     readonly whys$: Observable<string> = whys$(this);
     readonly codes$: Observable<string>;
+    readonly sources$: Observable<string>;
 
     private readonly rendering: RenderView<PedalView>;
+    private readonly shadow: ShadowRoot;
 
     constructor() {
         super();
@@ -69,6 +88,10 @@ export class HksPedal extends HTMLElement {
         root.className = 'pedal';
         shadow.append(root);
         this.rendering = renderView(root, empty, TEMPLATE);
+        this.shadow = shadow;
+        this.sources$ = fromElementEvent$(root, 'change').pipe(
+            mergeMap(({ target }) => (target instanceof HksSelect ? [target.value] : [])),
+        );
         this.codes$ = fromElementEvent$(root, 'input').pipe(
             mergeMap(({ target }) => (target instanceof HTMLTextAreaElement ? [target.value] : [])),
             debounceTime(300),
@@ -78,6 +101,7 @@ export class HksPedal extends HTMLElement {
     connect$(view$: Observable<PedalView>): Observable<void> {
         return merge(
             this.rendering.lifetime$,
+            connectSelects$(this.shadow),
             view$.pipe(
                 tap(view => {
                     this.rendering.update(view);

@@ -37,6 +37,7 @@ import { declarationOf, inputsFor } from '../declarations.ts';
 import { secondsOf } from '../shared/playhead.ts';
 import { TIME } from '../shared/signal.ts';
 import { graphOf, sameGraph } from '../state-graph.ts';
+import { codeScriptsOf, sameCodeScripts } from '../pedal-code.ts';
 import { colourOf, inStore, MAIN, type StoreEntry, type StoreId } from '../stores.ts';
 import { entriesOf } from '../timeline.ts';
 import { linesOfStep } from '../spoken.ts';
@@ -171,6 +172,7 @@ export const scopedOf = ({
     driverIn,
     pictureIn,
     pedalIn,
+    writtenIn,
     sheetIn,
     imageIn,
     strips$,
@@ -256,7 +258,14 @@ export const scopedOf = ({
         shareReplay({ bufferSize: 1, refCount: true }),
     );
 
+    const codeScripts$ = combineLatest([stores$, scripts$]).pipe(
+        map(([stores, scripts]) => codeScriptsOf(stores, scripts)),
+        distinctUntilChanged(sameCodeScripts),
+        shareReplay({ bufferSize: 1, refCount: true }),
+    );
+
     const state: Omit<AppState, StoreKey> = {
+        codeScripts$,
         listening$,
         soloed$,
         mix$,
@@ -359,7 +368,7 @@ export const scopedOf = ({
         mix: pedalIn,
         blur: pedalIn,
         noise: pedalIn,
-        shader: pedalIn,
+        shader: writtenIn,
         filter: pedalIn,
         echo: pedalIn,
         chorus: pedalIn,
@@ -524,7 +533,7 @@ export const scopedOf = ({
             drawing$: named('drawing', store$.pipe(switchMap(store => drawingIn(store, pace$)))),
             sounding$: named('sounding', store$.pipe(switchMap(store => soundingIn(store, pace$)))),
             kit$: named('kit', store$.pipe(switchMap(store => kitIn(store, pace$)))),
-            pedal$: named('pedal', narrowed(pedalIn)),
+            pedal$: named('pedal', narrowed(writtenIn)),
             scene$: named('scene', narrowed(sceneIn)),
             particles$: named('particles', narrowed(particlesIn)),
             flock$: named('flock', narrowed(flockIn)),

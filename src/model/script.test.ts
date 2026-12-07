@@ -8,6 +8,7 @@ import {
     cueOf,
     cuesOf,
     emptyScript,
+    followedCode,
     linesOf,
     MAX_SHARED,
     parseScript,
@@ -197,5 +198,12 @@ describe('when', () => {
         expect(whenOf('when Kick on within 9000s')?.within).toBe(3600);
         expect(whenOf('when Kick')).toBeNull();
         expect(whenOf('when Kick sometime')).toBeNull();
+    });
+});
+
+describe('the code a Shader reads from a script', () => {
+    it('is the text of a WGSL script, and a note for any other', () => {
+        expect(followedCode({ text: 'fn picture', mode: 'wgsl' })).toBe('fn picture');
+        expect(followedCode({ text: 'print(1)', mode: 'lua' })).toContain('written in lua');
     });
 });

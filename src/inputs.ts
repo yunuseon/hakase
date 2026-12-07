@@ -6,7 +6,13 @@ import type { Reading } from './model/reading.ts';
 import type { Tickets } from './shared/tickets.ts';
 import { dayOf, minuteOfDay } from './lib/day.ts';
 import type { ProgramId } from './protocol.ts';
-import { isSoundPedal, PEDALS, type PedalKind, type SoundPedalKind } from './pedals.ts';
+import {
+    isSoundPedal,
+    PEDALS,
+    SHADER_CODE,
+    type PedalKind,
+    type SoundPedalKind,
+} from './pedals.ts';
 import { GATES, type GateKind } from './gates.ts';
 import { CONVERTERS, converterTitle, type ConverterKind } from './converters.ts';
 import { agendaReading, focusReading, ticketsReading } from './readings.ts';
@@ -131,7 +137,7 @@ const signalSource = {
 
 const scriptSource = {
     kind: 'script',
-    makes: 'level',
+    makes: 'script',
     program: 'script',
     title: 'Script',
     access: 'read',
@@ -563,6 +569,16 @@ const soundStoreInput = (param: string) =>
         initial: null,
     }) satisfies StoreInput;
 
+const codeInput = {
+    title: 'code',
+    takes: 'script',
+    from: 'store',
+    param: SHADER_CODE,
+    group: null,
+    sources: [scriptSource],
+    initial: null,
+} satisfies StoreInput;
+
 export const pedalInputs = (kind: PedalKind): Readonly<Record<string, StoreInput>> => {
     const entries: readonly (readonly [string, StoreInput])[] = [
         ...PEDALS[kind].inputs.map(
@@ -574,6 +590,7 @@ export const pedalInputs = (kind: PedalKind): Readonly<Record<string, StoreInput
                         : imageStoreInput(input),
                 ] as const,
         ),
+        ...(kind === 'shader' ? [[SHADER_CODE, codeInput] as const] : []),
         ...PEDALS[kind].knobs.map(({ name }) => [name, driveInput(name, name, 'Knobs')] as const),
     ];
 

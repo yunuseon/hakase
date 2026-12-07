@@ -30,6 +30,7 @@ type Conversion = {
 
 export const CONVERSIONS = [
     { from: 'bit', to: 'level', retires: false },
+    { from: 'script', to: 'level', retires: false },
     { from: 'timer', to: 'reading', retires: false },
     { from: 'schedule', to: 'reading', retires: false },
     { from: 'tasks', to: 'reading', retires: false },

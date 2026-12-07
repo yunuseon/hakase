@@ -1,6 +1,6 @@
 import { fromBase64Url, toBase64Url } from '../lib/base64url.ts';
 
-const SCRIPT_MODES = ['commands', 'lua', 'fennel', 'javascript'] as const;
+const SCRIPT_MODES = ['commands', 'lua', 'fennel', 'javascript', 'wgsl'] as const;
 
 export type ScriptMode = (typeof SCRIPT_MODES)[number];
 
@@ -78,6 +78,7 @@ const SHARE_KEYS: Readonly<Record<ScriptMode, string>> = {
     lua: 'lua=',
     fennel: 'fennel=',
     javascript: 'js=',
+    wgsl: 'wgsl=',
 };
 
 export const MAX_SHARED = 64_000;
@@ -281,3 +282,6 @@ export const ran = (
             return { cursor, ran: { kind: 'stop' } };
     }
 };
+
+export const followedCode = ({ text, mode }: Pick<Script, 'text' | 'mode'>): string =>
+    mode === 'wgsl' ? text : `// The script this Shader follows is written in ${mode}, not WGSL.\n`;

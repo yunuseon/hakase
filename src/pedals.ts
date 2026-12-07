@@ -243,8 +243,11 @@ export const DEFAULT_PEDAL_CODE = swirl;
 
 export const codeOf = (pedal: Pedal): string => (pedal.kind === 'shader' ? pedal.code : '');
 
+export const SHADER_CODE = 'code';
+
 const paramsOf = (kind: PedalKind): readonly string[] => [
     ...PEDALS[kind].inputs,
+    ...(kind === 'shader' ? [SHADER_CODE] : []),
     ...PEDALS[kind].knobs.map(({ name }) => name),
 ];
 

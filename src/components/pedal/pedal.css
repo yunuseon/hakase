@@ -74,3 +74,24 @@
 .error[hidden] {
     display: none;
 }
+
+.from {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--muted);
+}
+
+.from hks-select {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+}
+
+.follows {
+    margin: 0;
+    color: var(--muted);
+}
+
+.source[readonly] {
+    opacity: 0.75;
+}

@@ -17,7 +17,15 @@ export type PedalView = {
     readonly choices: readonly string[];
     readonly choice: string;
     readonly inputs: readonly { readonly name: string; readonly from: string | null }[];
-    readonly code: { readonly text: string; readonly error: string | null } | null;
+    readonly code: {
+        readonly text: string;
+        readonly error: string | null;
+        readonly from: {
+            readonly choices: readonly { readonly value: string; readonly label: string }[];
+            readonly current: string;
+            readonly follows: string | null;
+        };
+    } | null;
 };
 
 type PedalChange =

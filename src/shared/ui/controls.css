@@ -436,7 +436,8 @@
     [data-type='bookmarks'],
     [data-type='formula'],
     [data-type='theme'],
-    [data-type='component']
+    [data-type='component'],
+    [data-type='script']
 ) {
     border-radius: 50% 50% 2px 2px;
 }
