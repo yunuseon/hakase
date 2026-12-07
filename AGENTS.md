@@ -3218,6 +3218,56 @@ with no window: 4,096 birds drawn towards a drifting noise, gathering and
 scattering as a sine swells their cohesion, into an Output. The examples in
 the window's ⋯ are Starlings, School and Gather.
 
+## Slime mould
+
+**A slime mould is a picture stage of agents that follow a trail they lay**
+(`mould`, Make, titled slime mould; Jones's Physarum model), a private stage
+document (`Mould` in `model/mould.ts`, folded by `reduceMould`) like a
+Flock's, and it makes a `picture`. Its recipe is `MouldImage`, assembled by
+`colonyIn` in the levels graph; the engine draws it in `drawMould`
+(`engine/mould.ts`, `shaders/mould.wgsl`, `mould-draw.wgsl`). Each agent senses
+the trail at three points ahead (the sensor's angle and reach), turns towards
+the strongest, steps, and deposits; the trail then spreads over its eight
+neighbours and decays. Veins grow and join out of nothing but that.
+
+- **One state buffer, ping-ponged**: the agents first, a `vec4f` each, then
+  the trail, an `f32` per cell of a `grain` square, so a step is one swap and
+  a checkpoint one copy. Four entries a step: `seed`, `clear`, `crawl` and
+  `diffuse`. **`move` is a reserved word in WGSL**: an entry so named made the
+  whole module invalid and the window stayed blank, with no error anywhere a
+  window shows.
+- **Deposits are summed in integers**, an atomic `u32` per cell in fixed
+  point (1/1024), for the flock's reason: atomics add in a different order
+  each run, and a float sum in another order would grow into another mould.
+  Checked: cooking a moment directly and after a scrub from later gives the
+  same bytes.
+- **The replay is the flock's, shared.** `model/replay.ts` (the moment, the
+  start, checkpoints and chunks, pure and tested) and `engine/replay.ts`
+  (tracks, checkpoints, the ring of uniform slots, `replayed`, `handedOver`)
+  were moved out of the flock for it, so a mould warms up, checkpoints, catches
+  up an edit over frames behind a draft, and dissolves its loop into a ghost
+  of its own start exactly as a flock does. Its budget is the flock's times
+  `MOULD_BUDGET` (64), counted in agents plus cells, since a step is far
+  cheaper per agent than a bird's.
+- **What it reads is a curve over the loop** (`MOULD_STEERING`: angle, reach,
+  turn, speed, deposit, decay, spread, wander, pull), so a driven mould still
+  replays exactly; exposure only changes the drawing. Count, grain and rate
+  size buffers or decide which step is which moment, and stay fixed. **Pull**
+  adds the brightness of the input picture to what a sensor smells, read from
+  the picture's field over the loop as particles and flocks read it, so veins
+  gather along the bright parts.
+- **It starts** scattered, in a disc or on a ring (`MOULD_STARTS`). The draw
+  maps the trail through `1 − exp(−trail × exposure)` into the theme.
+- A step costs 116 µs at 65,536 agents on a 256 grain, 211 at 131,072 on 512,
+  329 at 262,144; the default is 131,072 on 512, since a coarser grain drew
+  thick blunt veins. The examples in the ⋯ are Network, Rings, Lace and
+  Follow.
+
+The **Slime mould** starter is the worked example: a mould scattered over a
+drifting noise it is pulled towards (the noise a store with no window, for
+Murmuration's reason), a slow sine on its decay so the veins linger and thin,
+through a Shader pedal running the Trails example, into an Output.
+
 ## Logic
 
 Gates are the smallest programs there are: each is a window over a one-bit
@@ -3618,7 +3668,7 @@ more key (`--launcher-keys`).
   starters and a component may not be reached from the core; it takes blueprints
   by their shape (`Placeable`), so it imports neither.
 
-**Some blueprints come with the app**, 27 of them, chosen so each shows
+**Some blueprints come with the app**, 28 of them, chosen so each shows
 something the others do not. `STARTERS` in `src/starters.ts` gathers them in
 the gallery's order from three files: the original showcases there, the newer
 patches in `src/patches.ts` and the recipes in `src/recipes.ts`, all built from
@@ -3641,7 +3691,7 @@ and a medium.
   band for sound; **Reaction** (Coral through a colour map into an Output,
   its feed on a sine), **Pen plotter** (two sines draw a Lissajous figure a
   relief reads as paint), Still life, Pedalboard and Light show for pictures;
-  Particles and Murmuration for motion.
+  Particles, Murmuration and Slime mould for motion.
 - **Learn**, one idea each: **LFO on a knob**, **Strobe** (a pattern gate on a
   colour map's amount), **Picture to melody** (brightness gridded to sixteen
   steps as a marimba's pitch), **Echo send**, **Day light** (a signal read on a

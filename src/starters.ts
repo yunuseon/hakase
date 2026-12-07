@@ -1283,6 +1283,7 @@ export const STARTERS: readonly Starter[] = [
     ...PATCHES.picture,
     ...ofKind('create', 'picture'),
     ...ofKind('create', 'motion'),
+    ...PATCHES.motion,
     ...RECIPES,
     ...ofKind('learn', null),
 ];

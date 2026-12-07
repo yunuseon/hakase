@@ -4,6 +4,8 @@ import { defaultDrums, PRESETS } from './model/drums.ts';
 import { defaultPanel } from './model/sketch/params.ts';
 import { unlinkedSketch } from './model/sketch/links.ts';
 import { defaultPen } from './model/pen.ts';
+import { defaultMould } from './model/mould.ts';
+import { SHADER_EXAMPLES } from './shader-examples.ts';
 import { emptyRoll, HARD, reduceRoll, SOFT, type RollNote } from './model/roll.ts';
 import { GATES } from './gates.ts';
 import { CONVERTER_DEFAULTS } from './converters.ts';
@@ -73,7 +75,7 @@ const PROJECT: Tickets = {
     numbered: 7,
 };
 
-const create = (medium: 'sound' | 'picture') => ({ kind: 'create', medium }) as const;
+const create = (medium: 'sound' | 'picture' | 'motion') => ({ kind: 'create', medium }) as const;
 
 const GROOVE = playing('groove');
 const DROP = playing('drop');
@@ -119,6 +121,7 @@ const STABS = rolled(
 
 const INK = playing('ink');
 const GROW = playing('grow');
+const CREEP = playing('creep');
 
 export const PATCHES = {
     daily: [
@@ -527,6 +530,93 @@ export const PATCHES = {
                     ],
                 ],
                 sketchLinks: [['relief', { sources: { ...unlinkedSketch.sources, paint: 'pen' } }]],
+            },
+            formulas: [],
+            links: [],
+        },
+    ],
+    motion: [
+        {
+            ...create('motion'),
+            id: 'starter-slime-mould',
+            name: 'Slime mould',
+            summary:
+                'A hundred thousand agents that follow and lay a trail, so veins grow and join, drawn towards the bright parts of a drifting noise while a slow sine lets the trail linger and fade. Through a Shader pedal that leaves zooming trails, into an Output. Replayed exactly, so it scrubs.',
+            size: { width: 1468, height: 752 },
+            windows: [
+                opened('creep', 'timeline', 'creep', { x: 24, y: 48, width: 360, height: 120 }),
+                opened(
+                    'linger',
+                    'signal',
+                    'linger',
+                    { x: 24, y: 184, width: 360, height: 236 },
+                    CREEP,
+                ),
+                opened(
+                    'slime',
+                    'mould',
+                    'slime',
+                    { x: 400, y: 48, width: 420, height: 680 },
+                    CREEP,
+                ),
+                opened('glow', 'shader', 'glow', { x: 836, y: 48, width: 300, height: 640 }, CREEP),
+                opened(
+                    'out',
+                    'output',
+                    'output',
+                    { x: 1152, y: 48, width: 300, height: 620 },
+                    { ...CREEP, in: { kind: 'shader', store: 'glow' } },
+                ),
+            ],
+            stores: [
+                {
+                    ...own('creep', 'timeline', 'Slime mould'),
+                    clock: { duration: 12, looping: true },
+                },
+                own('linger', 'signal', 'Linger'),
+                own('field', 'noise', 'Field'),
+                own('slime', 'mould', 'Slime'),
+                own('glow', 'shader', 'Glow'),
+            ],
+            held: {
+                ...held,
+                signals: [
+                    [
+                        'linger',
+                        { ...defaultSignal, shape: 'sine', rate: 1, offset: 0.9, depth: 0.05 },
+                    ],
+                ],
+                pedals: [
+                    [
+                        'field',
+                        pedal(
+                            'noise',
+                            { scale: 1.2, octaves: 2, warp: 0.2, speed: 1, seed: 7 },
+                            {},
+                            'perlin',
+                        ),
+                    ],
+                    [
+                        'glow',
+                        {
+                            ...pedal('shader', { k1: 0.7, k2: 0.6, k3: 0.55 }, { a: 'slime' }),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.trails.code,
+                        },
+                    ],
+                ],
+                moulds: [
+                    [
+                        'slime',
+                        {
+                            ...defaultMould,
+                            start: 'scatter',
+                            pull: 1.5,
+                            warm: 0.5,
+                            sources: { ...defaultMould.sources, in: 'field', decay: 'linger' },
+                        },
+                    ],
+                ],
             },
             formulas: [],
             links: [],

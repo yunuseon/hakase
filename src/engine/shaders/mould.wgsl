@@ -93,7 +93,7 @@ fn brightness(p: vec2f, moment: f32) -> f32 {
 }
 
 fn sensed(p: vec2f, moment: f32) -> f32 {
-    let pulled = select(0.0, curve(PULL, moment) * brightness(wrappedCell(p), moment) * 64.0, settings.pictured != 0u);
+    let pulled = select(0.0, curve(PULL, moment) * brightness(wrappedCell(p), moment) * 6.0, settings.pictured != 0u);
 
     return trailAt(p) + pulled;
 }
