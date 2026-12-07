@@ -34,13 +34,14 @@ import type { Mix, Treated } from './graph/mix.graph.ts';
 import {
     applyEffect,
     applyShape,
+    duck,
     effectGraph,
     releaseEffect,
     shapeOf,
     type EffectGraph,
     type EffectSettings,
 } from './effect-audio.ts';
-import type { Route } from './model/effects.ts';
+import { duckOf, type Beat, type Route } from './model/effects.ts';
 import { PEDALS, valueOf, type SoundPedalKind } from './pedals.ts';
 import { driverAt } from './shared/signal.ts';
 import { secondsOf } from './shared/playhead.ts';
@@ -52,10 +53,20 @@ import { DRUMS, swellOf, type Hit, type Kit } from './model/drums.ts';
 import { seedOf, touchOf } from './model/instruments.ts';
 import { plannedNotes, playedAt, unplanned, type Heard, type Planning } from './model/voice.ts';
 import type { Clock } from './shared/playhead.ts';
-import { frameOf, scheduled, unscheduled, type Schedule, type Strike } from './shared/schedule.ts';
+import {
+    frameOf,
+    scheduled,
+    unscheduled,
+    type Schedule,
+    type Span,
+    type Strike,
+} from './shared/schedule.ts';
 import type { StoreId } from './stores.ts';
 
-type Scheduling = { readonly schedule: Schedule; readonly strikes: readonly Strike<Hit>[] };
+type Scheduling<S extends Span> = {
+    readonly schedule: Schedule;
+    readonly strikes: readonly Strike<S>[];
+};
 
 type Ends = { readonly out: AudioNode; readonly send: GainNode; readonly input: AudioNode | null };
 
@@ -144,7 +155,7 @@ const drums$ = (
                         frame: frameOf(clock, bus.context.currentTime),
                     })),
                     scan(
-                        ({ schedule }: Scheduling, { hits, frame }) =>
+                        ({ schedule }: Scheduling<Hit>, { hits, frame }) =>
                             scheduled(schedule, frame, hits),
                         { schedule: unscheduled, strikes: [] },
                     ),
@@ -179,7 +190,7 @@ const drums$ = (
 
 type Reads = Pick<
     Mix,
-    'strips$' | 'playedIn' | 'clockIn' | 'mutedIn' | 'effects$' | 'routes$' | 'effectIn'
+    'strips$' | 'playedIn' | 'clockIn' | 'mutedIn' | 'effects$' | 'routes$' | 'effectIn' | 'beatsIn'
 > &
     Pick<Projections, 'room$'>;
 
@@ -201,7 +212,11 @@ const settingsOf = ({ pedal, drivers }: Treated, clock: Clock): EffectSettings =
     ticks: clock.ticks,
 });
 
-const effect$ = (kind: SoundPedalKind, settings$: Observable<EffectSettings>): Observable<Ends> =>
+const effect$ = (
+    kind: SoundPedalKind,
+    settings$: Observable<EffectSettings>,
+    beats$: Observable<readonly [readonly Beat[], Clock]>,
+): Observable<Ends> =>
     hall$.pipe(
         switchMap(
             ({ context }) =>
@@ -228,6 +243,27 @@ const effect$ = (kind: SoundPedalKind, settings$: Observable<EffectSettings>): O
                     distinctUntilChanged((a, b) => shapeOf(a, kind) === shapeOf(b, kind)),
                     tap(settings => {
                         applyShape(graph, settings);
+                    }),
+                    ignoreElements(),
+                ),
+                beats$.pipe(
+                    map(([beats, clock]) => ({
+                        beats,
+                        frame: frameOf(clock, graph.context.currentTime),
+                    })),
+                    scan(
+                        ({ schedule }: Scheduling<Beat>, { beats, frame }) =>
+                            scheduled(schedule, frame, beats),
+                        { schedule: unscheduled, strikes: [] },
+                    ),
+                    mergeMap(({ strikes }) => strikes),
+                    withLatestFrom(settings$),
+                    tap(([{ at, span }, { values }]) => {
+                        duck(
+                            graph,
+                            at,
+                            duckOf(values['depth'] ?? 0, values['release'] ?? 0, span.velocity),
+                        );
                     }),
                     ignoreElements(),
                 ),
@@ -295,7 +331,7 @@ const roomed$ = (room$: Observable<Room>) =>
     );
 
 export const sound$ = (
-    { strips$, playedIn, clockIn, mutedIn, effects$, routes$, effectIn, room$ }: Reads,
+    { strips$, playedIn, clockIn, mutedIn, effects$, routes$, effectIn, beatsIn, room$ }: Reads,
     listening$: Observable<boolean>,
     soloed$: Observable<ReadonlySet<StoreId>>,
 ): Observable<never> => {
@@ -365,6 +401,7 @@ export const sound$ = (
                 combineLatest([effectIn(effect), clockIn(effect)]).pipe(
                     map(([treated, clock]) => settingsOf(treated, clock)),
                 ),
+                effect.kind === 'pump' ? combineLatest([beatsIn(effect), clockIn(effect)]) : EMPTY,
             ).pipe(
                 map((ends): Announced => ({ store: effect.store, ends })),
                 takeUntil(

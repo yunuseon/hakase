@@ -3,7 +3,15 @@ import { themes } from './model/sketch/themes/registry.ts';
 const PICTURE_PEDAL_KINDS = ['colourmap', 'kaleido', 'feedback', 'mix', 'blur', 'noise'] as const;
 export type PicturePedalKind = (typeof PICTURE_PEDAL_KINDS)[number];
 
-const SOUND_PEDAL_KINDS = ['filter', 'echo', 'chorus', 'drive', 'crush', 'tremolo'] as const;
+const SOUND_PEDAL_KINDS = [
+    'filter',
+    'echo',
+    'chorus',
+    'drive',
+    'crush',
+    'tremolo',
+    'pump',
+] as const;
 export type SoundPedalKind = (typeof SOUND_PEDAL_KINDS)[number];
 
 export const PEDAL_KINDS = [...PICTURE_PEDAL_KINDS, ...SOUND_PEDAL_KINDS] as const;
@@ -185,6 +193,16 @@ export const PEDALS = {
         knobs: [knob('rate', 0.1, 16, 4), knob('depth', 0, 1, 0.5), knob('pan', 0, 1, 0)],
         choices: [],
         icon: 'M3 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0',
+    },
+    pump: {
+        medium: 'sound',
+        title: 'Pump',
+        summary:
+            'Ducks the sound on every kick of its key and lets it swell back, the breathing of a sidechain.',
+        inputs: ['in', 'key'],
+        knobs: [knob('depth', 0, 1, 0.75), knob('release', 0.05, 0.6, 0.22)],
+        choices: [],
+        icon: 'M3 6v12c3-10 5-12 6-12v12c3-10 5-12 6-12v12c3-10 4-12 6-12',
     },
 } satisfies Record<PedalKind, PedalSpec>;
 

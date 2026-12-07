@@ -5,6 +5,7 @@ import {
     echoSecondsOf,
     LONGEST_ECHO,
     qOf,
+    type Duck,
 } from './model/effects.ts';
 import type { SoundPedalKind } from './pedals.ts';
 
@@ -52,6 +53,7 @@ export type EffectGraph = Ends &
               readonly amp: GainNode;
               readonly panner: StereoPannerNode;
           }
+        | { readonly kind: 'pump'; readonly amp: GainNode }
     );
 
 const SEND = 0.5;
@@ -156,6 +158,23 @@ export const effectGraph = (context: AudioContext, kind: SoundPedalKind): Effect
 
             return { ...ends, kind, lfo, depth, swing, amp, panner };
         }
+        case 'pump': {
+            const amp = context.createGain();
+
+            input.connect(amp).connect(wet);
+
+            return { ...ends, kind, amp };
+        }
+    }
+};
+
+export const duck = (graph: EffectGraph, at: number, { floor, hold, recover }: Duck): void => {
+    if (graph.kind === 'pump') {
+        const gain = graph.amp.gain;
+
+        gain.cancelScheduledValues(at);
+        gain.setTargetAtTime(floor, at, 0.003);
+        gain.setTargetAtTime(1, at + hold, recover);
     }
 };
 
@@ -188,7 +207,7 @@ export const applyEffect = (
 ): void => {
     const { context } = graph;
     const value = (name: string) => valueIn(values, name);
-    const mix = graph.kind === 'tremolo' ? 1 : value('mix');
+    const mix = graph.kind === 'tremolo' || graph.kind === 'pump' ? 1 : value('mix');
 
     glide(graph.dry.gain, 1 - mix, context);
     glide(graph.wet.gain, mix, context);
@@ -239,6 +258,8 @@ export const applyEffect = (
             glide(graph.amp.gain, 1 - value('depth') / 2, context);
             glide(graph.depth.gain, value('depth') / 2, context);
             glide(graph.swing.gain, value('pan'), context);
+            break;
+        case 'pump':
             break;
     }
 };

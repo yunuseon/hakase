@@ -212,6 +212,7 @@ const EFFECT_SOURCES = [
     effectSource('drive'),
     effectSource('crush'),
     effectSource('tremolo'),
+    effectSource('pump'),
 ] as const;
 
 const IMAGE_SOURCES = [
@@ -754,6 +755,7 @@ export const sourceProgram = (kind: Follow['kind']) => {
         case 'drive':
         case 'crush':
         case 'tremolo':
+        case 'pump':
             return kind;
         case 'nand':
         case 'delay':
@@ -834,6 +836,7 @@ export const progressBinding = (kind: string, store: StoreId) => {
         case 'drive':
         case 'crush':
         case 'tremolo':
+        case 'pump':
             return { kind, store };
         case 'nand':
         case 'delay':

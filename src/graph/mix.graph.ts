@@ -1,5 +1,5 @@
 import { combineLatest, type Observable } from 'rxjs';
-import { distinctUntilChanged, map, shareReplay, withLatestFrom } from 'rxjs/operators';
+import { distinctUntilChanged, map, shareReplay, switchMap, withLatestFrom } from 'rxjs/operators';
 import {
     effectsOf,
     sameEffects,
@@ -8,7 +8,7 @@ import {
     type EffectStrip,
     type Strip,
 } from '../mix.ts';
-import { routesOf, sameRoutes } from '../model/effects.ts';
+import { keyBeats, routesOf, sameRoutes, tickBeats, type Beat } from '../model/effects.ts';
 import { PEDALS, sourceOf, type Pedal } from '../pedals.ts';
 import type { Driver } from '../shared/curve.ts';
 import { hitsOf, kitCurve, type Hit, type Kit } from '../model/drums.ts';
@@ -137,9 +137,32 @@ export const mixOf = ({
         });
     };
 
+    const beatsIn = (effect: EffectStrip): Observable<readonly Beat[]> => {
+        const pace$ = paceIn(effect).pipe(shareReplay({ bufferSize: 1, refCount: true }));
+
+        return combineLatest([
+            pedalIn(effect.store).pipe(map(pedal => sourceOf(pedal, 'key'))),
+            structure$,
+        ]).pipe(
+            map(([key, { stores }]) => ({
+                key,
+                program: stores.find(({ id }) => id === key)?.program ?? null,
+            })),
+            distinctUntilChanged((a, b) => a.key === b.key && a.program === b.program),
+            switchMap(({ key, program }) =>
+                key !== null && program === 'drums'
+                    ? kitIn(key, pace$).pipe(map(kit => keyBeats(hitsOf(kit.drums))))
+                    : key !== null && program === 'voice'
+                      ? soundingIn(key, pace$).pipe(map(sounding => keyBeats(notesOf(sounding))))
+                      : pace$.pipe(map(({ ticks }) => tickBeats(ticks))),
+            ),
+        );
+    };
+
     return {
         strips$,
         effects$,
+        beatsIn,
         routes$,
         effectIn,
         clockIn,

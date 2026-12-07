@@ -39,6 +39,7 @@ export const HOLDING: Readonly<Record<ProgramId, Holding | null>> = {
     drive: stage,
     crush: stage,
     tremolo: stage,
+    pump: stage,
     nand: stage,
     delay: stage,
     switch: stage,

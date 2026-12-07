@@ -65,6 +65,7 @@ export const PROGRAM_IDS = [
     'drive',
     'crush',
     'tremolo',
+    'pump',
     'nand',
     'delay',
     'switch',

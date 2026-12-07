@@ -196,6 +196,7 @@ export const declarations = {
     drive: pedalDeclaration('drive'),
     crush: pedalDeclaration('crush'),
     tremolo: pedalDeclaration('tremolo'),
+    pump: pedalDeclaration('pump'),
     nand: gateDeclaration('nand'),
     delay: gateDeclaration('delay'),
     switch: gateDeclaration('switch'),

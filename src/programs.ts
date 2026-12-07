@@ -69,6 +69,7 @@ export const programs = {
     drive: effectProgram('drive'),
     crush: effectProgram('crush'),
     tremolo: effectProgram('tremolo'),
+    pump: effectProgram('pump'),
     nand: gateProgram('nand'),
     delay: gateProgram('delay'),
     switch: gateProgram('switch'),

@@ -362,6 +362,7 @@ export const scopedOf = ({
         drive: pedalIn,
         crush: pedalIn,
         tremolo: pedalIn,
+        pump: pedalIn,
         timeline: playbackIn,
     };
 

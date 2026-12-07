@@ -1,3 +1,5 @@
+import type { Span } from '../shared/schedule.ts';
+
 type StoreId = string;
 
 type Effect = { readonly store: StoreId; readonly input: StoreId | null };
@@ -67,3 +69,33 @@ export const crushCurve = (bits: number): Float32Array<ArrayBuffer> => {
 
     return curved(x => Math.round(x * steps) / steps);
 };
+
+export type Beat = Span & { readonly velocity: number };
+
+export const tickBeats = (ticks: number): readonly Beat[] => {
+    const count = Math.max(1, Math.round(ticks));
+
+    return Array.from({ length: count }, (_, index) => ({
+        from: index / count,
+        to: (index + 1) / count,
+        carried: false,
+        velocity: 1,
+    }));
+};
+
+export const keyBeats = (
+    struck: readonly (Span & { readonly velocity: number; readonly drum?: string })[],
+): readonly Beat[] =>
+    struck
+        .filter(({ drum }) => drum === undefined || drum === 'kick')
+        .map(({ from, to, carried, velocity }) => ({ from, to, carried, velocity }));
+
+export type Duck = { readonly floor: number; readonly hold: number; readonly recover: number };
+
+const HOLD = 0.03;
+
+export const duckOf = (depth: number, release: number, velocity: number): Duck => ({
+    floor: 1 - Math.min(1, Math.max(0, depth)) * Math.min(1, Math.max(0, velocity)),
+    hold: HOLD,
+    recover: Math.max(0.01, release) / 4,
+});

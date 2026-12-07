@@ -105,6 +105,7 @@ const PEDAL_DEFAULTS: Readonly<Record<PedalKind, Pedal>> = {
     drive: defaultPedal('drive'),
     crush: defaultPedal('crush'),
     tremolo: defaultPedal('tremolo'),
+    pump: defaultPedal('pump'),
 };
 
 type Reads = Pick<
