@@ -61,6 +61,15 @@ const TEMPLATE = () =>
                     step="0.1"
                     aria-label="duration in seconds"
                 /><span>s</span></label
+            ><label class="field length" data-detail title="tempo: one tick is one beat"
+                ><input
+                    class="bpm"
+                    type="number"
+                    min="1"
+                    max="999"
+                    step="0.1"
+                    aria-label="tempo in beats a minute"
+                /><span>bpm</span></label
             ><label
                 class="field"
                 data-detail
@@ -80,6 +89,7 @@ export class HksTransport extends HTMLElement {
     readonly commands$: Observable<TransportCommand>;
     readonly durations$: Observable<number>;
     readonly ticks$: Observable<number>;
+    readonly tempos$: Observable<number>;
     readonly days$: Observable<void>;
 
     private readonly toggle: HTMLButtonElement;
@@ -90,6 +100,7 @@ export class HksTransport extends HTMLElement {
     private readonly clock: HTMLElement;
     private readonly duration: HTMLInputElement;
     private readonly ticks: HTMLInputElement;
+    private readonly bpm: HTMLInputElement;
 
     private readonly rendering: Rendering;
 
@@ -108,6 +119,7 @@ export class HksTransport extends HTMLElement {
         this.clock = requireChild(shadow, '.clock');
         this.duration = requireElement(shadow, '.duration', HTMLInputElement);
         this.ticks = requireElement(shadow, '.ticks', HTMLInputElement);
+        this.bpm = requireElement(shadow, '.bpm', HTMLInputElement);
 
         this.commands$ = merge(
             fromElementEvent$(this.toggle, 'click').pipe(map((): TransportCommand => 'toggle')),
@@ -123,6 +135,14 @@ export class HksTransport extends HTMLElement {
                 const seconds = parseDuration(this.duration.value);
 
                 return seconds === null ? EMPTY : of(seconds);
+            }),
+        );
+
+        this.tempos$ = fromElementEvent$(this.bpm, 'change').pipe(
+            mergeMap(() => {
+                const bpm = this.bpm.valueAsNumber;
+
+                return Number.isFinite(bpm) && bpm > 0 ? of(bpm) : EMPTY;
             }),
         );
 
@@ -142,6 +162,7 @@ export class HksTransport extends HTMLElement {
         duration$: Observable<number>,
         ticks$: Observable<number> = EMPTY,
         day$: Observable<boolean> = EMPTY,
+        bpm$: Observable<number> = EMPTY,
     ): Observable<void> {
         return merge(
             this.rendering.lifetime$,
@@ -166,8 +187,15 @@ export class HksTransport extends HTMLElement {
                         this.clock.textContent = label;
                     }),
                 ),
+                bpm$.pipe(
+                    map(bpm => String(bpm)),
+                    distinctUntilChanged(),
+                    tap(text => {
+                        this.bpm.value = text;
+                    }),
+                ),
                 duration$.pipe(
-                    map(seconds => String(seconds)),
+                    map(seconds => String(Math.round(seconds * 1000) / 1000)),
                     distinctUntilChanged(),
                     tap(text => {
                         this.duration.value = text;

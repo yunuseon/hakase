@@ -4,7 +4,7 @@ import { ignoreElements, map, mergeMap, withLatestFrom } from 'rxjs/operators';
 import { clockChangeOf, clockSections } from '../components/transport/clock-surface.ts';
 import type { Program, Surfaced } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
-import { elapsedLabel, timeOfDayLabel } from '../shared/playhead.ts';
+import { bpmOf, elapsedLabel, secondsAtBpm, timeOfDayLabel } from '../shared/playhead.ts';
 
 export const timelineProgram = {
     ...declarations.timeline,
@@ -58,7 +58,15 @@ export const timelineProgram = {
                     ),
                     slider.connect$(playhead$).pipe(ignoreElements()),
                     transport
-                        .connect$(playing$, looping$, clock$, duration$, ticks$, day$)
+                        .connect$(
+                            playing$,
+                            looping$,
+                            clock$,
+                            duration$,
+                            ticks$,
+                            day$,
+                            shown$.pipe(map(({ duration, ticks }) => bpmOf(duration, ticks))),
+                        )
                         .pipe(ignoreElements()),
                     slider.changes$.pipe(map((scrub): AppInput => ({ kind: 'scrub', ...scrub }))),
                     transport.commands$.pipe(
@@ -66,6 +74,16 @@ export const timelineProgram = {
                     ),
                     transport.days$.pipe(map((): AppInput => ({ kind: 'day' }))),
                     transport.ticks$.pipe(map((count): AppInput => ({ kind: 'ticks', count }))),
+                    transport.tempos$.pipe(
+                        withLatestFrom(ticks$),
+                        mergeMap(([bpm, ticks]) => {
+                            const seconds = secondsAtBpm(ticks, bpm);
+
+                            return seconds === null
+                                ? []
+                                : [{ kind: 'duration' as const, seconds } satisfies AppInput];
+                        }),
+                    ),
                     transport.durations$.pipe(
                         map((seconds): AppInput => ({ kind: 'duration', seconds })),
                     ),

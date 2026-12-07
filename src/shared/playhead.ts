@@ -23,6 +23,12 @@ export const parseDuration = (text: string): number | null => {
     return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 600) : null;
 };
 
+export const bpmOf = (duration: number, ticks: number): number =>
+    Math.round(((ticks * 60) / duration) * 10) / 10;
+
+export const secondsAtBpm = (ticks: number, bpm: number): number | null =>
+    Number.isFinite(bpm) && bpm > 0 ? Math.min((ticks * 60) / bpm, 600) : null;
+
 export type Transport = {
     readonly at: number;
     readonly playing: boolean;

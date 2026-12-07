@@ -1,3 +1,4 @@
+import { bpmOf, secondsAtBpm } from '../../shared/playhead.ts';
 import { section, type PropertyChange, type Section } from '../../shared/properties.ts';
 
 type ClockShown = {
@@ -31,6 +32,14 @@ export const clockSections = ({
                 step: 0.1,
                 unit: 's',
             },
+            {
+                kind: 'number',
+                id: 'bpm',
+                label: 'tempo',
+                value: bpmOf(duration, ticks),
+                step: 0.1,
+                unit: 'bpm',
+            },
             { kind: 'number', id: 'ticks', label: 'ticks', value: ticks, step: 1 },
             { kind: 'toggle', id: 'looping', label: 'looping', value: looping },
             { kind: 'toggle', id: 'day', label: 'day', value: day },
@@ -41,13 +50,18 @@ export const clockSections = ({
 
 export const clockChangeOf = (
     { id, value }: PropertyChange,
-    { looping, day }: Pick<ClockShown, 'looping' | 'day'>,
+    { looping, day, ticks }: Pick<ClockShown, 'looping' | 'day' | 'ticks'>,
 ): ClockChange[] => {
     switch (id) {
         case 'duration':
             return typeof value === 'number' && value > 0
                 ? [{ kind: 'duration', seconds: value }]
                 : [];
+        case 'bpm': {
+            const seconds = typeof value === 'number' ? secondsAtBpm(ticks, value) : null;
+
+            return seconds === null ? [] : [{ kind: 'duration', seconds }];
+        }
         case 'ticks':
             return typeof value === 'number' ? [{ kind: 'ticks', count: Math.round(value) }] : [];
         case 'looping':
