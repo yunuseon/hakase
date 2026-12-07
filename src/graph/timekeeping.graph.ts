@@ -76,7 +76,6 @@ export const timekeepingOf = ({
         ),
     ).pipe(share());
 
-    // The wall clock runs only while some timer follows an agenda.
     const plans$ = focusLinks$.pipe(
         switchMap(links =>
             [...links.values()].some(({ sources }) => sources.agenda !== null)

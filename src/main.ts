@@ -6,6 +6,7 @@ import { chime$ } from './chime.ts';
 import { copied$ } from './clipboard.ts';
 import { console$, consoleRuns$, consoleSays$ } from './console-client.ts';
 import { door$, doorSays$, lan$, remoteDoor$ } from './door-client.ts';
+import { luaRun$ } from './lua-client.ts';
 import { coreOf } from './core.ts';
 import { diagnosticsOf } from './graph/diagnostics.graph.ts';
 import { rewrites$ } from './rewrites.ts';
@@ -58,6 +59,7 @@ const bootstrap = () => {
         inputs$,
         wall$: ports.wall$,
         lan$: import.meta.env.DEV ? lan$ : EMPTY,
+        luaRun$,
     });
     const selection = selectionOf({
         ...chrome,

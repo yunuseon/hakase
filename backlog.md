@@ -9,16 +9,13 @@ next. An idea that is not decided yet belongs in a conversation, not here.
 
 Decided after the terminal sessions: the command language becomes something
 you can keep, share and run, in this order. Scripts, tours, copying as commands,
-share links and live coding are built (see "A script is commands kept as
+share links, live coding and Lua are built (see "A script is commands kept as
 text", "A tour is a script that talks and waits", "Copy as commands, and share
-links" and "Live coding" in AGENTS.md); what they make possible follows. Every step dispatches through the
+links", "Live coding" and "A script can be written in Lua" in AGENTS.md); what they make possible follows. Every step dispatches through the
 same path as a typed line, so the reducers, refusals, step labels and undo
 apply unchanged; a script never touches the app itself.
 
-1. **Lua.** A script's second mode, run in WebAssembly with no reach beyond
-   a read-only world and `say(line)`, which only returns lines. Done looks like
-   eight signals at eight rates made by one loop.
-2. **The assistant.** A window that turns words into a proposed script with
+1. **The assistant.** A window that turns words into a proposed script with
    read-only tools (`ls`, `show`), shown with Run, Edit and Discard; the API
    key stays behind a loopback endpoint on the dev server. Done looks like
    "make the canon calmer" proposing a script that does it.

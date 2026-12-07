@@ -1,7 +1,6 @@
 import { declarations } from '../declarations.ts';
 import { concat, merge, of, timer } from 'rxjs';
 import {
-    distinctUntilChanged,
     filter,
     ignoreElements,
     map,
@@ -57,19 +56,18 @@ export const scriptProgram = {
                             'script actions',
                         )
                         .pipe(ignoreElements()),
-                    script
-                        .connect$(
-                            script$.pipe(
-                                map(({ text }) => text),
-                                distinctUntilChanged(),
-                            ),
-                        )
-                        .pipe(ignoreElements()),
+                    script.connect$(script$).pipe(ignoreElements()),
                     session.connect$(terminal$(id)).pipe(ignoreElements()),
                     script.edits$.pipe(
                         map((text): AppInput => ({
                             kind: 'script',
                             command: { kind: 'edit', text },
+                        })),
+                    ),
+                    script.modes$.pipe(
+                        map((mode): AppInput => ({
+                            kind: 'script',
+                            command: { kind: 'mode', mode },
                         })),
                     ),
                     script.runs$.pipe(map((run): AppInput => ({ kind: 'script-run', run }))),

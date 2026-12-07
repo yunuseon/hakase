@@ -797,7 +797,7 @@ describe('a shared script', () => {
                     size: { width: 440, height: 520 },
                     viewport,
                 },
-                text: 'open voice as Bass',
+                script: { text: 'open voice as Bass', mode: 'commands' },
             },
         ]);
         const opened = history.present.workspace.processes.at(-1);
@@ -805,6 +805,7 @@ describe('a shared script', () => {
         expect(opened?.program).toBe('script');
         expect(history.present.scripts.get(opened?.store ?? '')).toEqual({
             text: 'open voice as Bass',
+            mode: 'commands',
         });
         expect(labels(history).at(-1)).toBe('Opened a shared script');
     });

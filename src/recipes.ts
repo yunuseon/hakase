@@ -82,7 +82,7 @@ export const RECIPES: readonly Starter[] = [
         held: {
             ...held,
             signals: [['swing', { ...defaultSignal, offset: 0.5, depth: 0.45 }]],
-            scripts: [['tour', { text: LFO_TOUR }]],
+            scripts: [['tour', { text: LFO_TOUR, mode: 'commands' }]],
             sketchLinks: [['swirl', linked({ k1: 'swing' })]],
         },
         formulas: [],

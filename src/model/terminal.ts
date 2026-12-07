@@ -35,6 +35,7 @@ export type TerminalEvent =
           readonly from: number;
           readonly candidates: readonly string[];
       }
+    | { readonly kind: 'printed'; readonly lines: readonly string[]; readonly error: boolean }
     | { readonly kind: 'clear' };
 
 const LOG_LINES = 400;
@@ -88,6 +89,17 @@ export const reduceTerminal = (terminal: Terminal, event: TerminalEvent): Termin
                       draft: drafted(terminal, ''),
                   };
         }
+        case 'printed':
+            return {
+                ...terminal,
+                log: [
+                    ...terminal.log,
+                    ...event.lines.map((text): Line => ({
+                        kind: event.error ? 'error' : 'out',
+                        text,
+                    })),
+                ].slice(-LOG_LINES),
+            };
         case 'recall': {
             const { history } = event;
             const { cursor } = terminal;

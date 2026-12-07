@@ -196,6 +196,7 @@ export const programDemo = (
         notes$: select(state => state.notes),
         script$: of({
             text: '# Set up a groove, then tune its filter\nplace groovebox\nwait 1\ncd "filter 1"\nset cutoff 0.3',
+            mode: 'commands',
         }),
         focus$: select(state => state.focus),
         agenda$: select(state => state.agenda),

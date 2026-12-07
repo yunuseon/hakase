@@ -77,7 +77,7 @@ export const documentActions$ = ({
         ),
         sharedScripts$.pipe(
             withLatestFrom(visibleViewport$),
-            map(([{ text }, { left, top, width, height }]): DocumentAction => ({
+            map(([script, { left, top, width, height }]): DocumentAction => ({
                 kind: 'shared-script',
                 launch: {
                     kind: 'launch',
@@ -85,7 +85,7 @@ export const documentActions$ = ({
                     size: scriptProgram.size,
                     viewport: { left, top, width, height },
                 },
-                text,
+                script,
             })),
         ),
         sharedFormulas$.pipe(

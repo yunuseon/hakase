@@ -1,7 +1,9 @@
-import { combineLatest, concat, EMPTY, from, merge, of, timer, type Observable } from 'rxjs';
+import { combineLatest, concat, defer, EMPTY, from, merge, of, timer, type Observable } from 'rxjs';
 import {
+    catchError,
     concatMap,
     distinctUntilChanged,
+    expand,
     groupBy,
     ignoreElements,
     map,
@@ -17,8 +19,10 @@ import {
     withLatestFrom,
 } from 'rxjs/operators';
 import {
+    COMMANDS,
     completed,
     hereOf,
+    namedWindows,
     promptOf,
     said,
     type Context,
@@ -55,6 +59,7 @@ import type { WorkspaceAction } from '../workspace.ts';
 import type { Answer, Lan, Remote, Say } from '../door.ts';
 import type { DocumentAction } from '../documents.ts';
 import { STARTERS } from '../starters.ts';
+import type { LuaAnswer, LuaAsk, LuaRun, LuaStep } from '../scripting/lua.ts';
 import type { Chrome } from './chrome.graph.ts';
 import type { Projections } from './projections.graph.ts';
 import type { Timekeeping } from './timekeeping.graph.ts';
@@ -69,6 +74,7 @@ type Reads = Pick<Chrome, 'terminal' | 'caption'> &
         readonly inputs$: Observable<AppSignal>;
         readonly wall$: Observable<number>;
         readonly lan$: Observable<Lan>;
+        readonly luaRun$: (source: string, commands: readonly string[]) => Observable<LuaRun>;
     };
 
 const DROP_DOWN = 'terminal';
@@ -94,7 +100,30 @@ type Started = {
     readonly lines: readonly string[] | null;
     readonly done: boolean;
     readonly arm: boolean | null;
+    readonly lua: string | null;
 };
+
+type Turn = { readonly heard: readonly Heard[]; readonly step: LuaStep | null };
+
+const LUA_NAME = /^[a-z_][a-z0-9_]*$/;
+
+const LUA_OWN = new Set([
+    'next',
+    'set',
+    'link',
+    'open',
+    'wait',
+    'print',
+    'cmd',
+    'windows',
+    'states',
+]);
+
+const LUA_COMMANDS = COMMANDS.map(({ name }) => name).filter(
+    name => LUA_NAME.test(name) && !LUA_OWN.has(name),
+);
+
+const LONGEST_WAIT = 3600;
 
 const LINE_MS = 16;
 
@@ -124,6 +153,7 @@ export const terminalOf = ({
     history$,
     picked$,
     lan$,
+    luaRun$,
 }: Reads) => {
     const latest$ = surfaces$.pipe(
         scan(
@@ -156,6 +186,7 @@ export const terminalOf = ({
             steps,
             lan: urls,
         })),
+        shareReplay({ bufferSize: 1, refCount: false }),
     );
 
     const runs$ = merge(
@@ -180,7 +211,9 @@ export const terminalOf = ({
                 }: { readonly cursors: ReadonlyMap<string, number>; readonly last: Started | null },
                 [{ speaker, store, run }, documents],
             ) => {
-                const lines = linesOf((documents.scripts.get(store) ?? emptyScript).text);
+                const script = documents.scripts.get(store) ?? emptyScript;
+                const lua = script.mode === 'lua';
+                const lines = lua ? [] : linesOf(script.text);
                 const next = ran(cursors.get(store) ?? 0, lines, run);
 
                 return {
@@ -195,7 +228,8 @@ export const terminalOf = ({
                                   ? ['cd ..', ...next.ran.lines]
                                   : next.ran.lines,
                         done: next.ran.kind === 'lines' && next.ran.done,
-                        arm: run.kind === 'run' ? true : run.kind === 'stop' ? false : null,
+                        arm: run.kind === 'run' ? !lua : run.kind === 'stop' ? false : null,
+                        lua: lua && run.kind === 'run' ? script.text : null,
                     },
                 };
             },
@@ -349,85 +383,221 @@ export const terminalOf = ({
         ),
     );
 
-    const heard$: Observable<Heard> = merge(asked$, waited$).pipe(
-        withLatestFrom(world$),
-        map(([{ key, speaker, pinned, ask }, everything]): Heard => {
-            const session = everything.documents.terminals.get(key) ?? emptySession;
-            const world = { ...everything, names: session.names };
-            const context: Context =
-                pinned === undefined
-                    ? { at: session.at, speaker }
-                    : { at: pinned, speaker, fixed: true };
+    const heardOf = ({ key, speaker, pinned, ask }: Asked, everything: World): Heard => {
+        const session = everything.documents.terminals.get(key) ?? emptySession;
+        const world = { ...everything, names: session.names };
+        const context: Context =
+            pinned === undefined
+                ? { at: session.at, speaker }
+                : { at: pinned, speaker, fixed: true };
 
-            switch (ask.kind) {
-                case 'submit': {
-                    const cue = cueOf(ask.text);
-                    const { requests, reply } =
-                        cue === null
-                            ? said(ask.text, world, context)
-                            : {
-                                  requests: [],
-                                  reply: {
-                                      lines: [
-                                          `waits for ${ask.text.trim().split(/\s/)[0] ?? ''}: ${cue.text}`,
-                                      ],
-                                      error: false,
-                                  },
-                              };
+        switch (ask.kind) {
+            case 'submit': {
+                const cue = cueOf(ask.text);
+                const { requests, reply } =
+                    cue === null
+                        ? said(ask.text, world, context)
+                        : {
+                              requests: [],
+                              reply: {
+                                  lines: [
+                                      `waits for ${ask.text.trim().split(/\s/)[0] ?? ''}: ${cue.text}`,
+                                  ],
+                                  error: false,
+                              },
+                          };
 
-                    return {
-                        key,
-                        speaker,
-                        event: { kind: 'said', text: ask.text, reply },
-                        requests: [
-                            ...requests.map((request): Request =>
-                                request.kind === 'cd'
-                                    ? {
-                                          kind: 'document',
-                                          action: {
-                                              kind: 'terminals',
-                                              store: key,
-                                              command: { kind: 'cd', at: request.at },
-                                          },
-                                      }
-                                    : request,
-                            ),
-                            {
-                                kind: 'document',
-                                action: {
-                                    kind: 'terminals',
-                                    store: key,
-                                    command: { kind: 'remember', text: ask.text },
-                                },
+                return {
+                    key,
+                    speaker,
+                    event: { kind: 'said', text: ask.text, reply },
+                    requests: [
+                        ...requests.map((request): Request =>
+                            request.kind === 'cd'
+                                ? {
+                                      kind: 'document',
+                                      action: {
+                                          kind: 'terminals',
+                                          store: key,
+                                          command: { kind: 'cd', at: request.at },
+                                      },
+                                  }
+                                : request,
+                        ),
+                        {
+                            kind: 'document',
+                            action: {
+                                kind: 'terminals',
+                                store: key,
+                                command: { kind: 'remember', text: ask.text },
                             },
-                        ],
-                        id: 'id' in ask ? ask.id : null,
-                    };
-                }
-                case 'complete':
-                    return {
-                        key,
-                        event: {
-                            kind: 'completed',
-                            text: ask.text,
-                            ...completed(ask.text, world, context),
                         },
-                        requests: [],
-                        id: null,
-                    };
-                case 'recall':
-                    return {
-                        key,
-                        event: { ...ask, history: session.history },
-                        requests: [],
-                        id: null,
-                    };
-                default:
-                    return { key, event: ask, requests: [], id: null };
+                    ],
+                    id: 'id' in ask ? ask.id : null,
+                };
             }
-        }),
-        share(),
+            case 'complete':
+                return {
+                    key,
+                    event: {
+                        kind: 'completed',
+                        text: ask.text,
+                        ...completed(ask.text, world, context),
+                    },
+                    requests: [],
+                    id: null,
+                };
+            case 'recall':
+                return {
+                    key,
+                    event: { ...ask, history: session.history },
+                    requests: [],
+                    id: null,
+                };
+            default:
+                return { key, event: ask, requests: [], id: null };
+        }
+    };
+
+    const printed = (key: string, lines: readonly string[], error: boolean): Heard => ({
+        key,
+        event: { kind: 'printed', lines, error },
+        requests: [],
+        id: null,
+    });
+
+    const lua$ = (run: LuaRun, store: string, speaker: ProcessId | null): Observable<Heard> => {
+        const resumed = (answer: LuaAnswer) =>
+            defer(() => of<Turn>({ heard: [], step: run.step(answer) }));
+        const now$ = world$.pipe(take(1));
+        const answered$ = (ask: LuaAsk): Observable<Turn> => {
+            switch (ask.kind) {
+                case 'say':
+                    return now$.pipe(
+                        mergeMap(world => {
+                            const heard = heardOf(
+                                {
+                                    key: store,
+                                    speaker,
+                                    ask: { kind: 'submit', text: ask.line, id: null },
+                                },
+                                world,
+                            );
+                            const reply =
+                                heard.event.kind === 'said'
+                                    ? heard.event.reply
+                                    : { lines: [], error: true };
+
+                            return concat(
+                                of<Turn>({ heard: [heard], step: null }),
+                                timer((waitOf(ask.line) ?? 0) * 1000 + LINE_MS).pipe(
+                                    ignoreElements(),
+                                ),
+                                resumed({ ok: !reply.error, text: reply.lines.join('\n') }),
+                            );
+                        }),
+                    );
+                case 'print':
+                    return concat(
+                        of<Turn>({ heard: [printed(store, [ask.text], false)], step: null }),
+                        resumed(null),
+                    );
+                case 'wait':
+                    return timer(Math.min(Math.max(ask.seconds, 0), LONGEST_WAIT) * 1000).pipe(
+                        mergeMap(() => resumed(null)),
+                    );
+                case 'sync': {
+                    const cue = cueOf(`@${ask.time} sync`);
+
+                    return cue === null
+                        ? resumed(false)
+                        : clockFor$(speaker).pipe(
+                              pairwise(),
+                              filter(([before, after]) => {
+                                  const at = cueFraction(cue.time, {
+                                      seconds: secondsOf(after),
+                                      ticks: after.ticks,
+                                  });
+
+                                  return (
+                                      at !== null &&
+                                      after.playing &&
+                                      !after.held &&
+                                      !before.held &&
+                                      crossed(at, before.at, after.at)
+                                  );
+                              }),
+                              take(1),
+                              mergeMap(() => resumed(true)),
+                          );
+                }
+                case 'windows':
+                    return now$.pipe(
+                        mergeMap(world =>
+                            resumed(
+                                namedWindows(world.workspace)
+                                    .filter(
+                                        ({ program }) =>
+                                            ask.program === null || program === ask.program,
+                                    )
+                                    .map(({ name, program, store: state }) => ({
+                                        name,
+                                        program,
+                                        state,
+                                    })),
+                            ),
+                        ),
+                    );
+                case 'states':
+                    return now$.pipe(
+                        mergeMap(world =>
+                            resumed(
+                                world.workspace.stores
+                                    .filter(
+                                        ({ program }) =>
+                                            ask.program === null || program === ask.program,
+                                    )
+                                    .map(({ id, name, program }) => ({ id, name, program })),
+                            ),
+                        ),
+                    );
+            }
+        };
+
+        return resumed(null).pipe(
+            expand(({ step }) => (step?.kind === 'ask' ? answered$(step.ask) : EMPTY)),
+            mergeMap(({ heard, step }) => [
+                ...heard,
+                ...(step?.kind === 'error' ? [printed(store, [step.message], true)] : []),
+            ]),
+        );
+    };
+
+    const luaHeard$: Observable<Heard> = runs$.pipe(
+        groupBy(({ store }) => store),
+        mergeMap(runs$ =>
+            runs$.pipe(
+                switchMap(({ store, speaker, lua }) =>
+                    lua === null
+                        ? EMPTY
+                        : luaRun$(lua, LUA_COMMANDS).pipe(
+                              switchMap(run => lua$(run, store, speaker)),
+                              catchError((error: unknown) =>
+                                  of(printed(store, [String(error)], true)),
+                              ),
+                          ),
+                ),
+            ),
+        ),
     );
+
+    const heard$: Observable<Heard> = merge(
+        merge(asked$, waited$).pipe(
+            withLatestFrom(world$),
+            map(([asked, everything]) => heardOf(asked, everything)),
+        ),
+        luaHeard$,
+    ).pipe(share());
 
     const terminals$ = heard$.pipe(
         scan(reduceTerminals, new Map() satisfies Terminals),

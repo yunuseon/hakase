@@ -228,7 +228,7 @@ export type DocumentAction =
     | {
           readonly kind: 'shared-script';
           readonly launch: Extract<WorkspaceAction, { readonly kind: 'launch' }>;
-          readonly text: string;
+          readonly script: Script;
       }
     | { readonly kind: 'library'; readonly command: LibraryCommand }
     | { readonly kind: 'blueprints'; readonly command: BlueprintCommand }
@@ -1015,7 +1015,7 @@ export const reduceDocuments =
                               script.store,
                               emptyScript,
                               reduceScript,
-                              { kind: 'edit', text: action.text },
+                              { kind: 'load', script: action.script },
                               seq,
                           ),
                       };

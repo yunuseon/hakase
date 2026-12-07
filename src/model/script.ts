@@ -1,32 +1,57 @@
 import { fromBase64Url, toBase64Url } from '../lib/base64url.ts';
 
-export type Script = { readonly text: string };
+export const SCRIPT_MODES = ['commands', 'lua'] as const;
 
-export type ScriptCommand = { readonly kind: 'edit'; readonly text: string };
+export type ScriptMode = (typeof SCRIPT_MODES)[number];
 
-export const emptyScript: Script = { text: '' };
+export const isScriptMode = (value: unknown): value is ScriptMode =>
+    SCRIPT_MODES.some(mode => mode === value);
 
-export const reduceScript = (script: Script, command: ScriptCommand): Script =>
-    command.text === script.text ? script : { text: command.text };
+export type Script = { readonly text: string; readonly mode: ScriptMode };
+
+export type ScriptCommand =
+    | { readonly kind: 'edit'; readonly text: string }
+    | { readonly kind: 'mode'; readonly mode: ScriptMode }
+    | { readonly kind: 'load'; readonly script: Script };
+
+export const emptyScript: Script = { text: '', mode: 'commands' };
+
+export const reduceScript = (script: Script, command: ScriptCommand): Script => {
+    switch (command.kind) {
+        case 'edit':
+            return command.text === script.text ? script : { ...script, text: command.text };
+        case 'mode':
+            return command.mode === script.mode ? script : { ...script, mode: command.mode };
+        case 'load':
+            return command.script.text === script.text && command.script.mode === script.mode
+                ? script
+                : command.script;
+    }
+};
 
 export const parseScript = (value: unknown): Script =>
     typeof value === 'object' && value !== null && 'text' in value && typeof value.text === 'string'
-        ? { text: value.text }
+        ? {
+              text: value.text,
+              mode: 'mode' in value && isScriptMode(value.mode) ? value.mode : 'commands',
+          }
         : emptyScript;
 
-const SHARE_KEY = 'script=';
+const SHARE_KEYS: Readonly<Record<ScriptMode, string>> = { commands: 'script=', lua: 'lua=' };
 
 export const MAX_SHARED = 64_000;
 
-export const scriptHash = ({ text }: Script): string => `#${SHARE_KEY}${toBase64Url(text)}`;
+export const scriptHash = ({ text, mode }: Script): string =>
+    `#${SHARE_KEYS[mode]}${toBase64Url(text)}`;
 
-export const parseScriptHash = (hash: string): Script | null => {
-    const text = hash.startsWith(`#${SHARE_KEY}`)
-        ? fromBase64Url(hash.slice(SHARE_KEY.length + 1))
-        : null;
+export const parseScriptHash = (hash: string): Script | null =>
+    SCRIPT_MODES.reduce<Script | null>((found, mode) => {
+        const key = `#${SHARE_KEYS[mode]}`;
+        const text =
+            found === null && hash.startsWith(key) ? fromBase64Url(hash.slice(key.length)) : null;
 
-    return text === null || text.length > MAX_SHARED ? null : { text };
-};
+        return text === null || text.length > MAX_SHARED ? found : { text, mode };
+    }, null);
 
 export const linesOf = (text: string): readonly string[] =>
     text

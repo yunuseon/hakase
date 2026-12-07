@@ -4300,6 +4300,54 @@ the language reaches; `stop` with a clock's name still stops the clock. The
 terminal reads its own signals back through the same merged `inputs$` the
 core gets, a back edge `main.ts` already closes.
 
+**A script can be written in Lua.** A script has a mode, `commands` or
+`lua` (`Script.mode`, a segment in its bar, saved, forked and shared with it:
+a Lua script's link is `#lua=`). The terminal stays the command language: a
+line typed live, on a phone or in a drawer, is shorter as a command than as a
+call. Lua is for what a list of lines cannot say: loops, variables and
+reading what is there.
+
+- **Lua only asks; the stream answers.** Run starts the script as a
+  coroutine in a wasmoon VM (`scripting/lua.ts`, the prelude in
+  `scripting/prelude.lua`), and every call into hakase **yields** one request
+  (`LuaAsk`) and resumes with its answer: `cmd(line)` is said through
+  `heardOf`, the very function that handles a typed line, so it is the same
+  step, label, refusal and undo, and it resumes a frame later with the reply
+  (the text, or `nil` and the refusal); `print` writes to the log; `wait` and
+  `sync("0:08")` resume when a timer or the script's clock says so; and
+  `windows(program)` and `states(program)` resume with what is there **now**,
+  after the script's own acts, so `open` returns the window it made. Nothing
+  in the VM is app state: it is a resource made on Run and closed on Stop or
+  a new Run (`switchMap`), like the GPU engine, and the time between two acts
+  belongs to the stream, so a `while true do sync("0:00") … end` loop is a
+  live-coding loop that holds nothing between bars.
+- **Every command is a function**, generated from `COMMANDS` (`LUA_COMMANDS`):
+  `play()`, `say("…")`, `close("sketch 2")`, each argument quoted as a word
+  when it needs it and `true`/`false` said as `on`/`off`. Four are written by
+  hand because their words join: `set(target, setting, value)` and
+  `link(state, input, source)` make `target.setting`, `open(program, { as =
+name })` returns the window's name, and `next` stays Lua's own, as do the
+  prelude's `print`, `wait`, `cmd`, `windows` and `states`.
+- **The sandbox** is an environment of its own: the base functions, `math`,
+  `string`, `table` and `utf8`, and nothing that reaches out (`io`, `os`,
+  `require`, `load`, `debug`, `string.dump`) or escapes the budget
+  (`coroutine`: a coroutine of the script's would run unhooked, and a `cmd`
+  inside one would yield to it). A count hook stops a script that runs fifty
+  million instructions without asking for anything, and memory is capped at
+  64 MB. An error, a syntax error included, is one red line with its line,
+  `script:6: attempt to index a nil value`, and ends the run.
+- **The VM is loaded only when a Lua script first runs**: `luaRun$`
+  (`lua-client.ts`, handed to the terminal graph by `main.ts`, so no graph
+  module touches WebAssembly) imports `scripting/lua-browser.ts`, which gives
+  wasmoon its `glue.wasm` by URL. The runner takes the factory as a parameter,
+  so `lua.test.ts` runs the real VM in Node.
+
+Checked in the browser: a loop of eight `open`s and `set`s made S1 to S8 as
+sixteen labelled steps (a signal's rate takes 1, 2, 3, 4, 6, 8 or 16, so 5 and
+7 were refused in red and the loop went on), `windows("signal")` listed them
+after, a runtime error showed its line, and a `sync` loop printed once a bar
+until Stop.
+
 **The remote is the door, opened to a phone on purpose.** `remote on` in a
 terminal allows it for this page's session and replies with the address to
 open, `http://<lan address>:5173/__hakase/remote?key=…`; `remote off`, or a

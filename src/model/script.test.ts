@@ -36,8 +36,27 @@ describe('a script', () => {
         const script = reduceScript(emptyScript, { kind: 'edit', text: 'ls' });
 
         expect(reduceScript(script, { kind: 'edit', text: 'ls' })).toBe(script);
-        expect(parseScript({ text: 'ls' })).toEqual({ text: 'ls' });
+        expect(parseScript({ text: 'ls' })).toEqual({ text: 'ls', mode: 'commands' });
+        expect(parseScript({ text: 'play()', mode: 'lua' })).toEqual({
+            text: 'play()',
+            mode: 'lua',
+        });
+        expect(parseScript({ text: 'ls', mode: 'basic' }).mode).toBe('commands');
         expect(parseScript(42)).toEqual(emptyScript);
+    });
+
+    it('switches its mode and keeps its text, and a load replaces both', () => {
+        const lua = reduceScript(reduceScript(emptyScript, { kind: 'edit', text: 'play()' }), {
+            kind: 'mode',
+            mode: 'lua',
+        });
+
+        expect(lua).toEqual({ text: 'play()', mode: 'lua' });
+        expect(reduceScript(lua, { kind: 'mode', mode: 'lua' })).toBe(lua);
+        expect(reduceScript(lua, { kind: 'load', script: { text: 'play()', mode: 'lua' } })).toBe(
+            lua,
+        );
+        expect(reduceScript(lua, { kind: 'load', script: emptyScript })).toBe(emptyScript);
     });
 
     it('runs from the top, steps one line at a time and wraps, and stops', () => {
@@ -75,12 +94,20 @@ describe('a script', () => {
 
 describe('a shared script', () => {
     it('travels in a link and comes back as written, and nothing else reads as one', () => {
-        const script = { text: 'open voice as "Bass — line"\nset Bass.volume 0.5\n# ünïcode' };
+        const script = {
+            text: 'open voice as "Bass — line"\nset Bass.volume 0.5\n# ünïcode',
+            mode: 'commands' as const,
+        };
+        const lua = { text: 'for i = 1, 8 do play() end', mode: 'lua' as const };
 
         expect(parseScriptHash(scriptHash(script))).toEqual(script);
+        expect(scriptHash(lua)).toMatch(/^#lua=/);
+        expect(parseScriptHash(scriptHash(lua))).toEqual(lua);
         expect(parseScriptHash('#formula=abc')).toBeNull();
         expect(parseScriptHash('#script=%%%')).toBeNull();
-        expect(parseScriptHash(scriptHash({ text: 'x'.repeat(MAX_SHARED + 1) }))).toBeNull();
+        expect(
+            parseScriptHash(scriptHash({ text: 'x'.repeat(MAX_SHARED + 1), mode: 'commands' })),
+        ).toBeNull();
     });
 });
 
