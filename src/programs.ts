@@ -63,6 +63,7 @@ export const programs = {
     mix: pedalProgram('mix'),
     blur: pedalProgram('blur'),
     noise: pedalProgram('noise'),
+    shader: pedalProgram('shader'),
     filter: effectProgram('filter'),
     echo: effectProgram('echo'),
     chorus: effectProgram('chorus'),

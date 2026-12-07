@@ -190,6 +190,7 @@ export const declarations = {
     mix: pedalDeclaration('mix'),
     blur: pedalDeclaration('blur'),
     noise: pedalDeclaration('noise'),
+    shader: pedalDeclaration('shader'),
     filter: pedalDeclaration('filter'),
     echo: pedalDeclaration('echo'),
     chorus: pedalDeclaration('chorus'),

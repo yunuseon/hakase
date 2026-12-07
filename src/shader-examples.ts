@@ -1,0 +1,46 @@
+import type { MenuGroup } from './shared/menu.ts';
+import { DEFAULT_PEDAL_CODE } from './pedals.ts';
+import edges from './shader-examples/edges.wgsl?raw';
+import plasma from './shader-examples/plasma.wgsl?raw';
+import split from './shader-examples/split.wgsl?raw';
+import trails from './shader-examples/trails.wgsl?raw';
+import wipe from './shader-examples/wipe.wgsl?raw';
+
+export const SHADER_EXAMPLES = {
+    swirl: { label: 'Swirl', code: DEFAULT_PEDAL_CODE },
+    trails: { label: 'Trails', code: trails },
+    split: { label: 'Colour split', code: split },
+    wipe: { label: 'Wipe', code: wipe },
+    edges: { label: 'Edges', code: edges },
+    plasma: { label: 'Plasma', code: plasma },
+} as const;
+
+export type ShaderExample = keyof typeof SHADER_EXAMPLES;
+
+export const SHADER_EXAMPLE_NAMES = [
+    'swirl',
+    'trails',
+    'split',
+    'wipe',
+    'edges',
+    'plasma',
+] as const satisfies readonly ShaderExample[];
+
+const EXAMPLE = 'example.';
+
+export const shaderMenu = (glyph: string): readonly MenuGroup[] => [
+    {
+        id: 'examples',
+        items: SHADER_EXAMPLE_NAMES.map(name => ({
+            id: `${EXAMPLE}${name}`,
+            label: `Start from ${SHADER_EXAMPLES[name].label}`,
+            glyph,
+        })),
+    },
+];
+
+export const shaderExampleOf = (id: string): string | null => {
+    const name = SHADER_EXAMPLE_NAMES.find(each => `${EXAMPLE}${each}` === id);
+
+    return name === undefined ? null : SHADER_EXAMPLES[name].code;
+};

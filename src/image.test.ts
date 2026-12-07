@@ -3,6 +3,7 @@ import { defaultPanel, type Signals } from './model/sketch/params.ts';
 import { DEFAULT_ORBIT } from './model/sketch/space.ts';
 import { themes } from './model/sketch/themes/registry.ts';
 import {
+    hasHistory,
     knobAt,
     NONE,
     sameImage,
@@ -173,5 +174,15 @@ describe('image recipes', () => {
                 0.3,
             ),
         ).toBeCloseTo(0.9);
+    });
+
+    it('remember the past only for a shader whose code reads it', () => {
+        const shader = defaultPedal('shader');
+        const reading = (code: string) =>
+            hasHistory(pedal('fx', [points('a')], { pedal: { ...shader, kind: 'shader', code } }));
+
+        expect(reading('fn picture(uv: vec2f) -> vec3f { return a(uv); }')).toBe(false);
+        expect(reading('fn picture(uv: vec2f) -> vec3f { return past (uv); }')).toBe(true);
+        expect(reading('fn picture(uv: vec2f) -> vec3f { return mypast(uv); }')).toBe(false);
     });
 });

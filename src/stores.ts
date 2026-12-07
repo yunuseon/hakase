@@ -33,6 +33,7 @@ export const HOLDING: Readonly<Record<ProgramId, Holding | null>> = {
     mix: stage,
     blur: stage,
     noise: stage,
+    shader: stage,
     filter: stage,
     echo: stage,
     chorus: stage,

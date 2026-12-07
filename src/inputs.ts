@@ -226,6 +226,7 @@ const IMAGE_SOURCES = [
     pedalSource('mix'),
     pedalSource('blur'),
     pedalSource('noise'),
+    pedalSource('shader'),
 ] as const;
 
 export const isImageKind = (kind: string): boolean =>
@@ -749,6 +750,7 @@ export const sourceProgram = (kind: Follow['kind']) => {
         case 'mix':
         case 'blur':
         case 'noise':
+        case 'shader':
         case 'filter':
         case 'echo':
         case 'chorus':
@@ -830,6 +832,7 @@ export const progressBinding = (kind: string, store: StoreId) => {
         case 'mix':
         case 'blur':
         case 'noise':
+        case 'shader':
         case 'filter':
         case 'echo':
         case 'chorus':

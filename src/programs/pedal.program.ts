@@ -7,12 +7,16 @@ import {
     map,
     mergeMap,
     shareReplay,
+    startWith,
 } from 'rxjs/operators';
 import { pedalChangeOf, pedalSections, type PedalView } from '../components/pedal/pedal.ts';
 import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
 import { PRESENT, presentMenu } from '../shared/present.ts';
 import { view$ } from '../engine/view.ts';
-import { PEDALS, valueOf, type PedalKind } from '../pedals.ts';
+import { codeOf, PEDALS, valueOf, type PedalKind } from '../pedals.ts';
+import { knobLabelsOf } from '../components/sketch/gpu/sketch-program.ts';
+import { shaderChecked$ } from '../engine/view.ts';
+import { shaderExampleOf, shaderMenu } from '../shader-examples.ts';
 import { surfacing$ } from '../surfacing.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
@@ -24,7 +28,7 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
 
     return {
         ...pedalDeclaration(kind),
-        size: { width: 300, height: 380 },
+        size: kind === 'shader' ? { width: 380, height: 640 } : { width: 300, height: 380 },
         minimum: { width: 200, height: 280 },
         launch: async () => {
             const [{ HksImageView }, { HksPedal }, { HksProperties }, { HksMenu }] =
@@ -76,11 +80,30 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                                       linkedName$(name).pipe(map(from => ({ name, from }))),
                                   ),
                               );
-                    const pedalView$ = combineLatest([pedal$, driven$, inputs$, chains$]).pipe(
-                        map(([document, driven, inputs, chains]): PedalView => ({
+                    const writes = kind === 'shader';
+                    const code$ = pedal$.pipe(map(codeOf), distinctUntilChanged());
+                    const error$ = writes
+                        ? shaderChecked$(code$).pipe(
+                              map(check => (check.ok ? null : check.message)),
+                              startWith(null),
+                          )
+                        : of(null);
+                    const pedalView$ = combineLatest([
+                        pedal$,
+                        driven$,
+                        inputs$,
+                        chains$,
+                        error$,
+                    ]).pipe(
+                        map(([document, driven, inputs, chains, error]): PedalView => ({
                             summary: spec.summary,
                             knobs: spec.knobs.map((knob, index) => ({
                                 ...knob,
+                                label: writes
+                                    ? (Object.entries(knobLabelsOf(codeOf(document))).find(
+                                          ([name]) => name === knob.name,
+                                      )?.[1] ?? knob.name)
+                                    : knob.name,
                                 value: valueOf(document, knob.name),
                                 driven: driven[index] ?? false,
                                 chain: chainLine(knob.name, chains),
@@ -88,6 +111,7 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                             choices: spec.choices,
                             choice: document.choice,
                             inputs,
+                            code: writes ? { text: codeOf(document), error } : null,
                         })),
                         shareReplay({ bufferSize: 1, refCount: true }),
                     );
@@ -115,7 +139,31 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                             )
                             .pipe(ignoreElements()),
                         pedal.connect$(pedalView$).pipe(ignoreElements()),
-                        menu.connect$(of([presentMenu]), 'picture actions').pipe(ignoreElements()),
+                        menu
+                            .connect$(
+                                of(
+                                    writes
+                                        ? [...shaderMenu(spec.icon), presentMenu]
+                                        : [presentMenu],
+                                ),
+                                'picture actions',
+                            )
+                            .pipe(ignoreElements()),
+                        merge(
+                            pedal.codes$,
+                            menu.picks$.pipe(
+                                mergeMap(({ id }) => {
+                                    const code = shaderExampleOf(id);
+
+                                    return code === null ? [] : [code];
+                                }),
+                            ),
+                        ).pipe(
+                            map((code): AppInput => ({
+                                kind: 'pedal',
+                                command: { kind: 'code', code },
+                            })),
+                        ),
                         surfacing$(properties, pedalView$.pipe(map(pedalSections))),
                         merge(properties.changes$, told$).pipe(
                             mergeMap(pedalChangeOf),

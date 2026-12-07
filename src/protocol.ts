@@ -59,6 +59,7 @@ export const PROGRAM_IDS = [
     'mix',
     'blur',
     'noise',
+    'shader',
     'filter',
     'echo',
     'chorus',

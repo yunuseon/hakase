@@ -1,7 +1,7 @@
 import { DRIVES, samePanel, type Panel, type Signals } from './model/sketch/params.ts';
 import { sameOrbit, type Orbit } from './model/sketch/space.ts';
 import { sameTheme, type Theme } from './model/sketch/theme.ts';
-import { PEDALS, valueOf, type Pedal } from './pedals.ts';
+import { codeOf, PEDALS, valueOf, type Pedal } from './pedals.ts';
 import { type Driver } from './shared/curve.ts';
 import { driverAt, sameDriver } from './shared/signal.ts';
 import type { Sheet } from './shared/stroke.ts';
@@ -202,10 +202,12 @@ export const stillOf = (image: Image): Image => {
     }
 };
 
+const READS_PAST = /\bpast\s*\(/;
+
 export const hasHistory = (image: Image): boolean =>
     stagesOf(image).some(stage =>
         stage.kind === 'pedal'
-            ? stage.pedal.kind === 'feedback'
+            ? stage.pedal.kind === 'feedback' || READS_PAST.test(codeOf(stage.pedal))
             : stage.kind === 'points' && (stage.panel.trails > 0 || stage.drivers.trails !== null),
     );
 

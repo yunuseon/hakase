@@ -43,6 +43,7 @@ import {
     behindIn,
     checkFormula,
     checkScene,
+    checkShader,
     COMPILED,
     cook,
     sheetOf,
@@ -197,6 +198,15 @@ export const sceneChecked$ = (code$: Observable<string>): Observable<SceneCheck>
             engine instanceof Error
                 ? from([{ ok: false, message: engine.message } as const])
                 : code$.pipe(switchMap(code => from(checkScene(engine, code)))),
+        ),
+    );
+
+export const shaderChecked$ = (code$: Observable<string>): Observable<SceneCheck> =>
+    engine$.pipe(
+        switchMap(engine =>
+            engine instanceof Error
+                ? from([{ ok: false, message: engine.message } as const])
+                : code$.pipe(switchMap(code => from(checkShader(engine, code)))),
         ),
     );
 

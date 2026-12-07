@@ -1,15 +1,27 @@
 import { html } from 'lit-html';
 import { merge, type Observable } from 'rxjs';
-import { map, tap } from 'rxjs/operators';
-import { renderView, type RenderView } from '../../lib/lit.ts';
+import { debounceTime, map, mergeMap, tap } from 'rxjs/operators';
+import { ref } from 'lit-html/directives/ref.js';
+import { displayValue, renderView, type RenderView } from '../../lib/lit.ts';
 import { styleSheet } from '../../lib/dom.ts';
+import { fromElementEvent$ } from '../../lib/rx.ts';
 import { controlsSheet, whys$ } from '../../shared/ui/controls.component.ts';
 import type { PedalView } from './pedal.ts';
 import css from './pedal.css?inline';
 
 const sheet = styleSheet(css);
 
-const empty: PedalView = { summary: '', knobs: [], choices: [], choice: '', inputs: [] };
+const empty: PedalView = {
+    summary: '',
+    knobs: [],
+    choices: [],
+    choice: '',
+    inputs: [],
+    code: null,
+};
+
+const CODE_HINT =
+    'WGSL. Define fn picture(uv: vec2f) -> vec3f, uv 0 to 1 with y up. a(uv) and b(uv) read the inputs, past(uv) the last frame, ramp(x) the theme, light(c) a brightness; k1–k4, t and resolution are in reach.';
 
 const TEMPLATE = (view: PedalView) =>
     html`<p class="summary">${view.summary}</p>
@@ -21,10 +33,30 @@ const TEMPLATE = (view: PedalView) =>
                     </li>`,
             )}
         </ul>
+        ${
+            view.code === null
+                ? null
+                : html`<textarea
+                          class="ui-field source"
+                          spellcheck="false"
+                          aria-label="shader code"
+                          placeholder=${CODE_HINT}
+                          data-scrolls
+                          data-detail
+                          ${ref(element => {
+                              if (element instanceof HTMLTextAreaElement && view.code !== null) {
+                                  displayValue(element, view.code.text);
+                              }
+                          })}
+                      ></textarea>
+                      <pre class="error" ?hidden=${view.code.error === null}>
+${view.code.error ?? ''}</pre>`
+        }
         <slot data-detail></slot>`;
 
 export class HksPedal extends HTMLElement {
     readonly whys$: Observable<string> = whys$(this);
+    readonly codes$: Observable<string>;
 
     private readonly rendering: RenderView<PedalView>;
 
@@ -37,6 +69,10 @@ export class HksPedal extends HTMLElement {
         root.className = 'pedal';
         shadow.append(root);
         this.rendering = renderView(root, empty, TEMPLATE);
+        this.codes$ = fromElementEvent$(root, 'input').pipe(
+            mergeMap(({ target }) => (target instanceof HTMLTextAreaElement ? [target.value] : [])),
+            debounceTime(300),
+        );
     }
 
     connect$(view$: Observable<PedalView>): Observable<void> {

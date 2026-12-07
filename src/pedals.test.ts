@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+    codeOf,
+    DEFAULT_PEDAL_CODE,
     defaultPedal,
     parsePedal,
     parseStoredPedal,
@@ -69,5 +71,20 @@ describe('pedals', () => {
         expect(sourceOf(parsed, 'decay')).toBeNull();
         expect(parseStoredPedal({ kind: 'blur' })).toEqual(defaultPedal('blur'));
         expect(parseStoredPedal({ kind: 'constructor' })).toBeNull();
+    });
+
+    it('keep a shader its code, and no other pedal any', () => {
+        const shader = defaultPedal('shader');
+        const edited = reducePedal(shader, { kind: 'code', code: 'fn picture' });
+
+        expect(codeOf(shader)).toBe(DEFAULT_PEDAL_CODE);
+        expect(codeOf(edited)).toBe('fn picture');
+        expect(reducePedal(edited, { kind: 'code', code: 'fn picture' })).toBe(edited);
+        expect(reducePedal(defaultPedal('mix'), { kind: 'code', code: 'x' })).toEqual(
+            defaultPedal('mix'),
+        );
+        expect(codeOf(parseStoredPedal({ kind: 'shader', code: 'saved' }) ?? shader)).toBe('saved');
+        expect(codeOf(parsePedal('shader', { code: 7 }))).toBe(DEFAULT_PEDAL_CODE);
+        expect(parseStoredPedal({ kind: 'mix', code: 'x' })).toEqual(defaultPedal('mix'));
     });
 });

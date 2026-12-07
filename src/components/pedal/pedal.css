@@ -50,3 +50,27 @@
     min-block-size: 0;
     overflow-y: auto;
 }
+
+.source {
+    min-block-size: calc(var(--spacing) * 40);
+    padding: var(--space-2);
+    font: var(--text-xs)/1.5 var(--font-mono);
+    white-space: pre;
+    resize: vertical;
+}
+
+.error {
+    margin: 0;
+    padding: var(--space-2);
+    max-block-size: 8rem;
+    overflow: auto;
+    font: var(--text-xs)/1.4 var(--font-mono);
+    color: var(--accent);
+    white-space: pre-wrap;
+    background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+    border-radius: var(--radius-xl);
+}
+
+.error[hidden] {
+    display: none;
+}

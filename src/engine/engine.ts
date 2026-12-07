@@ -35,7 +35,7 @@ import {
     type Stage,
     type TracedImage,
 } from '../image.ts';
-import { isPicturePedal, PEDALS, type PicturePedalKind } from '../pedals.ts';
+import { codeOf, isPicturePedal, PEDALS, type PicturePedalKind } from '../pedals.ts';
 import type { Size } from '../layout/frame.ts';
 import type { Rgb } from '../lib/color.ts';
 import { BUFFER, STAGE, TEXTURE } from '../lib/gpu.ts';
@@ -57,6 +57,7 @@ import fill from './shaders/fill.wgsl?raw';
 import kaleido from './shaders/kaleido.wgsl?raw';
 import mix from './shaders/mix.wgsl?raw';
 import header from './shaders/pass.wgsl?raw';
+import { createShaderPass } from './shader-pass.ts';
 import present from './shaders/present.wgsl?raw';
 import sheet from './shaders/sheet.wgsl?raw';
 import tonemap from './shaders/tonemap.wgsl?raw';
@@ -173,6 +174,12 @@ const traceSizeOf = ({ width, height, traceSide }: Moment) => {
 };
 
 type Trace = { code: string | null; tracer: Tracer | null; pending: Promise<void>; used: number };
+type Written = {
+    code: string | null;
+    pipeline: GPURenderPipeline | null;
+    pending: Promise<void>;
+    used: number;
+};
 
 type Palette = { readonly texture: GPUTexture; readonly view: GPUTextureView; theme: Theme | null };
 
@@ -198,7 +205,7 @@ type Entry = {
     used: number;
 };
 
-type PassKind = PicturePedalKind | 'present' | 'sheet' | 'downsample' | 'fill';
+type PassKind = Exclude<PicturePedalKind, 'shader'> | 'present' | 'sheet' | 'downsample' | 'fill';
 
 type Into = { readonly view: GPUTextureView; readonly format: GPUTextureFormat };
 
@@ -244,6 +251,8 @@ export type Engine = {
     readonly checks: Map<string, Promise<FormulaCheck>>;
     readonly traces: Map<string, Trace>;
     readonly sceneChecks: Map<string, Promise<SceneCheck>>;
+    readonly written: Map<string, Written>;
+    readonly shaderChecks: Map<string, Promise<SceneCheck>>;
 };
 
 export const COMPILED = 'compiled';
@@ -381,6 +390,8 @@ export const createEngine = async (): Promise<Engine> => {
         checks: new Map(),
         traces: new Map(),
         sceneChecks: new Map(),
+        written: new Map(),
+        shaderChecks: new Map(),
     };
 };
 
@@ -425,6 +436,13 @@ export const checkFormula = (engine: Engine, text: string): Promise<FormulaCheck
 export const checkScene = (engine: Engine, code: string): Promise<SceneCheck> =>
     kept(engine.sceneChecks, code, () =>
         createTracer(engine.device, engine.tracing, code).then((result): SceneCheck =>
+            result.ok ? { ok: true } : { ok: false, message: result.message },
+        ),
+    );
+
+export const checkShader = (engine: Engine, code: string): Promise<SceneCheck> =>
+    kept(engine.shaderChecks, code, () =>
+        createShaderPass(engine.device, engine.passes.layout, code).then((result): SceneCheck =>
             result.ok ? { ok: true } : { ok: false, message: result.message },
         ),
     );
@@ -510,7 +528,9 @@ const entryOf = (engine: Engine, stage: Stage, moment: Moment): Entry => {
         samples,
         spare:
             stage.kind === 'pedal' &&
-            (stage.pedal.kind === 'feedback' || stage.pedal.kind === 'blur')
+            (stage.pedal.kind === 'feedback' ||
+                stage.pedal.kind === 'blur' ||
+                stage.pedal.kind === 'shader')
                 ? createTarget(device, moment.width, moment.height)
                 : null,
         palette: null,
@@ -574,7 +594,7 @@ type Area = {
 // One pass per submit: its settings are written just before, and the next pass writes over them.
 const runPass = (
     engine: Engine,
-    kind: PassKind,
+    kind: PassKind | GPURenderPipeline,
     target: Into,
     settings: PassSettings,
     inputs: Inputs,
@@ -600,7 +620,7 @@ const runPass = (
             },
         ],
     });
-    pass.setPipeline(passes.pipelines(kind, target.format));
+    pass.setPipeline(typeof kind === 'string' ? passes.pipelines(kind, target.format) : kind);
     pass.setBindGroup(
         0,
         device.createBindGroup({
@@ -795,6 +815,31 @@ const tracerOf = (engine: Engine, image: TracedImage, lane: string): Tracer | nu
         image.scene.objects.map(({ shape }) => shape),
     );
 
+const writtenOf = (engine: Engine, key: string, code: string): GPURenderPipeline | null => {
+    const written = engine.written.get(key) ?? {
+        code: null,
+        pipeline: null,
+        pending: Promise.resolve(),
+        used: 0,
+    };
+    engine.written.set(key, written);
+    written.used = performance.now();
+
+    if (written.code !== code) {
+        written.code = code;
+        written.pending = createShaderPass(engine.device, engine.passes.layout, code).then(
+            result => {
+                if (result.ok && written.code === code) {
+                    written.pipeline = result.pipeline;
+                    recompiled(engine);
+                }
+            },
+        );
+    }
+
+    return written.pipeline;
+};
+
 // An engine that has compiled nothing yet would draw its first frames blank: an export or a reading waits for its programs first.
 export const readyFor = (engine: Engine, image: Image, lane: string): Promise<void> =>
     Promise.all(
@@ -816,6 +861,12 @@ export const readyFor = (engine: Engine, image: Image, lane: string): Promise<vo
 
             if (stage.kind === 'particles' || stage.kind === 'flock') {
                 return readyFor(engine, stage.input, FIELD_LANE);
+            }
+
+            if (stage.kind === 'pedal' && stage.pedal.kind === 'shader') {
+                writtenOf(engine, key, stage.pedal.code);
+
+                return engine.written.get(key)?.pending ?? Promise.resolve();
             }
 
             return Promise.resolve();
@@ -963,9 +1014,10 @@ const drawPedal = (
     entry: Entry,
     image: PedalImage,
     inputs: readonly (GPUTextureView | null)[],
-    { t, width, height }: Moment,
+    { t, width, height, lane }: Moment,
 ): void => {
     const { kind } = image.pedal;
+    const key = keyOf(image.store, lane);
 
     if (!isPicturePedal(kind)) {
         return;
@@ -1030,6 +1082,29 @@ const drawPedal = (
         case 'noise':
             runPass(engine, kind, into(entry.output), { ...settings, time: t }, given);
             break;
+        case 'shader': {
+            const pipeline = writtenOf(engine, key, codeOf(image.pedal));
+            const spare = entry.spare ?? entry.output;
+
+            if (pipeline === null) {
+                break;
+            }
+
+            runPass(
+                engine,
+                pipeline,
+                into(spare),
+                { ...settings, time: t },
+                {
+                    ...given,
+                    previous: entry.output.view,
+                    palette: paletteOf(engine, entry, image.theme ?? themes.paper),
+                },
+            );
+            entry.spare = entry.output;
+            entry.output = spare;
+            break;
+        }
     }
 };
 
@@ -1225,6 +1300,14 @@ const forget = (engine: Engine, now: number): void => {
         if (now - film.used > FORGET_MS) {
             releaseTarget(film.target);
             engine.films.delete(key);
+        }
+    });
+    engine.written.forEach((written, key) => {
+        if (
+            now - written.used > FORGET_MS &&
+            ![...engine.entries.keys()].some(each => each.startsWith(`${key}@`))
+        ) {
+            engine.written.delete(key);
         }
     });
     engine.traces.forEach((trace, key) => {

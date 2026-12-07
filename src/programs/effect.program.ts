@@ -50,6 +50,7 @@ export const effectProgram = <K extends SoundPedalKind>(kind: K) => {
                             summary: spec.summary,
                             knobs: spec.knobs.map((knob, index) => ({
                                 ...knob,
+                                label: knob.name,
                                 value: valueOf(document, knob.name),
                                 driven: driven[index] ?? false,
                                 chain: chainLine(knob.name, chains),
@@ -57,6 +58,7 @@ export const effectProgram = <K extends SoundPedalKind>(kind: K) => {
                             choices: spec.choices,
                             choice: document.choice,
                             inputs,
+                            code: null,
                         })),
                         shareReplay({ bufferSize: 1, refCount: true }),
                     );

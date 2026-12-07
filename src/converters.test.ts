@@ -402,6 +402,7 @@ describe('a picture converter', () => {
             'mix',
             'blur',
             'noise',
+            'shader',
         ]);
         expect(converterTitle('picture-level')).toBe('picture → level');
     });

@@ -331,6 +331,7 @@ export const detailStories: readonly Story[] = [
                     summary: spec.summary,
                     knobs: spec.knobs.map((knob, index) => ({
                         ...knob,
+                        label: knob.name,
                         value: valueOf(pedal, knob.name),
                         driven: kind === 'kaleido' && index === 1,
                         chain:
@@ -342,6 +343,7 @@ export const detailStories: readonly Story[] = [
                         name,
                         from: index === 0 ? 'sketch 2' : null,
                     })),
+                    code: pedal.kind === 'shader' ? { text: pedal.code, error: null } : null,
                 })),
                 shareReplay({ bufferSize: 1, refCount: true }),
             );

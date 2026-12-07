@@ -99,6 +99,7 @@ const PEDAL_DEFAULTS: Readonly<Record<PedalKind, Pedal>> = {
     mix: defaultPedal('mix'),
     blur: defaultPedal('blur'),
     noise: defaultPedal('noise'),
+    shader: defaultPedal('shader'),
     filter: defaultPedal('filter'),
     echo: defaultPedal('echo'),
     chorus: defaultPedal('chorus'),
@@ -965,7 +966,7 @@ export const levelsOf = ({
         return combineLatest({
             pedal: pedal$,
             theme:
-                kind === 'colourmap'
+                kind === 'colourmap' || kind === 'shader'
                     ? pedal$.pipe(
                           map(({ choice }) => choice),
                           distinctUntilChanged(),

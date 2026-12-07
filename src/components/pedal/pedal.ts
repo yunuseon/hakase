@@ -2,6 +2,7 @@ import { section, type PropertyChange, type Section } from '../../shared/propert
 
 type KnobView = {
     readonly name: string;
+    readonly label: string;
     readonly min: number;
     readonly max: number;
     readonly step: number;
@@ -16,6 +17,7 @@ export type PedalView = {
     readonly choices: readonly string[];
     readonly choice: string;
     readonly inputs: readonly { readonly name: string; readonly from: string | null }[];
+    readonly code: { readonly text: string; readonly error: string | null } | null;
 };
 
 type PedalChange =
@@ -44,7 +46,7 @@ export const pedalSections = ({ knobs, choices, choice }: PedalView): readonly S
             ...knobs.map(knob => ({
                 kind: 'range' as const,
                 id: `knob.${knob.name}`,
-                label: knob.name,
+                label: knob.label,
                 value: knob.value,
                 min: knob.min,
                 max: knob.max,

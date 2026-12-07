@@ -2782,6 +2782,39 @@ a theme.
   octaves drew the same bytes before and after); at 2,048 px it fell from
   350 ms to 79 without warp and from 339 to 229 with it.
 
+## The Shader pedal
+
+**A Shader is a picture pedal whose fragment shader you write** (`shader`,
+a row of `PEDALS` like the rest), so it takes two pictures, `a` and `b`, four
+knobs that follow levels and a theme, and goes everywhere a picture goes.
+Its document is the one pedal member that carries text: `Pedal` is a union,
+and only its `shader` member has `code`, set by the `code` command (`codeOf`
+reads it, empty for every other kind), so saving, forking, wiring, undo and
+blueprints are the pedals' own.
+
+- **The contract** is `fn picture(uv: vec2f) -> vec3f`, uv 0 to 1 with y up,
+  over the pass header and `shader-prelude.wgsl`: `a(uv)` and `b(uv)` read
+  the inputs, `past(uv)` the last frame, `ramp(x)` the theme, `light(c)` a
+  brightness, and `k1`–`k4`, `t`, `resolution` and `aspect()` are private
+  globals the entry point (`shader-main.wgsl`, after the code, so error lines
+  match the editor) fills first. The prelude samples with
+  `textureSampleLevel`, because `textureSample` may only run in uniform
+  control flow and a pedal's code branches. A knob is named by a comment line,
+  `// k1: swirl`, read with the formula's `knobLabelsOf`.
+- **It compiles like a scene**: `writtenOf` keeps the last pipeline that
+  compiled per store and lane and swaps in a new one when it lands
+  (`recompiled`), so a broken edit keeps the picture, while `checkShader`,
+  cached by text, gives the window its error (`shaderChecked$`). A pipeline
+  is made against the passes' own layout (`createShaderPass`), and
+  `runPass` takes it in place of a kind.
+- **It always swaps two targets**, as feedback does, so `past()` is there
+  whenever the code wants it; a shader whose code calls `past(` has history
+  (`hasHistory`), so an export warms its loop first.
+- Its window is the pedal window with a code area and the error under it, and
+  six examples in its ⋯ (Swirl, Trails, Colour split, Wipe, Edges, Plasma),
+  each `.wgsl` under `src/shader-examples/` and loaded as one `code` command,
+  so one ⌘Z takes it back.
+
 ## Path tracing
 
 **A Scene is a picture stage that is path traced.** `scene` (Make) is a
