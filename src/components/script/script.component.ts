@@ -35,10 +35,16 @@ const MODES: readonly { readonly value: ScriptMode; readonly label: string }[] =
     { value: 'javascript', label: 'JavaScript' },
 ];
 
+export type ScriptChoices = {
+    readonly choices: readonly SelectChoice[];
+    readonly current: string | null;
+};
+
 type Bar = { readonly mode: ScriptMode; readonly recorded: readonly string[] | null };
 
 const TEMPLATE = ({ mode, recorded }: Bar) =>
     html`<header class="bar">
+            <hks-select class="ui-field scripts" aria-label="script"></hks-select>
             <button class="ui-button run" type="button" title="Run the script (⌘↵)">Run</button
             ><button
                 class="ui-button step"
@@ -103,12 +109,15 @@ export class HksScript extends HTMLElement {
     readonly runs$: Observable<Run>;
     readonly modes$: Observable<ScriptMode>;
     readonly records$: Observable<void>;
+    readonly picks$: Observable<string>;
 
     private readonly shadow: ShadowRoot;
     private readonly text: HTMLTextAreaElement;
     private readonly rendering: RenderView<Bar>;
     private readonly picker: HksSelect;
     private readonly options: RenderView<readonly SelectChoice[]>;
+    private readonly scripts: HksSelect;
+    private readonly scriptOptions: RenderView<readonly SelectChoice[]>;
     private readonly level: RenderView<LevelView>;
     private readonly figure: HTMLElement;
 
@@ -131,6 +140,10 @@ export class HksScript extends HTMLElement {
         this.picker = picker;
         this.options = renderOptions(picker);
         this.options.update(MODES);
+        const scripts = requireElement(shadow, '.scripts', HksSelect);
+        this.scripts = scripts;
+        this.scriptOptions = renderOptions(scripts);
+        this.picks$ = fromElementEvent$(scripts, 'change').pipe(map(() => scripts.value));
         this.figure = requireElement(shadow, '.level', HTMLElement);
         this.level = renderView(this.figure, hiddenLevel, LEVEL);
         this.modes$ = fromElementEvent$(picker, 'change').pipe(
@@ -163,8 +176,17 @@ export class HksScript extends HTMLElement {
         script$: Observable<Script>,
         level$: Observable<LevelView>,
         recorded$: Observable<readonly string[] | null>,
+        choices$: Observable<ScriptChoices>,
     ): Observable<void> {
         return merge(
+            this.scriptOptions.lifetime$,
+            choices$.pipe(
+                tap(({ choices, current }) => {
+                    this.scriptOptions.update(choices);
+                    this.scripts.value = current ?? '';
+                }),
+                map(() => undefined),
+            ),
             this.rendering.lifetime$,
             this.level.lifetime$,
             level$.pipe(

@@ -300,6 +300,7 @@ export const windowsOf = ({
                           told$: told$.pipe(
                               mergeMap(({ to, change }) => (to === process.id ? [change] : [])),
                           ),
+                          states$: storeOptions$(process),
                       },
                       scoped(
                           store$,

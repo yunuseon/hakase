@@ -4,12 +4,13 @@ import {
     filter,
     ignoreElements,
     map,
+    mergeMap,
     startWith,
     switchMap,
     tap,
     withLatestFrom,
 } from 'rxjs/operators';
-import { scriptMenu } from '../components/script/script-menu.ts';
+import { SCRIPT_PICKS, scriptChoices, scriptMenu } from '../components/script/script-menu.ts';
 import { levelView } from '../components/script/level.ts';
 import { scriptUrl } from '../share.ts';
 import type { Program } from '../program.ts';
@@ -36,24 +37,26 @@ export const scriptProgram = {
         return {
             element: script,
             actions: menu,
-            run$: ({ script$, scriptLevel$, recorded$, playhead$, terminal$ }, { id }) =>
+            run$: ({ script$, scriptLevel$, recorded$, playhead$, terminal$ }, { id, states$ }) =>
                 merge(
                     menu
                         .connect$(
-                            menu.picks$.pipe(
-                                filter(({ id: picked }) => picked === 'share'),
-                                withLatestFrom(script$),
-                                tap(([, shared]) => {
-                                    void navigator.clipboard
-                                        ?.writeText(scriptUrl(shared))
-                                        .catch(() => undefined);
-                                }),
-                                switchMap(() =>
-                                    concat(of(true), timer(COPIED_MS).pipe(map(() => false))),
+                            combineLatest([
+                                menu.picks$.pipe(
+                                    filter(({ id: picked }) => picked === SCRIPT_PICKS.share),
+                                    withLatestFrom(script$),
+                                    tap(([, shared]) => {
+                                        void navigator.clipboard
+                                            ?.writeText(scriptUrl(shared))
+                                            .catch(() => undefined);
+                                    }),
+                                    switchMap(() =>
+                                        concat(of(true), timer(COPIED_MS).pipe(map(() => false))),
+                                    ),
+                                    startWith(false),
                                 ),
-                                startWith(false),
-                                map(scriptMenu),
-                            ),
+                                states$,
+                            ]).pipe(map(([copied, states]) => scriptMenu(copied, states))),
                             'script actions',
                         )
                         .pipe(ignoreElements()),
@@ -75,8 +78,60 @@ export const scriptProgram = {
                                 ),
                             ),
                             recorded$,
+                            states$.pipe(
+                                map(states => ({
+                                    choices: scriptChoices(states),
+                                    current: states?.find(({ current }) => current)?.id ?? null,
+                                })),
+                            ),
                         )
                         .pipe(ignoreElements()),
+                    script.picks$.pipe(
+                        map((store): AppInput => ({
+                            kind: 'state',
+                            gesture: { kind: 'bind-store', store },
+                        })),
+                    ),
+                    menu.picks$.pipe(
+                        withLatestFrom(states$),
+                        mergeMap(([{ id: picked, text }, states]): AppInput[] => {
+                            const current = states?.find(option => option.current)?.id;
+
+                            switch (picked) {
+                                case SCRIPT_PICKS.new:
+                                    return [
+                                        {
+                                            kind: 'state',
+                                            gesture: { kind: 'add-store', copy: false },
+                                        },
+                                    ];
+                                case SCRIPT_PICKS.duplicate:
+                                    return [
+                                        {
+                                            kind: 'state',
+                                            gesture: { kind: 'add-store', copy: true },
+                                        },
+                                    ];
+                                case SCRIPT_PICKS.save:
+                                    return current === undefined ||
+                                        text === null ||
+                                        text.trim() === ''
+                                        ? []
+                                        : [
+                                              {
+                                                  kind: 'state',
+                                                  gesture: {
+                                                      kind: 'rename-store',
+                                                      store: current,
+                                                      name: text.trim(),
+                                                  },
+                                              },
+                                          ];
+                                default:
+                                    return [];
+                            }
+                        }),
+                    ),
                     script.records$.pipe(map((): AppInput => ({ kind: 'script-record' }))),
                     session.connect$(terminal$(id)).pipe(ignoreElements()),
                     script.edits$.pipe(

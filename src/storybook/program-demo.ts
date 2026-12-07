@@ -436,6 +436,7 @@ export const programDemo = (
         clock$: of(null),
         settings$: select(state => state.settings),
         told$: EMPTY,
+        states$: of(null),
     };
     const inputs$: Observable<AppInput> = from(launching).pipe(
         tap(view => {

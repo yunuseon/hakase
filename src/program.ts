@@ -9,7 +9,7 @@ import type { FormulaId, Library } from './library.ts';
 import type { Blueprints } from './blueprints.ts';
 import type { Theme } from './model/sketch/theme.ts';
 import type { ThemeName } from './model/sketch/themes/registry.ts';
-import type { Frame, Size } from './layout/frame.ts';
+import type { Frame, Size, StoreOption } from './layout/frame.ts';
 import type { Aspect } from './model/sketch/export.ts';
 import type { Notes } from './model/note.ts';
 import type { Script } from './model/script.ts';
@@ -180,6 +180,7 @@ export type Self = {
     // undefined until this process first changes a setting; each program supplies its own default.
     readonly settings$: Observable<Settings | undefined>;
     readonly told$: Observable<PropertyChange>;
+    readonly states$: Observable<readonly StoreOption[] | null>;
 };
 
 export type Surfaced = { readonly kind: 'surface'; readonly sections: readonly Section[] };

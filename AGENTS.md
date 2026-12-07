@@ -4540,6 +4540,21 @@ Groovebox, letting its cutoff go, setting it and closing the mixer was four
 steps, taken back one ⌘Z at a time. A refused line is logged in red and the run
 goes on.
 
+**A saved script is a named state, picked from the window.** A script window
+opens with a picker of every script there is, the program's states by name,
+and choosing one binds the window to it, as the state chip does; its ⋯ has
+**Save as** (naming the state, which keeps it once no window shows it),
+**Rename** once it has a name, **New script** and **Duplicate** (a fork). A
+separate library like the formulas' was weighed and dropped: a script is
+already a document per state, so a library would have been a second way of
+keeping the same text. A program asks for these through one input, `state`,
+carrying the very gesture the chip sends (`bind-store`, `add-store`,
+`rename-store`), which the workspace actions stamp with the window, so the
+labels, the undo and the prune are the chip's; `Self.states$` hands a window
+its program's states, the chip's own list. A state a launch made and nobody
+named reads `· unsaved` in the picker: switching away from it lets the prune
+take it, as it always did, and one ⌘Z brings it back.
+
 **A tour is a script that talks and waits.** `say <sentence…>` puts a
 caption on screen (`hks-caption`, chrome, above the navigator: the sentence,
 Next and End) and writes the sentence into the log; `say` alone takes it away.

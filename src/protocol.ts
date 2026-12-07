@@ -10,6 +10,7 @@ import type { ThemeName } from './model/sketch/themes/registry.ts';
 import type { Aspect } from './model/sketch/export.ts';
 import type { TerminalAsk } from './model/terminal.ts';
 import type { Run, ScriptCommand } from './model/script.ts';
+import type { WindowGesture } from './layout/frame.ts';
 import type { NoteCommand } from './model/note.ts';
 import type { FocusCommand } from './model/focus.ts';
 import type { AgendaCommand } from './model/agenda.ts';
@@ -175,6 +176,13 @@ export type AppInput =
     | { readonly kind: 'converter'; readonly command: ConverterCommand }
     | { readonly kind: 'box'; readonly command: BoxCommand }
     | { readonly kind: 'unbox' }
+    | {
+          readonly kind: 'state';
+          readonly gesture: Extract<
+              WindowGesture,
+              { readonly kind: 'bind-store' | 'add-store' | 'rename-store' }
+          >;
+      }
     | {
           readonly kind: 'as-shader';
           readonly minimum: { readonly width: number; readonly height: number };

@@ -99,6 +99,13 @@ export const workspaceActions$ = ({
             ),
         ),
         inputs$.pipe(
+            mergeMap(({ input, from }) =>
+                input.kind === 'state'
+                    ? of<WorkspaceAction>({ ...input.gesture, id: from })
+                    : EMPTY,
+            ),
+        ),
+        inputs$.pipe(
             mergeMap(({ input }) => (input.kind === 'task' ? of(input) : EMPTY)),
             withLatestFrom(framing$),
             map(([{ command, id }, viewport]): WorkspaceAction =>
