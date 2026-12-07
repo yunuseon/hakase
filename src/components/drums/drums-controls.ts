@@ -2,7 +2,12 @@ import {
     DRUM_LABELS,
     DRUMS,
     isDrum,
+    isKitName,
     isPresetName,
+    kickHertz,
+    KITS,
+    LENGTHS,
+    TUNES,
     isRepeat,
     isStepCount,
     MAX_SWING,
@@ -71,6 +76,42 @@ export const drumsSections = (drums: Drums): readonly Section[] => [
         ],
         false,
     ),
+    section('sound', 'Sound', [
+        {
+            kind: 'choice',
+            id: 'kit',
+            label: 'kit',
+            value: drums.kit,
+            options: KITS.map(kit => ({ value: kit, label: kit })),
+            hint: 'house is punchy and saturated; classic is the old drum machine',
+        },
+        ...(drums.kit === 'house'
+            ? [
+                  {
+                      kind: 'range' as const,
+                      id: 'tune',
+                      label: 'kick tune',
+                      value: drums.tune,
+                      min: TUNES.min,
+                      max: TUNES.max,
+                      step: 1,
+                      text: `${Math.round(kickHertz(drums.tune))} Hz`,
+                      hint: 'the note of the kick, in semitones from A: tune it to the key of the song',
+                  },
+                  {
+                      kind: 'range' as const,
+                      id: 'length',
+                      label: 'kick length',
+                      value: drums.length,
+                      min: LENGTHS.min,
+                      max: LENGTHS.max,
+                      step: 0.01,
+                      text: `${drums.length.toFixed(2)} s`,
+                      hint: 'how long the low end of the kick rings: short and tight to long and booming',
+                  },
+              ]
+            : []),
+    ]),
     section('touch', 'Touch', [
         {
             kind: 'range',
@@ -123,6 +164,15 @@ export const drumsCommandOf = (change: PropertyChange): DrumsCommand[] => {
             return isStepCount(count) ? [{ kind: 'steps', steps: count }] : [];
         case 'repeat':
             return isRepeat(count) ? [{ kind: 'repeat', repeat: count }] : [];
+        case 'kit': {
+            const kit = textOf(change) ?? '';
+
+            return isKitName(kit) ? [{ kind: 'kit', kit }] : [];
+        }
+        case 'tune':
+            return value === null ? [] : [{ kind: 'tune', tune: value }];
+        case 'length':
+            return value === null ? [] : [{ kind: 'length', length: value }];
         case 'swing':
             return value === null ? [] : [{ kind: 'swing', swing: value }];
         case 'volume':

@@ -3,6 +3,8 @@ import { driverAt } from '../shared/signal.ts';
 import {
     ACCENT,
     beatOf,
+    decayOf,
+    kickHertz,
     defaultDrums,
     drumCurve,
     hitsOf,
@@ -122,5 +124,28 @@ describe('a drum machine', () => {
             pattern: { kick: [1, 0, 0.5, 0, 0, 0, 0, 0], snare: [0, 0, 0, 0, 0, 0, 0, 0] },
         });
         expect(parseDrums(null)).toBe(defaultDrums);
+    });
+});
+
+describe('a kit', () => {
+    it('keeps an older drum machine on the classic kit, its new rows empty', () => {
+        const old = parseDrums({ steps: 16, pattern: { kick: [1, 0, 0, 0] } });
+
+        expect(old.kit).toBe('classic');
+        expect(old.pattern.rim).toEqual(Array.from({ length: 16 }, () => 0));
+        expect(defaultDrums.kit).toBe('house');
+    });
+
+    it('tunes the kick and sets its length within their ranges', () => {
+        const tuned = reduceDrums(reduceDrums(defaultDrums, { kind: 'tune', tune: 40 }), {
+            kind: 'length',
+            length: 0.8,
+        });
+
+        expect(tuned.tune).toBe(12);
+        expect(kickHertz(tuned.tune)).toBeCloseTo(110);
+        expect(decayOf(tuned, 'kick')).toBe(0.8);
+        expect(decayOf({ ...tuned, kit: 'classic' }, 'kick')).toBe(0.35);
+        expect(reduceDrums(tuned, { kind: 'kit', kit: 'house' })).toBe(tuned);
     });
 });

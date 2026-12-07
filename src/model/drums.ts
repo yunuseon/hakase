@@ -2,7 +2,17 @@ import { curveOf, type Driver } from '../shared/curve.ts';
 import type { Span } from '../shared/schedule.ts';
 import { driverAt, sameDriver, type Signal, waveOf } from '../shared/signal.ts';
 
-export const DRUMS = ['kick', 'snare', 'clap', 'hat', 'open', 'tom', 'bell'] as const;
+export const DRUMS = [
+    'kick',
+    'snare',
+    'clap',
+    'rim',
+    'hat',
+    'open',
+    'shaker',
+    'tom',
+    'bell',
+] as const;
 export type Drum = (typeof DRUMS)[number];
 export const isDrum = (value: string): value is Drum => DRUMS.some(drum => drum === value);
 
@@ -10,8 +20,10 @@ export const DRUM_LABELS: Readonly<Record<Drum, string>> = {
     kick: 'kick',
     snare: 'snare',
     clap: 'clap',
+    rim: 'rim',
     hat: 'hat',
     open: 'open hat',
+    shaker: 'shaker',
     tom: 'tom',
     bell: 'cowbell',
 };
@@ -26,6 +38,13 @@ type Repeat = (typeof REPEATS)[number];
 export const isRepeat = (value: number): value is Repeat =>
     REPEATS.some(repeat => repeat === value);
 
+export const KITS = ['house', 'classic'] as const;
+export type KitName = (typeof KITS)[number];
+export const isKitName = (value: string): value is KitName => KITS.some(kit => kit === value);
+
+export const TUNES = { min: -12, max: 12 } as const;
+export const LENGTHS = { min: 0.15, max: 1.5 } as const;
+
 export const NORMAL = 0.6;
 export const ACCENT = 1;
 export const MAX_SWING = 0.5;
@@ -33,6 +52,9 @@ export const MAX_SWING = 0.5;
 type Pattern = Readonly<Record<Drum, readonly number[]>>;
 
 export type Drums = {
+    readonly kit: KitName;
+    readonly tune: number;
+    readonly length: number;
     readonly steps: StepCount;
     readonly repeat: Repeat;
     readonly swing: number;
@@ -51,13 +73,32 @@ const empty = (steps: number): Pattern => ({
     kick: Array.from({ length: steps }, () => 0),
     snare: Array.from({ length: steps }, () => 0),
     clap: Array.from({ length: steps }, () => 0),
+    rim: Array.from({ length: steps }, () => 0),
     hat: Array.from({ length: steps }, () => 0),
     open: Array.from({ length: steps }, () => 0),
+    shaker: Array.from({ length: steps }, () => 0),
     tom: Array.from({ length: steps }, () => 0),
     bell: Array.from({ length: steps }, () => 0),
 });
 
 export const PRESETS = {
+    'bass house': {
+        ...empty(16),
+        kick: strip('X...X...X...X...'),
+        clap: strip('....X.......X...'),
+        rim: strip('...x......x...x.'),
+        hat: strip('x.x.x.x.x.x.x.x.'),
+        open: strip('..X...X...X...X.'),
+        shaker: strip('.xx..xx..xx..xx.'),
+    },
+    'deep house': {
+        ...empty(16),
+        kick: strip('X...X...X...X...'),
+        clap: strip('....X.......X...'),
+        open: strip('..x...x...x...x.'),
+        shaker: strip('xxxxxxxxxxxxxxxx'),
+        rim: strip('......x.......x.'),
+    },
     'four on the floor': {
         ...empty(16),
         kick: strip('X...X...X...X...'),
@@ -95,6 +136,9 @@ export function isPresetName(value: string): value is PresetName {
 }
 
 export const defaultDrums: Drums = {
+    kit: 'house',
+    tune: 0,
+    length: 0.55,
     steps: 16,
     repeat: 1,
     swing: 0,
@@ -114,6 +158,9 @@ export type DrumsCommand =
           readonly step: number;
           readonly like: { readonly drum: Drum; readonly step: number };
       }
+    | { readonly kind: 'kit'; readonly kit: KitName }
+    | { readonly kind: 'tune'; readonly tune: number }
+    | { readonly kind: 'length'; readonly length: number }
     | { readonly kind: 'steps'; readonly steps: StepCount }
     | { readonly kind: 'repeat'; readonly repeat: Repeat }
     | { readonly kind: 'swing'; readonly swing: number }
@@ -165,8 +212,10 @@ export const resampled = (pattern: Pattern, from: number, to: number): Pattern =
         kick: row(pattern.kick),
         snare: row(pattern.snare),
         clap: row(pattern.clap),
+        rim: row(pattern.rim),
         hat: row(pattern.hat),
         open: row(pattern.open),
+        shaker: row(pattern.shaker),
         tom: row(pattern.tom),
         bell: row(pattern.bell),
     };
@@ -201,6 +250,18 @@ export const reduceDrums = (drums: Drums, command: DrumsCommand): Drums => {
                   };
         case 'repeat':
             return command.repeat === drums.repeat ? drums : { ...drums, repeat: command.repeat };
+        case 'kit':
+            return command.kit === drums.kit ? drums : { ...drums, kit: command.kit };
+        case 'tune': {
+            const tune = within(command.tune, TUNES.min, TUNES.max);
+
+            return tune === null || tune === drums.tune ? drums : { ...drums, tune };
+        }
+        case 'length': {
+            const length = within(command.length, LENGTHS.min, LENGTHS.max);
+
+            return length === null || length === drums.length ? drums : { ...drums, length };
+        }
         case 'humanise': {
             const humanise = within(command.humanise, 0, 2);
 
@@ -274,22 +335,44 @@ export const hitsOf = ({ steps, repeat, swing, pattern }: Drums): readonly Hit[]
 export const swellOf = ({ drums, volume }: Kit, t: number) =>
     drums.volume * (volume === null ? 1 : Math.min(1, Math.max(0, driverAt(volume, t))));
 
-export const DECAYS: Readonly<Record<Drum, number>> = {
-    kick: 0.35,
-    snare: 0.18,
-    clap: 0.22,
-    hat: 0.05,
-    open: 0.35,
-    tom: 0.3,
-    bell: 0.25,
+export const DECAYS: Readonly<Record<KitName, Readonly<Record<Drum, number>>>> = {
+    classic: {
+        kick: 0.35,
+        snare: 0.18,
+        clap: 0.22,
+        rim: 0.04,
+        hat: 0.05,
+        open: 0.35,
+        shaker: 0.06,
+        tom: 0.3,
+        bell: 0.25,
+    },
+    house: {
+        kick: 0.55,
+        snare: 0.2,
+        clap: 0.3,
+        rim: 0.05,
+        hat: 0.05,
+        open: 0.32,
+        shaker: 0.07,
+        tom: 0.3,
+        bell: 0.25,
+    },
 };
+
+export const decayOf = ({ kit, length }: Pick<Drums, 'kit' | 'length'>, drum: Drum) =>
+    kit === 'house' && drum === 'kick' ? length : DECAYS[kit][drum];
+
+export const kickHertz = (tune: number) => 55 * 2 ** (tune / 12);
 
 const WEIGHTS: Readonly<Record<Drum, number>> = {
     kick: 1,
     snare: 0.8,
     clap: 0.7,
+    rim: 0.4,
     hat: 0.25,
     open: 0.4,
+    shaker: 0.2,
     tom: 0.7,
     bell: 0.5,
 };
@@ -297,7 +380,13 @@ const WEIGHTS: Readonly<Record<Drum, number>> = {
 const lastOf = (hits: readonly Hit[], at: number) =>
     hits.filter(({ from }) => from <= at).at(-1) ?? hits.at(-1);
 
-const drumLevelAt = (hits: readonly Hit[], drum: Drum, t: number, seconds: number) => {
+const drumLevelAt = (
+    drums: Drums,
+    hits: readonly Hit[],
+    drum: Drum,
+    t: number,
+    seconds: number,
+) => {
     const at = ((t % 1) + 1) % 1;
     const hit = lastOf(
         hits.filter(own => own.drum === drum),
@@ -310,14 +399,17 @@ const drumLevelAt = (hits: readonly Hit[], drum: Drum, t: number, seconds: numbe
 
     const since = (at - hit.from + (hit.from > at ? 1 : 0)) * seconds;
 
-    return hit.velocity * Math.exp((-3 * since) / DECAYS[drum]);
+    return hit.velocity * Math.exp((-3 * since) / decayOf(drums, drum));
 };
 
 export const kitLevelAt = (kit: Kit, hits: readonly Hit[], t: number, seconds: number) =>
     swellOf(kit, t) *
     Math.min(
         1,
-        DRUMS.reduce((sum, drum) => sum + WEIGHTS[drum] * drumLevelAt(hits, drum, t, seconds), 0),
+        DRUMS.reduce(
+            (sum, drum) => sum + WEIGHTS[drum] * drumLevelAt(kit.drums, hits, drum, t, seconds),
+            0,
+        ),
     );
 
 export const kitCurve = (kit: Kit, seconds: number) => {
@@ -329,7 +421,7 @@ export const kitCurve = (kit: Kit, seconds: number) => {
 export const drumCurve = (kit: Kit, drum: Drum, seconds: number) => {
     const hits = hitsOf(kit.drums);
 
-    return curveOf(t => swellOf(kit, t) * drumLevelAt(hits, drum, t, seconds));
+    return curveOf(t => swellOf(kit, t) * drumLevelAt(kit.drums, hits, drum, t, seconds));
 };
 
 const field = (value: object, key: string): unknown =>
@@ -367,7 +459,12 @@ export const parseDrums = (value: unknown): Drums => {
     const source =
         typeof sources === 'object' && sources !== null ? field(sources, 'volume') : null;
 
+    const kit = field(value, 'kit');
+
     return {
+        kit: typeof kit === 'string' && isKitName(kit) ? kit : 'classic',
+        tune: numberOr(field(value, 'tune'), TUNES.min, TUNES.max, defaultDrums.tune),
+        length: numberOr(field(value, 'length'), LENGTHS.min, LENGTHS.max, defaultDrums.length),
         steps: count,
         repeat: typeof repeat === 'number' && isRepeat(repeat) ? repeat : defaultDrums.repeat,
         swing: typeof swing === 'number' ? (within(swing, 0, MAX_SWING) ?? 0) : 0,
@@ -383,8 +480,10 @@ export const parseDrums = (value: unknown): Drums => {
                       kick: row('kick'),
                       snare: row('snare'),
                       clap: row('clap'),
+                      rim: row('rim'),
                       hat: row('hat'),
                       open: row('open'),
+                      shaker: row('shaker'),
                       tom: row('tom'),
                       bell: row('bell'),
                   }

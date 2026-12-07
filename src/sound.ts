@@ -151,6 +151,7 @@ const drums$ = (
                     mergeMap(({ strikes }) => strikes),
                     withLatestFrom(frames$),
                     map(([{ at, span }, [{ kit }]]) => ({
+                        kit,
                         span,
                         touch: touchOf(
                             span.velocity,
@@ -160,10 +161,11 @@ const drums$ = (
                         ),
                         at,
                     })),
-                    tap(({ at, span, touch }) => {
+                    tap(({ at, kit, span, touch }) => {
                         hit(
                             bus.context,
                             bus.input,
+                            kit.drums,
                             span.drum,
                             at + touch.delay,
                             span.velocity * touch.level,
