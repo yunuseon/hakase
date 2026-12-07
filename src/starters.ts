@@ -31,7 +31,7 @@ import {
     voice,
 } from './starter-kit.ts';
 
-export type Starter = Blueprint & Shelved & { readonly featured: boolean };
+export type Starter = Blueprint & Shelved;
 
 const GROUND = [0, -5, -3, -8, -7, -12, -7, -5];
 
@@ -146,7 +146,6 @@ const BUILT: readonly Starter[] = [
         name: 'Today',
         kind: 'daily',
         medium: null,
-        featured: true,
         summary: 'Your agenda, where you are in it, and how far through your to-dos you are.',
         size: { width: 684, height: 592 },
         windows: [
@@ -184,7 +183,6 @@ const BUILT: readonly Starter[] = [
         name: 'Focus session',
         kind: 'daily',
         medium: null,
-        featured: false,
         summary:
             'A fresh ticket board for the work, the focus timer, and how far the phase has run.',
         size: { width: 1044, height: 558 },
@@ -216,7 +214,6 @@ const BUILT: readonly Starter[] = [
         name: 'Daily review',
         kind: 'daily',
         medium: null,
-        featured: false,
         summary: 'A fresh review note for tonight, your habits, and what to carry over.',
         size: { width: 864, height: 512 },
         windows: [
@@ -251,7 +248,6 @@ const BUILT: readonly Starter[] = [
         name: 'Canon in D',
         kind: 'create',
         medium: 'sound',
-        featured: true,
         summary:
             "Pachelbel's Canon on a loop: the ground bass, a harp arpeggio that follows it, two violins a turn apart, drums, and a sketch that plays along. Press play, then Listen on each instrument.",
         size: { width: 1832, height: 1680 },
@@ -484,7 +480,6 @@ const BUILT: readonly Starter[] = [
         name: 'Pedalboard',
         kind: 'create',
         medium: 'picture',
-        featured: false,
         summary:
             'A sketch run through pedals like a guitar through effects: a kaleidoscope a signal turns, a colour map, and an output to export. Rewire any stage in state mode.',
         size: { width: 1464, height: 856 },
@@ -556,7 +551,6 @@ const BUILT: readonly Starter[] = [
         name: 'Still life',
         kind: 'create',
         medium: 'picture',
-        featured: true,
         summary:
             'A path-traced scene: a glass ball, a metal ring and a glowing orb a signal carries round them on k1, written as code beside the objects. Press play to see it noisy and moving; pause, and it refines.',
         size: { width: 1448, height: 752 },
@@ -610,7 +604,6 @@ const BUILT: readonly Starter[] = [
         name: 'Particles',
         kind: 'create',
         medium: 'motion',
-        featured: false,
         summary:
             'Three swarms, each path worked out from its birth every frame, so they scrub and loop exactly: smoke rising through swirling noise, sand settling downhill on a sketch, and sparks thrown at every kick of a drum machine.',
         size: { width: 1672, height: 1012 },
@@ -691,7 +684,6 @@ const BUILT: readonly Starter[] = [
         name: 'Murmuration',
         kind: 'create',
         medium: 'motion',
-        featured: true,
         summary:
             'Four thousand birds that steer by each other, drawn towards the bright parts of a drifting noise, gathering and scattering as a slow sine swells their cohesion. One simulation replayed exactly, so it scrubs, and its loop dissolves into its own start.',
         size: { width: 1448, height: 752 },
@@ -760,7 +752,6 @@ const BUILT: readonly Starter[] = [
         name: 'Light show',
         kind: 'create',
         medium: 'picture',
-        featured: true,
         summary:
             'Two sketches through six pedals into one picture: a turning knot folded by a kaleidoscope and echoed by feedback, a vortex softened in time with a kick drum, screened together, colour graded and strobed by a gate. Four signals and a plot show what moves what. Press play.',
         size: { width: 2168, height: 1244 },
@@ -888,7 +879,6 @@ const BUILT: readonly Starter[] = [
         name: 'Noise song',
         kind: 'create',
         medium: 'sound',
-        featured: false,
         summary:
             "A Perlin noise plays a song. Its brightness picks the marimba's notes on a pentatonic scale, eight to a bar, each struck at its own strength by an accent pattern, then through a filter a slow sine sweeps and a ping-pong echo three ticks late; how fast the noise is changing picks the bass, one note a beat; the drums keep time. The noise loops seamlessly, so the song does too. Press play, then Listen on the two voices and the drums.",
         size: { width: 1816, height: 1388 },
@@ -1058,7 +1048,6 @@ const BUILT: readonly Starter[] = [
         name: 'Light band',
         kind: 'create',
         medium: 'sound',
-        featured: false,
         summary:
             'A picture plays a band. Am, F, C and G turn under a bass and a pad; a marimba plucks a syncopated rhythm and the brightness of the sketch picks each note; the more the picture moves, the louder the pad, the wider the marimba swings, and only while it really moves does the drum kit come in. Press play, then Listen on the three voices and the drums.',
         size: { width: 1908, height: 1460 },
@@ -1222,7 +1211,6 @@ const BUILT: readonly Starter[] = [
         name: 'Logic primer',
         kind: 'learn',
         medium: null,
-        featured: false,
         summary:
             'Two patterns into a half adder built from NAND gates and boxed into a component, and a one-gate counter that flips every tick through a delay. Open the component to see its gates.',
         size: { width: 720, height: 520 },

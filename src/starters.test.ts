@@ -71,10 +71,7 @@ describe('starter blueprints', () => {
         expect(
             parseBlueprints(JSON.parse(JSON.stringify({ items: STARTERS })), inputsFor).items,
         ).toEqual(
-            STARTERS.map(
-                ({ summary: _, kind: _kind, medium: _medium, featured: _featured, ...blueprint }) =>
-                    blueprint,
-            ),
+            STARTERS.map(({ summary: _, kind: _kind, medium: _medium, ...blueprint }) => blueprint),
         );
         expect(new Set(STARTERS.map(({ id }) => id)).size).toBe(STARTERS.length);
     });
@@ -346,9 +343,8 @@ describe('starter blueprints', () => {
         expect(row).toEqual([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]);
     });
 
-    it('sorts every starter into the gallery, and keeps the welcome to a few', () => {
+    it('sorts every starter into the gallery', () => {
         expect(new Set(STARTERS.map(({ id }) => id)).size).toBe(STARTERS.length);
-        expect(STARTERS.filter(({ featured }) => featured).length).toBeLessThanOrEqual(8);
         expect(
             STARTERS.every(({ kind, medium }) => (kind === 'create') === (medium !== null)),
         ).toBe(true);

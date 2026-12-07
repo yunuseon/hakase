@@ -489,7 +489,7 @@ export const chromeStories: readonly Story[] = [
         title: 'Welcome',
         group: 'Workspace',
         description:
-            'What an empty canvas offers: every starter as a quiet card, placed with one click at the centre of the view and the camera flown to it. It steps aside as soon as a window is open. Picks are logged here.',
+            'What an empty canvas offers: the guided tour, which places a script that opens and wires a few windows with you, and the blueprint gallery. It steps aside as soon as a window is open. Clicks are logged here.',
         elements: ['hks-welcome'],
         variants: [
             { id: 'empty', title: 'Empty canvas' },
@@ -499,15 +499,17 @@ export const chromeStories: readonly Story[] = [
         defaults,
         height: 560,
         action: null,
-        code: 'const welcome = new HksWelcome();\nconst lifetime$ = welcome.connect$(workspace$.pipe(map(({ processes }) => welcomeOf(processes.length, STARTERS))));\nconst picks$ = welcome.picks$;',
+        code: 'const welcome = new HksWelcome();\nconst lifetime$ = welcome.connect$(workspace$.pipe(map(({ processes }) => welcomeOf(processes.length))));\nconst tours$ = welcome.tours$; // says tour in the terminal',
         create: ({ variant }) => {
             const element = new HksWelcome();
-            const events$ = element.picks$.pipe(share());
 
             return {
                 element,
-                run$: element.connect$(of(welcomeOf(variant === 'windows' ? 1 : 0, STARTERS))),
-                events$: events$.pipe(map(id => recorded('place', id))),
+                run$: element.connect$(of(welcomeOf(variant === 'windows' ? 1 : 0))),
+                events$: merge(
+                    element.tours$.pipe(map(() => recorded('tour', 'Take the tour'))),
+                    element.everything$.pipe(map(() => recorded('gallery', 'Browse blueprints'))),
+                ),
             };
         },
     },

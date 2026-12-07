@@ -26,7 +26,7 @@ import type { Intents } from './intents.graph.ts';
 import type { Projections } from './projections.graph.ts';
 import type { Timekeeping } from './timekeeping.graph.ts';
 
-type Reads = Pick<Chrome, 'canvas' | 'placement' | 'welcome' | 'gallery' | 'framing$'> &
+type Reads = Pick<Chrome, 'canvas' | 'placement' | 'gallery' | 'framing$'> &
     Pick<Intents, 'drawing$' | 'selectionCommands$' | 'toolRequests$' | 'picked$'> &
     Pick<Projections, 'workspace$' | 'documents$'> &
     Pick<Timekeeping, 'playbacks$'> & {
@@ -41,7 +41,6 @@ const noSelection: readonly ProcessId[] = [];
 export const selectionOf = ({
     canvas,
     placement,
-    welcome,
     gallery,
     framing$,
     drawing$,
@@ -150,26 +149,6 @@ export const selectionOf = ({
             })),
         ),
         terminalPlaces$.pipe(
-            withLatestFrom(framing$, documents$),
-            map(([blueprint, viewport, documents]): PlacingAction => {
-                const at = centreOf(viewport);
-                const chosen =
-                    typeof blueprint === 'string'
-                        ? blueprintIn(documents.blueprints, blueprint)
-                        : blueprint;
-
-                return {
-                    kind: 'place',
-                    blueprint,
-                    at,
-                    view:
-                        chosen === undefined
-                            ? null
-                            : freeView(chosen.size, at, documents.workspace),
-                };
-            }),
-        ),
-        welcome.picks$.pipe(
             withLatestFrom(framing$, documents$),
             map(([blueprint, viewport, documents]): PlacingAction => {
                 const at = centreOf(viewport);

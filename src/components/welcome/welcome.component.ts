@@ -1,47 +1,59 @@
-import { html } from 'lit-html';
-import { repeat } from 'lit-html/directives/repeat.js';
+import { html, svg } from 'lit-html';
 import { merge, type Observable } from 'rxjs';
-import { distinctUntilChanged, filter, map, mergeMap, tap } from 'rxjs/operators';
+import { distinctUntilChanged, filter, map, tap } from 'rxjs/operators';
 import { renderView, type RenderView } from '../../lib/lit.ts';
 import { styleSheet } from '../../lib/dom.ts';
 import { fromElementEvent$ } from '../../lib/rx.ts';
 import { controlsSheet } from '../../shared/ui/controls.component.ts';
-import { Footprint } from '../../shared/ui/icon.component.ts';
+import { Icon } from '../../shared/ui/icon.component.ts';
+import { ICONS } from '../../shared/ui/icons.ts';
 import { hidden, type WelcomeView } from './welcome.ts';
 import css from './welcome.css?inline';
 
 const sheet = styleSheet(css);
 
-const TEMPLATE = ({ shown, cards }: WelcomeView) =>
-    html`<section class="welcome" aria-label="Starters" ?hidden=${!shown}>
+const TEMPLATE = ({ shown }: WelcomeView) =>
+    html`<section class="welcome" aria-labelledby="welcome-title" ?hidden=${!shown}>
+        <svg class="mark" viewBox="0 0 64 24" aria-hidden="true">
+            ${[0, 1, 2, 3, 4, 5, 6, 7].map(
+                column =>
+                    svg`<circle
+                        cx=${4 + column * 8}
+                        cy=${12 + Math.sin(column * 0.9) * 6}
+                        r=${1.6 + (column % 3) * 0.5}
+                    ></circle>`,
+            )}
+        </svg>
+        <h1 class="title" id="welcome-title">hakase</h1>
         <p class="lead">
-            Start from one of these, placed and playing in two clicks, or open any program from the
+            A canvas of small programs that play together: sketches, signals, sounds and gates, each
+            wired into the next.
+        </p>
+        <div class="actions">
+            <button type="button" class="ui-button start" data-tour>
+                ${Icon(ICONS.play)} Take the tour
+            </button>
+            <button type="button" class="ui-button" data-everything>
+                ${Icon(ICONS.blueprint)} Browse blueprints
+            </button>
+        </div>
+        <p class="hint">
+            The tour builds a little patch with you in a few minutes. Or open any program from the
             launcher below.
         </p>
-        <ul class="cards">
-            ${repeat(
-                cards,
-                ({ id }) => id,
-                card =>
-                    html`<li>
-                        <button type="button" class="card" data-starter=${card.id}>
-                            ${Footprint(card)}
-                            <span class="name">${card.name}</span>
-                            <span class="summary" title=${card.summary}>${card.summary}</span>
-                        </button>
-                    </li>`,
-            )}
-        </ul>
-        <button type="button" class="ui-button everything" data-everything>
-            See all blueprints
-        </button>
     </section>`;
 
-const keyOf = ({ shown, cards }: WelcomeView): string =>
-    `${shown ? 1 : 0}:${cards.map(({ id, name }) => `${id}=${name}`).join(',')}`;
+const clicked$ = (host: HTMLElement, selector: string) =>
+    fromElementEvent$(host, 'click').pipe(
+        filter(event => {
+            const target = event.composedPath()[0];
+
+            return target instanceof Element && target.closest(selector) !== null;
+        }),
+    );
 
 export class HksWelcome extends HTMLElement {
-    readonly picks$: Observable<string>;
+    readonly tours$: Observable<Event>;
     readonly everything$: Observable<Event>;
 
     private readonly rendering: RenderView<WelcomeView>;
@@ -52,29 +64,15 @@ export class HksWelcome extends HTMLElement {
         const shadow = this.attachShadow({ mode: 'open' });
         shadow.adoptedStyleSheets = [controlsSheet, sheet];
         this.rendering = renderView<WelcomeView>(shadow, hidden, TEMPLATE);
-        this.everything$ = fromElementEvent$(this, 'click').pipe(
-            filter(event => {
-                const target = event.composedPath()[0];
-
-                return target instanceof Element && target.closest('[data-everything]') !== null;
-            }),
-        );
-        this.picks$ = fromElementEvent$(this, 'click').pipe(
-            mergeMap(event => {
-                const target = event.composedPath()[0];
-                const card = target instanceof Element ? target.closest('[data-starter]') : null;
-                const id = card instanceof HTMLElement ? card.dataset['starter'] : undefined;
-
-                return id === undefined ? [] : [id];
-            }),
-        );
+        this.tours$ = clicked$(this, '[data-tour]');
+        this.everything$ = clicked$(this, '[data-everything]');
     }
 
     connect$(view$: Observable<WelcomeView>): Observable<void> {
         return merge(
             this.rendering.lifetime$,
             view$.pipe(
-                distinctUntilChanged((a, b) => keyOf(a) === keyOf(b)),
+                distinctUntilChanged((a, b) => a.shown === b.shown),
                 tap(view => this.rendering.update(view)),
             ),
         ).pipe(map(() => undefined));

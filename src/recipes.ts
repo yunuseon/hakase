@@ -32,7 +32,7 @@ const linked = (rest: Partial<(typeof unlinkedSketch)['sources']>) => ({
     sources: { ...unlinkedSketch.sources, ...rest },
 });
 
-const learn = { kind: 'learn', medium: null, featured: false } as const;
+const learn = { kind: 'learn', medium: null } as const;
 
 const LFO_TOUR = [
     '# A tour: press Run, then Next (or →) to go on. End (or Esc) stops it.',
@@ -64,7 +64,6 @@ export const RECIPES: readonly Starter[] = [
         ...learn,
         id: 'starter-lfo',
         name: 'LFO on a knob',
-        featured: true,
         summary:
             'A slow sine plays a sketch knob, so the vortex breathes in and out. Any level can stand where the signal is: try a gate, a converter, another signal.',
         size: { width: 784, height: 820 },

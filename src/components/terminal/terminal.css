@@ -108,7 +108,7 @@
     box-shadow: none;
     opacity: 1;
     translate: none;
-    visibility: visible;
+    visibility: inherit;
     transition: none;
 }
 

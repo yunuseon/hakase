@@ -85,6 +85,7 @@ describe('the command language', () => {
             reply: { lines: ['undid: Placed blueprint Groovebox', 'undid: Opened sketch'] },
         });
         expect(said('redo', world).reply.lines).toEqual(['nothing to redo']);
+        expect(said('tour', world).requests).toEqual([{ kind: 'tour' }]);
         expect(said('todo oat milk', world).requests).toEqual([
             { kind: 'run', id: 'capture:todo:tickets', text: 'oat milk' },
         ]);

@@ -47,7 +47,8 @@ export type Request =
     | { readonly kind: 'open'; readonly program: ProgramId; readonly name: string }
     | { readonly kind: 'caption'; readonly text: string }
     | { readonly kind: 'spot'; readonly window: ProcessId | null; readonly part: string | null }
-    | { readonly kind: 'remote'; readonly allowed: boolean };
+    | { readonly kind: 'remote'; readonly allowed: boolean }
+    | { readonly kind: 'tour' };
 
 type Reply = { readonly lines: readonly string[]; readonly error: boolean };
 
@@ -105,6 +106,12 @@ const spec = (
 
 export const COMMANDS: readonly Spec[] = [
     spec('help', [], 'help [command]', 'what the commands are, or how one is used'),
+    spec(
+        'tour',
+        [],
+        'tour',
+        'take the guided tour: it opens a few windows and wires them with you',
+    ),
     spec('ls', [], 'ls', 'the windows: name, state, id; * is the one in front', ['windows']),
     spec('stores', ['program'], 'stores [program]', 'the states, of one program or all'),
     spec('programs', [], 'programs', 'every program that can be opened'),
@@ -1386,6 +1393,8 @@ export const said = (text: string, world: World, context: Context = SESSION): Sa
         }
         case 'fit':
             return ok([{ kind: 'run', id: 'workspace:fit', text: null }]);
+        case 'tour':
+            return ok([{ kind: 'tour' }], 'starting the tour: Next or → goes on, Esc stops it');
         case 'home':
             return ok([{ kind: 'run', id: 'workspace:reset', text: null }]);
         case 'tidy':

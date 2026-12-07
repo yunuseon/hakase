@@ -1493,8 +1493,8 @@ blueprint placement creates an area. `hks-window` draws its own selection outlin
 and emits action intents; it has no document or program knowledge.
 
 **Framing leaves the navigator's band free.** Fit, reset, locating a window,
-stepping through sections, the flight to a placed blueprint and where the
-welcome drops one all frame against `framing$` (from `mountChrome`), the
+stepping through sections and the flight to a placed blueprint all frame
+against `framing$` (from `mountChrome`), the
 screen above the navigator card as it is now (`framingOf`, never less than
 half the screen), not the whole screen: framed against all of it, content
 landed under the card. `fitted`, `centredOn` and `flight` take that `Area`,
@@ -3363,8 +3363,8 @@ larger than the view is seen whole once it lands.
 
 **A placement nobody aimed looks for room.** A ghost dropped by hand lands
 exactly where it was clicked, overlap or not, because someone chose it there.
-A blueprint placed from the terminal, a script, the palette or the welcome
-was aimed at nothing, so its footprint takes the nearest free spot the way a
+A blueprint placed from the terminal, a script or the palette was aimed at
+nothing, so its footprint takes the nearest free spot the way a
 launch does (`freeView`, `freeSpot` over every window's box), found when the
 request is made and carried in the dropped state as `view`. The document
 action and the flight both read it through `droppedView`, so the windows land
@@ -3376,20 +3376,34 @@ A blueprint from storage is untrusted like the rest of the snapshot:
 `storeFrom`, settings and every document with their own parsers, and placing
 keeps only windows that `ownsInputs` accepts.
 
-**An empty canvas invites.** A first run starts with no windows
-(`emptyWorkspace`; `begunFrom` needs no viewport, so the core has no viewport
-port), and while the canvas holds none, `hks-welcome` (chrome, screen space)
-offers every starter as a quiet card: its footprint (`Footprint`, the shared
-preview the Blueprints window draws too), its name and the first three lines of
-its summary. A card is placed in one click: `welcome.picks$` becomes a `place`
-in the placing fold, which goes straight to the `dropped` state a click on the
-ghost reaches, so the drop, the document action and the flight to the placed
-area are the ones a ghost's drop makes. One window open and the welcome steps
-aside (`welcomeOf`). From a fresh profile, a playing starter is two clicks: its
-card, then its timeline's play. `defaultWorkspace` is no longer the first run;
-it stays the layout the tests start from. **The welcome shows only the
-starters marked `featured`** (a test keeps them to eight at most), and its
-**See all blueprints** opens the gallery.
+**An empty canvas invites, to the tour.** A first run starts with no
+windows (`emptyWorkspace`; `begunFrom` needs no viewport, so the core has no
+viewport port), and while the canvas holds none, `hks-welcome` (chrome,
+screen space) is one card: the name, a sentence on what hakase is, **Take the
+tour** and **Browse blueprints** (which opens the gallery). One window open
+and it steps aside (`welcomeOf`). It offered every featured starter as a card
+once; a grid of patches said nothing about what any of it was, so the
+starters live in the gallery alone and `featured` is gone.
+`defaultWorkspace` is not the first run; it stays the layout the tests start
+from.
+
+**The tour is a command, and the command is a script.** `tour` in the
+language (the welcome's button says it into the drop-down's session, and
+anyone can type it, or `> tour` in the palette) asks for a `tour` request.
+The terminal graph turns it into a `shared-script` document action holding
+`TOUR` (`src/tour.ts`, plain commands), launched with `as` so the session
+names the new script `Getting started`, and runs it once that name points at
+a new store with a window (`tourRuns$`, a `script-run` from that window, the
+store before the ask remembered so a second tour never runs the first one).
+So the tour is an ordinary script window the visitor can read, edit and run
+again, and every line is a command they could type. It opens a sketch, a
+signal, a timeline and a voice under names of its own (`Pond`, `Wave`,
+`Clock`, `Hum`, bound in the script's session, so a second tour reaches its
+own), spots each, wires them with `follow` and `link`, and waits on the
+visitor with `when`: a theme picked, the wave dragged, the clock played.
+Each `when` has a `within`, so a visitor who only reads still gets through.
+`tour.test.ts` checks that every line starts with a command the language
+knows and that every `when` parses.
 
 **The gallery is where blueprints live** (`hks-gallery`, a key at the end of
 the launcher, after the program categories): a glass panel of cards, each with
@@ -3421,8 +3435,8 @@ the gallery's order from three files: the original showcases there, the newer
 patches in `src/patches.ts` and the recipes in `src/recipes.ts`, all built from
 the helpers in `src/starter-kit.ts` (`opened`, `own`, `held`, `tune`, `pedal`,
 `gate`, `reading`, `playing` and the rest), which is what lets them live
-apart without an import cycle. Each is a `Blueprint` with a summary, a kind, a
-medium and whether the welcome features it.
+apart without an import cycle. Each is a `Blueprint` with a summary, a kind
+and a medium.
 
 - **Daily**: Today (agenda, a progress bar on it, todo), Focus session (a fresh
   board, the focus timer, a progress bar on it), Daily review (a fresh note on
@@ -4323,23 +4337,26 @@ an ordinary step with its own label and undo:
   instrument: `@0:00 set cutoff 0.8` in a filter's drawer lands on the
   downbeat.
 
-**A script can react: `when` waits on the app, not the clock.** `when Tide
-
-> 0.8`, `when "filter 1".cutoff changes`, `when Kick on within 30`: a target is
-a level's state (a signal, a gate or a converter) or a window's setting, and a
-condition is `> n`, `< n`, `on`, `off`or`changes` (`conditionOf`, `whenOf`,
-`fires`in`model/script.ts`, pure, tested; the condition is read from the end
-of the line, since a setting's name may have spaces). It fires on a
-**crossing**, never on a state: the first reading is the baseline, and `> 0.8`fires when a reading goes from at most 0.8 to above it, so a loop of`when`s
-fires once a peak, not every frame of it. `within`gives up after that many
-seconds (an hour at most) and goes on. A command script's`when`line holds
-the next line back as a`wait`does; Lua, Fennel and JavaScript ask it like`sync` and resume with the reading that fired, or nil (`when!`in Fennel,
-where`when` is a macro). Typed into a terminal it only replies. The graph
-reads the target (`whenTargetOf`, then `when$`in the terminal graph): a level
-through`boundIn`at the script's own clock, sampled every frame of that
-clock, so a paused clock waits; a setting through the windows' surfaces, so
-it sees what`show`shows. Nothing is kept between two`when`s; it is a
-> stream that completes.
+**A script can react: `when` waits on the app, not the clock.** Three
+examples: `when Tide > 0.8`, `when "filter 1".cutoff changes` and
+`when Kick on within 30`. A target is a level's state (a signal, a gate or a
+converter) or a window's setting, and a condition is `> n`, `< n`, `on`, `off`
+or `changes` (`conditionOf`, `whenOf`, `fires` in `model/script.ts`, pure,
+tested; the condition is read from the end of the line, since a setting's name
+may have spaces). It fires on a **crossing**, never on a state: the first
+reading is the baseline, and `> 0.8` fires when a reading goes from at most
+0.8 to above it, so a loop of `when`s fires once a peak, not every frame of
+it. `within` gives up after that many seconds (an hour at most) and goes on. A
+command script's `when` line holds the next line back as a `wait` does; Lua,
+Fennel and JavaScript ask it like `sync` and resume with the reading that
+fired, or nil (`when!` in Fennel, where `when` is a macro). Typed into a
+terminal it only replies. The graph reads the target (`whenTargetOf`, with
+the session's own names first, then `when$` in the terminal graph): a level
+through `boundIn`, sampled every frame of **the clock of the window that shows
+it** (the script's own when none does), so `when Wave changes` fires the
+moment its timeline is played, as the visitor sees it; a setting through the
+windows' surfaces, so it sees what `show` shows. Nothing is kept between two
+`when`s; it is a stream that completes.
 
 `run <script>` and `stop <script>` say a script's own Run and Stop, as a
 `script-run` signal from its window, so a set can be started from anywhere

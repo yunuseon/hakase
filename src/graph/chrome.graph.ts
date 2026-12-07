@@ -200,9 +200,7 @@ export const connectChrome$ = ({
             mode$.pipe(map(mode => mode.active)),
         ),
         toolbar.connect$(),
-        welcome.connect$(
-            workspace$.pipe(map(({ processes }) => welcomeOf(processes.length, STARTERS))),
-        ),
+        welcome.connect$(workspace$.pipe(map(({ processes }) => welcomeOf(processes.length)))),
         terminal.connect$(terminalView$),
         caption.connect$(captionView$),
         notice.connect$(

@@ -32,6 +32,7 @@ import {
 } from '../language.ts';
 import {
     emptySession,
+    namedIn,
     reduceTerminals,
     terminalIn,
     type TerminalAsk,
@@ -73,13 +74,16 @@ import type { WorkspaceAction } from '../workspace.ts';
 import type { Answer, Lan, Remote, Say } from '../door.ts';
 import type { DocumentAction } from '../documents.ts';
 import { STARTERS } from '../starters.ts';
+import { TOUR, TOUR_NAME } from '../tour.ts';
+import { scriptProgram } from '../programs/script.program.ts';
+import { visibleViewport$ } from '../lib/rx.ts';
 import type { ScriptAnswer, ScriptAsk, ScriptRun, ScriptStep } from '../scripting/run.ts';
 import type { Chrome } from './chrome.graph.ts';
 import type { Projections } from './projections.graph.ts';
 import type { Timekeeping } from './timekeeping.graph.ts';
 import type { Intents } from './intents.graph.ts';
 
-type Reads = Pick<Chrome, 'terminal' | 'caption'> &
+type Reads = Pick<Chrome, 'terminal' | 'caption' | 'welcome'> &
     Pick<Projections, 'workspace$' | 'blueprints$' | 'documents$' | 'history$'> &
     Pick<Timekeeping, 'playbacks$'> &
     Pick<Intents, 'picked$'> &
@@ -186,6 +190,7 @@ type Heard = {
 export const terminalOf = ({
     terminal,
     caption,
+    welcome,
     workspace$,
     blueprints$,
     playbacks$,
@@ -311,6 +316,7 @@ export const terminalOf = ({
                                                   when.target,
                                                   when.condition,
                                                   when.within,
+                                                  store,
                                                   speaker,
                                               ),
                                               timer(LINE_MS),
@@ -337,11 +343,21 @@ export const terminalOf = ({
             }),
         );
 
-    const readings$ = (target: string, speaker: ProcessId | null): Observable<Reading | null> =>
+    const readings$ = (
+        target: string,
+        key: string,
+        speaker: ProcessId | null,
+    ): Observable<Reading | null> =>
         world$.pipe(
             take(1),
             switchMap(world => {
-                const found = whenTargetOf(world, target);
+                const found = whenTargetOf(
+                    {
+                        ...world,
+                        names: (world.documents.terminals.get(key) ?? emptySession).names,
+                    },
+                    target,
+                );
 
                 if (found.kind === 'setting') {
                     return world$.pipe(
@@ -356,7 +372,11 @@ export const terminalOf = ({
                 if (binding === null) {
                     return of(null);
                 }
-                const clock$ = clockFor$(speaker).pipe(share());
+                const shown =
+                    found.kind === 'level'
+                        ? world.workspace.processes.find(({ store }) => store === found.store)
+                        : undefined;
+                const clock$ = clockFor$(shown?.id ?? speaker).pipe(share());
 
                 return boundIn(
                     binding,
@@ -381,10 +401,11 @@ export const terminalOf = ({
         target: string,
         condition: Condition,
         within: number | null,
+        key: string,
         speaker: ProcessId | null,
     ): Observable<Reading | null> =>
         merge(
-            readings$(target, speaker).pipe(
+            readings$(target, key, speaker).pipe(
                 filter((reading): reading is Reading => reading !== null),
                 distinctUntilChanged(),
                 pairwise(),
@@ -452,6 +473,13 @@ export const terminalOf = ({
                       ]
                     : [],
             ),
+        ),
+        welcome.tours$.pipe(
+            map((): Asked => ({
+                key: DROP_DOWN,
+                speaker: null,
+                ask: { kind: 'submit', text: 'tour', id: null },
+            })),
         ),
         says$.pipe(
             map(({ text, id }): Asked => ({
@@ -672,7 +700,15 @@ export const terminalOf = ({
                           )
                         : now$.pipe(
                               mergeMap(world => {
-                                  const found = whenTargetOf(world, ask.target);
+                                  const found = whenTargetOf(
+                                      {
+                                          ...world,
+                                          names: (
+                                              world.documents.terminals.get(store) ?? emptySession
+                                          ).names,
+                                      },
+                                      ask.target,
+                                  );
 
                                   return found.kind === 'refused'
                                       ? concat(
@@ -682,9 +718,13 @@ export const terminalOf = ({
                                             }),
                                             resumed(null),
                                         )
-                                      : when$(ask.target, condition, ask.within, speaker).pipe(
-                                            mergeMap(reading => resumed(reading)),
-                                        );
+                                      : when$(
+                                            ask.target,
+                                            condition,
+                                            ask.within,
+                                            store,
+                                            speaker,
+                                        ).pipe(mergeMap(reading => resumed(reading)));
                               }),
                           );
                 }
@@ -863,6 +903,44 @@ export const terminalOf = ({
         mergeMap(({ requests }) => requests),
         share(),
     );
+    const tours$ = heard$.pipe(
+        mergeMap(({ key, requests }) =>
+            requests.some(({ kind }) => kind === 'tour') ? [key] : [],
+        ),
+        withLatestFrom(documents$),
+        map(([session, documents]) => ({
+            session,
+            before: namedIn(documents.terminals.get(session) ?? emptySession, TOUR_NAME),
+        })),
+        share(),
+    );
+    const tourRuns$ = tours$.pipe(
+        switchMap(({ session, before }) =>
+            combineLatest([documents$, workspace$]).pipe(
+                mergeMap(([documents, workspace]): AppSignal[] => {
+                    const store = namedIn(
+                        documents.terminals.get(session) ?? emptySession,
+                        TOUR_NAME,
+                    );
+                    const window = workspace.processes.find(each => each.store === store);
+
+                    return store === undefined || store === before || window === undefined
+                        ? []
+                        : [
+                              {
+                                  to: 'app',
+                                  from: window.id,
+                                  store,
+                                  clock: null,
+                                  program: 'script',
+                                  input: { kind: 'script-run', run: { kind: 'run' } },
+                              },
+                          ];
+                }),
+                take(1),
+            ),
+        ),
+    );
     const opens$ = heard$.pipe(
         mergeMap(({ key, requests }) =>
             requests.flatMap(request =>
@@ -912,12 +990,33 @@ export const terminalOf = ({
                 request.kind === 'run' ? [{ id: request.id, text: request.text }] : [],
             ),
         ),
-        terminalSignals$: requests$.pipe(
-            mergeMap((request): AppSignal[] => (request.kind === 'signal' ? [request.signal] : [])),
+        terminalSignals$: merge(
+            requests$.pipe(
+                mergeMap((request): AppSignal[] =>
+                    request.kind === 'signal' ? [request.signal] : [],
+                ),
+            ),
+            tourRuns$,
         ),
-        terminalDocuments$: requests$.pipe(
-            mergeMap((request): DocumentAction[] =>
-                request.kind === 'document' ? [request.action] : [],
+        terminalDocuments$: merge(
+            requests$.pipe(
+                mergeMap((request): DocumentAction[] =>
+                    request.kind === 'document' ? [request.action] : [],
+                ),
+            ),
+            tours$.pipe(
+                withLatestFrom(visibleViewport$),
+                map(([{ session }, { left, top, width, height }]): DocumentAction => ({
+                    kind: 'shared-script',
+                    launch: {
+                        kind: 'launch',
+                        program: 'script',
+                        size: scriptProgram.size,
+                        viewport: { left, top, width, height },
+                        as: { name: TOUR_NAME, session },
+                    },
+                    script: { text: TOUR, mode: 'commands' },
+                })),
             ),
         ),
         terminalWorkspace$: requests$.pipe(

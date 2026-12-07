@@ -72,8 +72,7 @@ const PROJECT: Tickets = {
     numbered: 7,
 };
 
-const create = (medium: 'sound' | 'picture') =>
-    ({ kind: 'create', medium, featured: false }) as const;
+const create = (medium: 'sound' | 'picture') => ({ kind: 'create', medium }) as const;
 
 const GROOVE = playing('groove');
 const INK = playing('ink');
@@ -86,7 +85,6 @@ export const PATCHES = {
             name: 'Project board',
             kind: 'daily',
             medium: null,
-            featured: false,
             summary:
                 'One ticket list seen as a board and as a list, with tags, sub-tickets and blockers, and how much of it is done.',
             size: { width: 1124, height: 552 },
@@ -125,7 +123,6 @@ export const PATCHES = {
             name: 'World desk',
             kind: 'daily',
             medium: null,
-            featured: false,
             summary:
                 'World clocks, and a lamp that is lit while the Tokyo office is open: a city’s hours are a bit, read on a clock that runs on the time of day.',
             size: { width: 1020, height: 452 },
@@ -177,7 +174,6 @@ export const PATCHES = {
             ...create('sound'),
             id: 'starter-groovebox',
             name: 'Groovebox',
-            featured: true,
             summary:
                 'The smallest whole band: a drum machine, a bass line struck by a pattern gate through a filter a slow sine sweeps, and the mixer that balances them.',
             size: { width: 1356, height: 1060 },
