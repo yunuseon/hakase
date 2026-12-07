@@ -13,6 +13,7 @@ import type { Frame, Size } from './layout/frame.ts';
 import type { Aspect } from './model/sketch/export.ts';
 import type { Notes } from './model/note.ts';
 import type { Script } from './model/script.ts';
+import type { ScriptLevel } from './graph/levels.graph.ts';
 import type { Focus, Plan } from './model/focus.ts';
 import type { Agenda } from './model/agenda.ts';
 import type { Habits } from './model/habits.ts';
@@ -110,6 +111,7 @@ export type AppState = {
     readonly flock$: Observable<Flock>;
     readonly gate$: Observable<Gate>;
     readonly conversion$: Observable<Conversion>;
+    readonly scriptLevel$: Observable<ScriptLevel>;
     readonly bits$: Observable<Uint8Array>;
     readonly box$: Observable<BoxReading>;
     readonly linkedPicture$: (param: string) => Observable<Sheet | null>;

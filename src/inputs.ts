@@ -18,6 +18,7 @@ export type FocusBinding = { readonly kind: 'focus'; readonly store: StoreId };
 export type AgendaBinding = { readonly kind: 'agenda'; readonly store: StoreId };
 export type TicketsBinding = { readonly kind: 'tickets'; readonly store: StoreId };
 type SignalBinding = { readonly kind: 'signal'; readonly store: StoreId };
+type ScriptBinding = { readonly kind: 'script'; readonly store: StoreId };
 type PaintBinding = { readonly kind: 'paint'; readonly store: StoreId };
 type PenBinding = { readonly kind: 'pen'; readonly store: StoreId };
 type VoiceBinding = { readonly kind: 'voice'; readonly store: StoreId };
@@ -37,6 +38,7 @@ export type Follow =
     | AgendaBinding
     | TicketsBinding
     | SignalBinding
+    | ScriptBinding
     | PaintBinding
     | PenBinding
     | VoiceBinding
@@ -122,6 +124,14 @@ const signalSource = {
     makes: 'level',
     program: 'signal',
     title: 'Signal',
+    access: 'read',
+} as const;
+
+const scriptSource = {
+    kind: 'script',
+    makes: 'level',
+    program: 'script',
+    title: 'Script',
     access: 'read',
 } as const;
 
@@ -271,6 +281,7 @@ export const SOURCES = [
     clocksSource,
     habitsSource,
     signalSource,
+    scriptSource,
     paintSource,
     penSource,
     voiceSource,
@@ -290,7 +301,6 @@ const OWN_TYPES = {
     theme: 'theme',
     box: 'component',
     terminal: 'session',
-    script: 'script',
 } as const satisfies Partial<Record<ProgramId, PortType>>;
 
 export const madeBy = (program: ProgramId): PortType | null =>
@@ -371,7 +381,7 @@ export const sourceInput = {
     initial: { kind: 'focus', store: 'focus' },
 } as const satisfies FollowedInput;
 
-const LEVEL_SOURCES = [signalSource, ...GATE_SOURCES, ...CONVERTER_SOURCES] as const;
+const LEVEL_SOURCES = [signalSource, scriptSource, ...GATE_SOURCES, ...CONVERTER_SOURCES] as const;
 
 const signalInput = (title: string, group: string) =>
     ({
@@ -403,7 +413,7 @@ const levelInput = (param: string) =>
         from: 'store',
         param,
         group: null,
-        sources: [signalSource, ...CONVERTER_SOURCES],
+        sources: [signalSource, scriptSource, ...CONVERTER_SOURCES],
         initial: null,
     }) satisfies StoreInput;
 
@@ -492,6 +502,13 @@ export const focusInputs = {
 
 export const drumsInputs = {
     volume: storedSignalInput('volume'),
+};
+
+export const scriptInputs = {
+    a: storedSignalInput('a'),
+    b: storedSignalInput('b'),
+    c: storedSignalInput('c'),
+    d: storedSignalInput('d'),
 };
 
 export const plotInputs = {
@@ -707,6 +724,8 @@ export const sourceProgram = (kind: Follow['kind']) => {
             return habitsSource.program;
         case 'signal':
             return signalSource.program;
+        case 'script':
+            return scriptSource.program;
         case 'paint':
             return paintSource.program;
         case 'pen':
@@ -800,6 +819,8 @@ export const progressBinding = (kind: string, store: StoreId) => {
         case 'particles':
             return { kind, store };
         case 'flock':
+            return { kind, store };
+        case 'script':
             return { kind, store };
         case 'colourmap':
         case 'kaleido':

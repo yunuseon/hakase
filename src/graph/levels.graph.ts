@@ -1,5 +1,5 @@
 import { combineLatest, of, type Observable } from 'rxjs';
-import { distinctUntilChanged, map, shareReplay, switchMap } from 'rxjs/operators';
+import { debounceTime, distinctUntilChanged, map, shareReplay, switchMap } from 'rxjs/operators';
 import { emptyAgenda } from '../model/agenda.ts';
 import { cityOf, defaultClocks, offsetMinutes } from '../model/clocks.ts';
 import { defaultDrums, drumCurve, isDrum, kitCurve, sameKit, type Kit } from '../model/drums.ts';
@@ -62,8 +62,9 @@ import { samePanel, type Drive } from '../model/sketch/params.ts';
 import { sameOrbit } from '../model/sketch/space.ts';
 import { isThemeName, themes } from '../model/sketch/themes/registry.ts';
 import { dayOf } from '../lib/day.ts';
-import type { PictureFrames, Ports } from '../ports.ts';
-import { curveOf, type Driver } from '../shared/curve.ts';
+import type { PictureFrames, Ports, ScriptLevels } from '../ports.ts';
+import { emptyScript, SCRIPT_INPUTS } from '../model/script.ts';
+import { CURVE_SAMPLES, curveOf, type Driver } from '../shared/curve.ts';
 import { secondsOf } from '../shared/playhead.ts';
 import {
     defaultSignal,
@@ -83,6 +84,12 @@ export type Pace = { readonly seconds: number; readonly ticks: number };
 type Seen = ReadonlySet<StoreId>;
 
 export const NONE_SEEN: Seen = new Set();
+
+export type ScriptLevel = { readonly driver: Driver | null; readonly error: string | null };
+
+const NO_LEVEL: ScriptLevel = { driver: null, error: null };
+
+const SETTLE_MS = 250;
 
 // One object per kind, not one per read: a fresh default each time would look like an edit to every stage.
 const PEDAL_DEFAULTS: Readonly<Record<PedalKind, Pedal>> = {
@@ -123,9 +130,11 @@ type Reads = Pick<
     | 'edits$'
     | 'library$'
     | 'palettes$'
+    | 'scripts$'
 > &
     Pick<Timekeeping, 'timers$' | 'planIn' | 'playbackIn'> & {
         readonly pictureFrames$: PictureFrames;
+        readonly scriptLevels$: ScriptLevels;
         readonly ports: Pick<Ports, 'wall$'>;
     };
 
@@ -156,6 +165,8 @@ export const levelsOf = ({
     playbackIn,
     ports: { wall$ },
     pictureFrames$,
+    scriptLevels$,
+    scripts$,
 }: Reads) => {
     const ticketsIn = inStore(tickets$, defaultTickets);
     const agendaIn = inStore(agendas$, emptyAgenda);
@@ -633,14 +644,16 @@ export const levelsOf = ({
             ? waveIn(binding.store, pace$, seen)
             : isConverterKind(binding.kind)
               ? conversionIn(binding.store, pace$, seen).pipe(map(({ driver }) => driver))
-              : isGateKind(binding.kind)
-                ? pace$.pipe(
-                      switchMap(({ ticks, seconds }) => tableOf(ticks, seconds)),
-                      map(table => table.get(binding.store) ?? null),
-                      distinctUntilChanged(),
-                      map(row => (row === null ? null : bitCurve(row))),
-                  )
-                : of(null);
+              : binding.kind === 'script'
+                ? scriptLevelIn(binding.store, pace$, seen).pipe(map(({ driver }) => driver))
+                : isGateKind(binding.kind)
+                  ? pace$.pipe(
+                        switchMap(({ ticks, seconds }) => tableOf(ticks, seconds)),
+                        map(table => table.get(binding.store) ?? null),
+                        distinctUntilChanged(),
+                        map(row => (row === null ? null : bitCurve(row))),
+                    )
+                  : of(null);
 
     const nowOn = (binding: Follow, clock: StoreId, seen: Seen): Observable<Driver | null> => {
         const clock$ = playbackIn(clock).pipe(shareReplay({ bufferSize: 1, refCount: true }));
@@ -677,6 +690,51 @@ export const levelsOf = ({
                           : driverOf(binding, pace$, seen),
                   ),
               );
+
+    const scriptIn = inStore(scripts$, emptyScript);
+    const scriptLevelIn = (
+        store: StoreId,
+        pace$: Observable<Pace>,
+        seen: Seen = NONE_SEEN,
+    ): Observable<ScriptLevel> =>
+        scriptIn(store).pipe(
+            distinctUntilChanged((a, b) => a.text === b.text && a.mode === b.mode),
+            debounceTime(SETTLE_MS),
+            switchMap(({ text, mode }) =>
+                mode === 'commands'
+                    ? of(NO_LEVEL)
+                    : combineLatest(
+                          SCRIPT_INPUTS.map(param =>
+                              drivenIn(store, param, pace$, seen).pipe(
+                                  map((driver): readonly [string, readonly number[]] => [
+                                      param,
+                                      Array.from({ length: CURVE_SAMPLES }, (_, index) =>
+                                          driver === null
+                                              ? 0
+                                              : driverAt(driver, index / CURVE_SAMPLES),
+                                      ),
+                                  ]),
+                              ),
+                          ),
+                      ).pipe(
+                          switchMap(columns =>
+                              scriptLevels$(mode, text, {
+                                  count: CURVE_SAMPLES,
+                                  inputs: Object.fromEntries(columns),
+                              }),
+                          ),
+                          map((sampled): ScriptLevel =>
+                              typeof sampled === 'string'
+                                  ? { driver: null, error: sampled }
+                                  : {
+                                        driver: { samples: Float32Array.from(sampled) },
+                                        error: null,
+                                    },
+                          ),
+                      ),
+            ),
+            shareReplay({ bufferSize: 1, refCount: true }),
+        );
 
     const drivenIn = (
         store: StoreId,
@@ -968,6 +1026,7 @@ export const levelsOf = ({
         gateIn,
         linkIn,
         boundIn,
+        scriptLevelIn,
         driverIn,
         offeredIn,
     };

@@ -17,7 +17,13 @@ import {
     type Session,
     type SessionCommand,
 } from './model/terminal.ts';
-import { emptyScript, reduceScript, type Script, type ScriptCommand } from './model/script.ts';
+import {
+    emptyScript,
+    isScriptInput,
+    reduceScript,
+    type Script,
+    type ScriptCommand,
+} from './model/script.ts';
 import { emptyNotes, reduceNotes, type NoteCommand, type Notes } from './model/note.ts';
 import type { Theme } from './model/sketch/theme.ts';
 import { reducePicture, type PaintCommand } from './model/paint.ts';
@@ -228,7 +234,7 @@ export type DocumentAction =
     | {
           readonly kind: 'shared-script';
           readonly launch: Extract<WorkspaceAction, { readonly kind: 'launch' }>;
-          readonly script: Script;
+          readonly script: Pick<Script, 'text' | 'mode'>;
       }
     | { readonly kind: 'library'; readonly command: LibraryCommand }
     | { readonly kind: 'blueprints'; readonly command: BlueprintCommand }
@@ -313,6 +319,7 @@ const withEvent = (documents: Documents, event: StoreEvent): Documents => ({
 
 export const linkedOf = ({
     signals,
+    scripts,
     pens,
     scenes,
     particles,
@@ -328,6 +335,7 @@ export const linkedOf = ({
 }: Pick<
     Documents,
     | 'signals'
+    | 'scripts'
     | 'pens'
     | 'scenes'
     | 'particles'
@@ -343,6 +351,7 @@ export const linkedOf = ({
 >) =>
     new Map<StoreId, Linked>([
         ...signals,
+        ...scripts,
         ...pens,
         ...scenes,
         ...particles,
@@ -503,6 +512,14 @@ const linked = (
                 ? reduce(
                       documents,
                       { kind: 'voices', store, command: { kind: 'source', param, source } },
+                      seq,
+                  )
+                : documents;
+        case 'script':
+            return isScriptInput(param)
+                ? reduce(
+                      documents,
+                      { kind: 'scripts', store, command: { kind: 'source', param, source } },
                       seq,
                   )
                 : documents;

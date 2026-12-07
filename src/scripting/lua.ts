@@ -1,6 +1,6 @@
 import type { LuaFactory } from 'wasmoon';
 import prelude from './prelude.lua?raw';
-import { stepOf, type ScriptRun } from './run.ts';
+import { stepOf, type Sampling, type ScriptRun } from './run.ts';
 
 const BUDGET = 50;
 
@@ -10,6 +10,7 @@ export const startLua = async (
     factory: LuaFactory,
     source: string,
     commands: readonly string[],
+    sampling: Sampling | null = null,
 ): Promise<ScriptRun> => {
     const engine = await factory.createEngine({
         enableProxy: false,
@@ -21,6 +22,7 @@ export const startLua = async (
     engine.global.set('__source', source);
     engine.global.set('__commands', [...commands]);
     engine.global.set('__budget', BUDGET);
+    if (sampling !== null) engine.global.set('__sample', sampling);
     engine.doStringSync(prelude);
 
     return {

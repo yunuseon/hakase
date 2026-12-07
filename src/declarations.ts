@@ -15,6 +15,7 @@ import {
     penInputs,
     playbackInput,
     plotInputs,
+    scriptInputs,
     progressInput,
     sceneInputs,
     particlesInputs,
@@ -330,7 +331,7 @@ export const declarations = {
         title: 'script',
         category: 'system',
         icon: ICONS.script,
-        inputs: { playback: playbackInput },
+        inputs: { playback: playbackInput, ...scriptInputs },
     },
     storybook: {
         id: 'storybook',

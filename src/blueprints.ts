@@ -4,7 +4,7 @@ import { parseBookmarks } from './model/bookmarks.ts';
 import { parseClocks } from './model/clocks.ts';
 import { parseHabits } from './model/habits.ts';
 import { parseNotes } from './model/note.ts';
-import { parseScript } from './model/script.ts';
+import { parseScript, type Script } from './model/script.ts';
 import { parsePen, type Pen } from './model/pen.ts';
 import { parseScene, type Scene } from './model/scene.ts';
 import { parseParticles, type Particles } from './model/particles.ts';
@@ -145,6 +145,7 @@ export const reduceBlueprints = (
 
 const linkedOf = ({
     signals,
+    scripts,
     pens,
     scenes,
     particles,
@@ -161,6 +162,7 @@ const linkedOf = ({
         ...converters,
         ...boxes,
         ...signals,
+        ...scripts,
         ...pens,
         ...scenes,
         ...particles,
@@ -420,7 +422,15 @@ export const placed = (
                 : { items: formulas.items, made: formulas.made },
         tickets: into(documents.tickets, held.tickets),
         notes: into(documents.notes, held.notes),
-        scripts: into(documents.scripts, held.scripts),
+        scripts: into(documents.scripts, held.scripts, (script): Script => ({
+            ...script,
+            sources: {
+                a: sourceOf(script.sources.a),
+                b: sourceOf(script.sources.b),
+                c: sourceOf(script.sources.c),
+                d: sourceOf(script.sources.d),
+            },
+        })),
         agendas: into(documents.agendas, held.agendas),
         habits: into(documents.habits, held.habits),
         clocks: into(documents.clocks, held.clocks),

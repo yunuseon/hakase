@@ -19,11 +19,11 @@ import {
     withLatestFrom,
 } from 'rxjs/operators';
 import {
-    COMMANDS,
     completed,
     hereOf,
     namedWindows,
     promptOf,
+    SCRIPT_COMMANDS,
     said,
     type Context,
     type Request,
@@ -127,25 +127,6 @@ type Started = {
 };
 
 type Turn = { readonly heard: readonly Heard[]; readonly step: ScriptStep | null };
-
-const CALLABLE = /^[a-z_][a-z0-9_]*$/;
-
-const PRELUDE_OWN = new Set([
-    'next',
-    'set',
-    'link',
-    'open',
-    'wait',
-    'print',
-    'cmd',
-    'windows',
-    'states',
-    'when',
-]);
-
-const SCRIPT_COMMANDS = COMMANDS.map(({ name }) => name).filter(
-    name => CALLABLE.test(name) && !PRELUDE_OWN.has(name),
-);
 
 const LONGEST_WAIT = 3600;
 

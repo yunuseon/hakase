@@ -54,6 +54,28 @@
         request({ kind: 'wait', seconds: Number(seconds) || 0 });
     });
     define('sync', time => request({ kind: 'sync', time: String(time) }));
+    define('__seed', () => {
+        let state = 1;
+        Math.random = () => {
+            state = (state + 0x6d2b79f5) | 0;
+            let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+            mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+            return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+        };
+    });
+    define('__sampled', (level, { count, inputs }) => {
+        if (level === null) {
+            throw new Error('this script defines no level(t, inputs)');
+        }
+        return Array.from({ length: count }, (_, index) => {
+            const at = Object.fromEntries(
+                Object.entries(inputs).map(([name, column]) => [name, column[index]]),
+            );
+            const value = Number(level(index / count, at));
+            if (!Number.isFinite(value)) throw new Error(`level(${index / count}) gave no number`);
+            return value;
+        });
+    });
     define('when', (target, condition, within) =>
         request({
             kind: 'when',

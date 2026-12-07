@@ -50,3 +50,50 @@ slot[name='session']::slotted(*) {
     flex: 1;
     min-block-size: 0;
 }
+
+.level {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+}
+
+.level[hidden] {
+    display: none;
+}
+
+.level svg {
+    inline-size: 100%;
+    block-size: var(--space-10);
+    border-radius: var(--radius-lg);
+    background: var(--well);
+}
+
+.curve {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5px;
+}
+
+.now {
+    stroke: var(--ink);
+    stroke-width: 1px;
+    opacity: 0.5;
+}
+
+.level figcaption {
+    display: flex;
+    justify-content: space-between;
+    font: var(--text-xs) / 1.4 var(--font-mono);
+    color: var(--muted);
+}
+
+.level output {
+    color: var(--ink);
+}
+
+.level .error {
+    color: var(--accent);
+    white-space: pre-wrap;
+}

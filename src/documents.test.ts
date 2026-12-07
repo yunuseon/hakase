@@ -803,7 +803,7 @@ describe('a shared script', () => {
         const opened = history.present.workspace.processes.at(-1);
 
         expect(opened?.program).toBe('script');
-        expect(history.present.scripts.get(opened?.store ?? '')).toEqual({
+        expect(history.present.scripts.get(opened?.store ?? '')).toMatchObject({
             text: 'open voice as Bass',
             mode: 'commands',
         });

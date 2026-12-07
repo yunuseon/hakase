@@ -206,6 +206,25 @@ export const COMMANDS: readonly Spec[] = [
     spec('note', ['text'], 'note <text…>', 'jot a note'),
 ];
 
+const CALLABLE = /^[a-z_][a-z0-9_]*$/;
+
+const PRELUDE_OWN = new Set([
+    'next',
+    'set',
+    'link',
+    'open',
+    'wait',
+    'print',
+    'cmd',
+    'windows',
+    'states',
+    'when',
+]);
+
+export const SCRIPT_COMMANDS = COMMANDS.map(({ name }) => name).filter(
+    name => CALLABLE.test(name) && !PRELUDE_OWN.has(name),
+);
+
 const norm = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
 
 export const tokensOf = (text: string): readonly string[] =>

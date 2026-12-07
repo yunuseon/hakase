@@ -1,3 +1,6 @@
+import type { Sampling } from '../model/script.ts';
+
+export type { Sampling };
 export type ScriptAsk =
     | { readonly kind: 'say'; readonly line: string }
     | { readonly kind: 'print'; readonly text: string }
@@ -15,6 +18,7 @@ export type ScriptAsk =
 export type ScriptStep =
     | { readonly kind: 'ask'; readonly ask: ScriptAsk }
     | { readonly kind: 'done' }
+    | { readonly kind: 'levels'; readonly values: readonly number[] }
     | { readonly kind: 'error'; readonly message: string };
 
 export type ScriptAnswer =
@@ -74,19 +78,62 @@ const askOf = (value: unknown): ScriptAsk | null => {
     }
 };
 
+const numbersOf = (value: unknown): readonly number[] | null => {
+    const values = Array.isArray(value)
+        ? value
+        : typeof value === 'object' && value !== null
+          ? Object.values(value)
+          : null;
+
+    return values !== null && values.every(each => typeof each === 'number')
+        ? values.map(Number)
+        : null;
+};
+
 export const stepOf = (value: unknown): ScriptStep => {
     const kind = field(value, 'kind');
     const ask = askOf(field(value, 'ask'));
     const message = text(field(value, 'message'));
+    const values = numbersOf(field(value, 'values'));
 
     return kind === 'done'
         ? { kind }
-        : kind === 'ask' && ask !== null
-          ? { kind, ask }
-          : { kind: 'error', message: message ?? 'the script asked for something unknown' };
+        : kind === 'levels' && values !== null
+          ? { kind, values }
+          : kind === 'ask' && ask !== null
+            ? { kind, ask }
+            : { kind: 'error', message: message ?? 'the script asked for something unknown' };
 };
 
 export const failed = (message: string): ScriptRun => ({
     step: () => Promise.resolve({ kind: 'error', message }),
     close: () => undefined,
 });
+
+const MOST_ASKS = 10_000;
+
+const neutral = (ask: ScriptAsk): ScriptAnswer =>
+    ask.kind === 'say'
+        ? { ok: false, text: 'nothing is done while a level is sampled' }
+        : ask.kind === 'windows' || ask.kind === 'states'
+          ? []
+          : null;
+
+export const sampledBy = async (run: ScriptRun): Promise<readonly number[] | string> => {
+    const go = async (step: ScriptStep, left: number): Promise<readonly number[] | string> =>
+        step.kind === 'levels'
+            ? step.values
+            : step.kind === 'error'
+              ? step.message
+              : step.kind === 'done'
+                ? 'this script defines no level(t, inputs)'
+                : left === 0
+                  ? 'the script kept asking for things and never reached level'
+                  : go(await run.step(neutral(step.ask)), left - 1);
+
+    try {
+        return await go(await run.step(null), MOST_ASKS);
+    } finally {
+        run.close();
+    }
+};

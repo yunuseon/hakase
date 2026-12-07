@@ -81,6 +81,7 @@ type StoreKey =
     | 'flock$'
     | 'gate$'
     | 'conversion$'
+    | 'scriptLevel$'
     | 'bits$'
     | 'box$'
     | 'image$'
@@ -157,6 +158,7 @@ export const scopedOf = ({
     circuit$,
     tableOf,
     conversionIn,
+    scriptLevelIn,
     gateIn,
     linkIn,
     boundIn,
@@ -514,6 +516,10 @@ export const scopedOf = ({
             conversion$: named(
                 'conversion',
                 store$.pipe(switchMap(store => conversionIn(store, pace$))),
+            ),
+            scriptLevel$: named(
+                'scriptLevel',
+                store$.pipe(switchMap(store => scriptLevelIn(store, pace$))),
             ),
             bits$: named(
                 'bits',

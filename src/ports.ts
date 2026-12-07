@@ -1,3 +1,4 @@
+import type { Sampling, ScriptMode } from './model/script.ts';
 import type { Observable } from 'rxjs';
 import type { Image } from './image.ts';
 
@@ -20,6 +21,12 @@ export type PictureReading = {
     readonly brightness: number;
     readonly motion: number;
 };
+
+export type ScriptLevels = (
+    mode: Exclude<ScriptMode, 'commands'>,
+    source: string,
+    sampling: Sampling,
+) => Observable<readonly number[] | string>;
 
 export type PictureFrames = (
     image$: Observable<Image>,

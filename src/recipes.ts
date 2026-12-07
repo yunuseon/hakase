@@ -1,4 +1,5 @@
 import { defaultSignal } from './shared/signal.ts';
+import { emptyScript } from './model/script.ts';
 import { defaultDrums, PRESETS } from './model/drums.ts';
 import { defaultPanel } from './model/sketch/params.ts';
 import { unlinkedSketch } from './model/sketch/links.ts';
@@ -59,6 +60,30 @@ const LFO_TOUR = [
     'say Any level can stand where the signal is: a gate, a converter, another signal. That is the whole idea.',
 ].join('\n');
 
+const RHYTHM = [
+    '-- A level the loop is sampled from: 3 hits in every 8 sixteenths,',
+    '-- each a strike that decays, louder as the swell on a rises.',
+    'function level(t, inputs)',
+    '  local step = math.floor(t * 16)',
+    '  if (step * 3) % 8 >= 3 then return 0 end',
+    '  local into = t * 16 - step',
+    '  return math.exp(-into * 5) * (0.35 + 0.65 * inputs.a)',
+    'end',
+].join('\n');
+
+const TUNE = [
+    '// The note each hit plays, in octaves above the root. It moves only on a hit,',
+    '// so a fading note is never struck again by its pitch.',
+    'const NOTES = [0, 7, 4, 9, 2, 12].map(semitones => semitones / 12);',
+    'const hit = step => (step * 3) % 8 < 3;',
+    '',
+    'function level(t) {',
+    '  const step = Math.floor(t * 16);',
+    '  const hits = Array.from({ length: step + 1 }, (_, s) => s).filter(hit).length;',
+    '  return NOTES[(hits - 1) % NOTES.length];',
+    '}',
+].join('\n');
+
 export const RECIPES: readonly Starter[] = [
     {
         ...learn,
@@ -86,7 +111,7 @@ export const RECIPES: readonly Starter[] = [
         held: {
             ...held,
             signals: [['swing', { ...defaultSignal, offset: 0.5, depth: 0.45 }]],
-            scripts: [['tour', { text: LFO_TOUR, mode: 'commands' }]],
+            scripts: [['tour', { ...emptyScript, text: LFO_TOUR }]],
             sketchLinks: [['swirl', linked({ k1: 'swing' })]],
         },
         formulas: [],
@@ -355,6 +380,64 @@ export const RECIPES: readonly Starter[] = [
                     }),
                 ],
             ],
+        },
+        formulas: [],
+        links: [],
+    },
+    {
+        ...learn,
+        id: 'starter-code',
+        name: 'Code a rhythm',
+        summary:
+            'A Lua script writes a rhythm and a JavaScript one its tune: a script that defines level(t, inputs) is a level, sampled over the loop, so a marimba plays it and a sketch breathes with it.',
+        size: { width: 1240, height: 900 },
+        windows: [
+            opened('loop', 'timeline', 'loop', { x: 24, y: 48, width: 360, height: 120 }),
+            opened('swell', 'signal', 'swell', { x: 24, y: 184, width: 360, height: 236 }, LOOP),
+            opened('rhythm', 'script', 'rhythm', { x: 400, y: 48, width: 400, height: 404 }, LOOP),
+            opened('tune', 'script', 'tune', { x: 400, y: 468, width: 400, height: 404 }, LOOP),
+            opened('keys', 'voice', 'keys', { x: 816, y: 48, width: 400, height: 360 }, LOOP),
+            opened('pulse', 'sketch', 'pulse', { x: 816, y: 424, width: 400, height: 452 }, LOOP, {
+                ...defaultSketch,
+                formula: 'vortex',
+                theme: 'ember',
+            }),
+        ],
+        stores: [
+            loop('Code', 4),
+            own('swell', 'signal', 'Swell'),
+            own('rhythm', 'script', 'Rhythm'),
+            own('tune', 'script', 'Tune'),
+            own('keys', 'voice', 'Marimba'),
+            own('pulse', 'sketch', 'Pulse'),
+        ],
+        held: {
+            ...held,
+            signals: [['swell', { ...defaultSignal, offset: 0.5, depth: 0.5 }]],
+            scripts: [
+                [
+                    'rhythm',
+                    {
+                        ...emptyScript,
+                        text: RHYTHM,
+                        mode: 'lua',
+                        sources: { ...emptyScript.sources, a: 'swell' },
+                    },
+                ],
+                ['tune', { ...emptyScript, text: TUNE, mode: 'javascript' }],
+            ],
+            voices: [
+                [
+                    'keys',
+                    voice({
+                        instrument: 'marimba',
+                        scale: 'pentatonic',
+                        root: 60,
+                        sources: sources({ volume: 'rhythm', pitch: 'tune' }),
+                    }),
+                ],
+            ],
+            sketchLinks: [['pulse', linked({ k1: 'rhythm' })]],
         },
         formulas: [],
         links: [],

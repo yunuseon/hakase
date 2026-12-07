@@ -1,3 +1,4 @@
+import { emptyScript } from '../model/script.ts';
 import { emptyLog, recordTurn, reportOf } from '../diagnostics.ts';
 import { GATE_DEFAULTS } from '../gates.ts';
 import { CONVERTER_DEFAULTS, timingCurve } from '../converters.ts';
@@ -194,7 +195,9 @@ export const programDemo = (
         ),
         tickets$: select(state => state.tickets),
         notes$: select(state => state.notes),
+        scriptLevel$: of({ driver: null, error: null }),
         script$: of({
+            ...emptyScript,
             text: '# Set up a groove, then tune its filter\nplace groovebox\nwait 1\ncd "filter 1"\nset cutoff 0.3',
             mode: 'commands',
         }),

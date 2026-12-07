@@ -3429,7 +3429,7 @@ more key (`--launcher-keys`).
   starters and a component may not be reached from the core; it takes blueprints
   by their shape (`Placeable`), so it imports neither.
 
-**Some blueprints come with the app**, 25 of them, chosen so each shows
+**Some blueprints come with the app**, 26 of them, chosen so each shows
 something the others do not. `STARTERS` in `src/starters.ts` gathers them in
 the gallery's order from three files: the original showcases there, the newer
 patches in `src/patches.ts` and the recipes in `src/recipes.ts`, all built from
@@ -3455,7 +3455,8 @@ and a medium.
   steps as a marimba's pitch), **Echo send**, **Day light** (a signal read on a
   day clock shifts a sketch's colours), **Paint a field** (relief reads a
   painting), **Sidechain** (a kick, through an inverted Envelope, ducks a
-  drone) and **Flip-flop** (memory from two NANDs, its feedback through a
+  drone), **Code a rhythm** (a Lua rhythm and a JavaScript tune play a
+  marimba) and **Flip-flop** (memory from two NANDs, its feedback through a
   delay, so a reset lands a tick after its pulse: a test holds the row), and
   the Logic primer.
 
@@ -4467,6 +4468,56 @@ reads functionally with `map`, `filter` and arrow functions.
 
 Checked in the browser: `states('signal').filter(…).forEach(…)` reshaped the
 S signals, `console.log` wrote to the log, and an error named its line 5.
+
+**A script can make a level.** A Lua, Fennel or JavaScript script that
+defines `level(t, inputs)` is a level source like a signal: its output jack
+makes `level` (`scriptSource`), so a knob, a voice, a pedal or a gate's
+compare can follow it, and it has four store inputs of its own, `a` to `d`
+(`scriptInputs`, `Script.sources`), which take any level. A script is a linked
+document now, saved, forked, pruned, relinked by blueprints and checked for
+loops like every other. A commands script makes no level. Five choices hold it
+together:
+
+- **A level is sampled, never run live.** `scriptLevelIn` (levels graph) calls
+  `level` at `CURVE_SAMPLES` points of the loop, the moment as `t` from 0 to 1
+  and each input's value at that moment in `inputs` (0 while unlinked), and
+  keeps the numbers as a `Curve`, so a follower is still a pure function of
+  the playhead and a thumbnail, an export and a scrub read it exactly.
+  Sampling at 256 points was tried first: `curveAt` reads between samples,
+  and every step the code wrote became a ramp, which struck extra notes on a
+  marimba and flipped the pitch at a scale's half-way point. At 960 the
+  samples are the ones `notesOf` reads.
+- **It is resampled only when the text, the mode or an input changes**,
+  settled for 250 ms, so typing does not start a VM per keystroke. Each reader
+  samples at its own pace, as a voice's loudness is read, so the script's
+  window and the sketch it drives may each run it once.
+- **Nothing is done while a level is sampled.** The runner starts as for Run
+  but hands the script a sampling (`Sampling`, the core's `ScriptLevels`
+  port), and `sampledBy` answers every ask neutrally: a command is refused
+  ("nothing is done while a level is sampled"), `windows` and `states` are
+  empty. A script may run its commands on Run and still be a level; the two
+  never meet.
+- **It is the same every time.** `math.random` (Lua, `math.randomseed(1)`) and
+  `Math.random` (JavaScript, `__seed`) are seeded before the chunk runs, so a
+  level drawn with noise is drawn the same on every reload. A boolean reads as
+  1 or 0; anything else not a number ends the sampling with `level(0.25) gave
+no number`. Top-level `const level` is not on JavaScript's global object, so
+  the sampler hands `level` over by name, `typeof level === 'function'`; a
+  Fennel script writes `(fn _G.level [t inputs] …)`.
+- **The core only names the port.** `scriptLevels$` in
+  `scripting-client.ts` is the browser's, loading each language lazily as Run
+  does; `coreOf` takes it as a parameter and, without one, every script level
+  reads as an error, so the core still loads no WebAssembly.
+
+The window shows the level under the text (`levelView`, pure, in
+`components/script/level.ts`): the curve over the loop on a scale that always
+holds 0 and 1, the playhead, the value now, or the script's error in its
+place; a script that defines no `level` shows nothing. **Code a rhythm**
+(Learn) is the worked example: a Lua rhythm, three hits in eight sixteenths
+whose strength follows a slow sine on `a`, is a marimba's volume and a
+vortex's strength, and a JavaScript tune that moves only on a hit is its
+pitch. `recipes.test.ts` runs both scripts in the real VMs and checks the
+notes the marimba strikes.
 
 **The remote is the door, opened to a phone on purpose.** `remote on` in a
 terminal allows it for this page's session and replies with the address to

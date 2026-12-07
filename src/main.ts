@@ -6,7 +6,7 @@ import { chime$ } from './chime.ts';
 import { copied$ } from './clipboard.ts';
 import { console$, consoleRuns$, consoleSays$ } from './console-client.ts';
 import { door$, doorSays$, lan$, remoteDoor$ } from './door-client.ts';
-import { scriptRun$ } from './scripting-client.ts';
+import { scriptLevels$, scriptRun$ } from './scripting-client.ts';
 import { coreOf } from './core.ts';
 import { diagnosticsOf } from './graph/diagnostics.graph.ts';
 import { rewrites$ } from './rewrites.ts';
@@ -48,6 +48,7 @@ const bootstrap = () => {
         workspaceActions$: defer(() => merge(workspaceActions, terminal.terminalWorkspace$)),
         documentActions$: defer(() => merge(documentActions, terminal.terminalDocuments$)),
         pictureFrames$,
+        scriptLevels$,
     });
 
     const terminal = terminalOf({

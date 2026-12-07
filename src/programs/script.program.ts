@@ -1,5 +1,5 @@
 import { declarations } from '../declarations.ts';
-import { concat, merge, of, timer } from 'rxjs';
+import { combineLatest, concat, merge, of, timer } from 'rxjs';
 import {
     filter,
     ignoreElements,
@@ -10,6 +10,7 @@ import {
     withLatestFrom,
 } from 'rxjs/operators';
 import { scriptMenu } from '../components/script/script-menu.ts';
+import { levelView } from '../components/script/level.ts';
 import { scriptUrl } from '../share.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
@@ -35,7 +36,7 @@ export const scriptProgram = {
         return {
             element: script,
             actions: menu,
-            run$: ({ script$, terminal$ }, { id }) =>
+            run$: ({ script$, scriptLevel$, playhead$, terminal$ }, { id }) =>
                 merge(
                     menu
                         .connect$(
@@ -56,7 +57,25 @@ export const scriptProgram = {
                             'script actions',
                         )
                         .pipe(ignoreElements()),
-                    script.connect$(script$).pipe(ignoreElements()),
+                    script
+                        .connect$(
+                            script$,
+                            combineLatest([scriptLevel$, playhead$]).pipe(
+                                map(([{ driver, error }, at]) =>
+                                    levelView(
+                                        {
+                                            samples:
+                                                driver !== null && 'samples' in driver
+                                                    ? driver.samples
+                                                    : null,
+                                            error,
+                                        },
+                                        at,
+                                    ),
+                                ),
+                            ),
+                        )
+                        .pipe(ignoreElements()),
                     session.connect$(terminal$(id)).pipe(ignoreElements()),
                     script.edits$.pipe(
                         map((text): AppInput => ({

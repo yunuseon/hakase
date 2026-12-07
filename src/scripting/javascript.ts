@@ -1,6 +1,6 @@
 import type { QuickJSAsyncWASMModule } from 'quickjs-emscripten-core';
 import prelude from './prelude.js?raw';
-import { stepOf, type ScriptRun, type ScriptStep } from './run.ts';
+import { stepOf, type Sampling, type ScriptRun, type ScriptStep } from './run.ts';
 
 const BUDGET = 3000;
 
@@ -32,6 +32,7 @@ export const startJavaScript = async (
     newModule: () => Promise<QuickJSAsyncWASMModule>,
     source: string,
     commands: readonly string[],
+    sampling: Sampling | null = null,
 ): Promise<ScriptRun> => {
     // A module of its own per run: disposing a runtime with a host function in it throws, so a run is dropped, never disposed.
     const runtime = (await newModule()).newRuntime();
@@ -84,18 +85,35 @@ export const startJavaScript = async (
                     return;
                 }
                 started = true;
+                const sampled =
+                    sampling === null
+                        ? null
+                        : `; __levels = __sampled(typeof level === 'function' ? level : null, ${JSON.stringify(sampling)});`;
                 // On the first line, so the script's line numbers stay its own.
-                void context.evalCodeAsync(`cmd('cd ..'); ${source}`, FILE).then(result => {
-                    if (result.error === undefined) {
-                        result.value.dispose();
-                        settled({ kind: 'done' });
-                        return;
-                    }
-                    const error: unknown = context.dump(result.error);
+                const opening = sampling === null ? "cmd('cd ..'); " : '__seed(); ';
 
-                    result.error.dispose();
-                    settled({ kind: 'error', message: messageOf(error) });
-                });
+                void context
+                    .evalCodeAsync(`${opening}${source}${sampled ?? ''}`, FILE)
+                    .then(result => {
+                        if (result.error === undefined) {
+                            result.value.dispose();
+                            const levels: unknown =
+                                sampled === null
+                                    ? null
+                                    : context.dump(context.getProp(context.global, '__levels'));
+
+                            settled(
+                                sampled === null
+                                    ? { kind: 'done' }
+                                    : stepOf({ kind: 'levels', values: levels }),
+                            );
+                            return;
+                        }
+                        const error: unknown = context.dump(result.error);
+
+                        result.error.dispose();
+                        settled({ kind: 'error', message: messageOf(error) });
+                    });
             }),
         close: () => {
             settle = null;

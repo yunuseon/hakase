@@ -2,7 +2,7 @@ import { LuaFactory } from 'wasmoon';
 import { describe, expect, it } from 'vitest';
 import compiler from './fennel.lua?raw';
 import { startFennel } from './fennel.ts';
-import type { ScriptAnswer, ScriptAsk, ScriptStep } from './run.ts';
+import { sampledBy, type ScriptAnswer, type ScriptAsk, type ScriptStep } from './run.ts';
 
 const factory = new LuaFactory();
 
@@ -83,5 +83,17 @@ describe('a Fennel script', () => {
         const { end } = await played(`(io.open "x")`);
 
         expect(end.kind).toBe('error');
+    });
+
+    it('is sampled as a level through the same Lua', async () => {
+        const run = await startFennel(
+            factory,
+            compiler,
+            '(fn _G.level [t inputs] (+ (* t 2) inputs.a))',
+            ['play'],
+            { count: 2, inputs: { a: [1, 1] } },
+        );
+
+        expect(await sampledBy(run)).toEqual([1, 2]);
     });
 });

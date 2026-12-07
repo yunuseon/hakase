@@ -1,7 +1,7 @@
 import { LuaFactory } from 'wasmoon';
 import { describe, expect, it } from 'vitest';
 import { startLua } from './lua.ts';
-import type { ScriptAnswer, ScriptAsk, ScriptStep } from './run.ts';
+import { sampledBy, type ScriptAnswer, type ScriptAsk, type ScriptStep } from './run.ts';
 
 const factory = new LuaFactory();
 
@@ -132,5 +132,31 @@ describe('a Lua script', () => {
         const { end } = await played(`play()\nthis is not lua`, ok);
 
         expect(end.kind === 'error' && end.message).toMatch(/^script:2:/);
+    });
+
+    describe('sampled as a level', () => {
+        const sampled = async (source: string, inputs: Record<string, number[]> = {}) =>
+            sampledBy(await startLua(factory, source, COMMANDS, { count: 4, inputs }));
+
+        it('reads level(t, inputs) over the loop, the body run with nothing done', async () => {
+            expect(
+                await sampled(`play()\nfunction level(t, inp) return t * 2 + inp.a end`, {
+                    a: [1, 1, 1, 1],
+                }),
+            ).toEqual([1, 1.5, 2, 2.5]);
+            expect(await sampled('function level(t) return t > 0.4 end')).toEqual([0, 0, 1, 1]);
+        });
+
+        it('is the same every time, random numbers included', async () => {
+            const source = 'function level() return math.random() end';
+
+            expect(await sampled(source)).toEqual(await sampled(source));
+        });
+
+        it('says what is wrong instead of a level', async () => {
+            expect(await sampled('play()')).toBe('this script defines no level(t, inputs)');
+            expect(await sampled('function level() return "x" end')).toMatch(/gave no number/);
+            expect(await sampled('while true do sync("0:00") end')).toMatch(/never reached level/);
+        });
     });
 });

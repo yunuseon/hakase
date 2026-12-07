@@ -1,6 +1,6 @@
 local yield, create, resume, status = coroutine.yield, coroutine.create, coroutine.resume, coroutine.status
 local sethook = debug.sethook
-local source, commands, budget = __source, __commands, __budget
+local source, commands, budget, sample = __source, __commands, __budget, __sample
 local spent = 0
 
 local function ask(request)
@@ -106,9 +106,32 @@ end
 
 env._G = env
 
+local function sampled()
+    local level = env.level
+    if type(level) ~= 'function' then error('this script defines no level(t, inputs)', 0) end
+    local values = {}
+    for index = 0, sample.count - 1 do
+        local inputs = {}
+        for name, column in pairs(sample.inputs) do inputs[name] = column[index + 1] end
+        local value = level(index / sample.count, inputs)
+        if value == true then value = 1 elseif value == false then value = 0 end
+        value = tonumber(value)
+        if value == nil or value ~= value or value == math.huge or value == -math.huge then
+            error('level(' .. index / sample.count .. ') gave no number', 0)
+        end
+        values[index + 1] = value
+    end
+    return values
+end
+
 local chunk, problem = load(source, '=script', 't', env)
 local thread = create(function()
     if chunk == nil then error(problem, 0) end
+    if sample then
+        math.randomseed(1)
+        chunk()
+        return sampled()
+    end
     env.cmd('cd ..')
     chunk()
 end)
@@ -121,9 +144,10 @@ end, '', 1000000)
 function __step(answer)
     local ok, request = resume(thread, answer)
     if not ok then return { kind = 'error', message = tostring(request) } end
+    if status(thread) == 'dead' and sample then return { kind = 'levels', values = request } end
     if status(thread) == 'dead' then return { kind = 'done' } end
     return { kind = 'ask', ask = request }
 end
 
 io, os, package, require, load, loadfile, dofile, debug, coroutine = nil, nil, nil, nil, nil, nil, nil, nil, nil
-__source, __commands, __budget = nil, nil, nil
+__source, __commands, __budget, __sample = nil, nil, nil, nil

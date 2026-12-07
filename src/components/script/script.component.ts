@@ -1,5 +1,5 @@
 import { controlsSheet } from '../../shared/ui/controls.component.ts';
-import { html } from 'lit-html';
+import { html, svg } from 'lit-html';
 import { renderView, type RenderView } from '../../lib/lit.ts';
 import { merge, type Observable } from 'rxjs';
 import { distinctUntilChanged, filter, map, mergeMap, tap } from 'rxjs/operators';
@@ -14,6 +14,7 @@ import {
     type Script,
     type ScriptMode,
 } from '../../model/script.ts';
+import { hiddenLevel, LEVEL_BOX, type LevelView } from './level.ts';
 import css from './script.css?inline';
 
 const sheet = styleSheet(css);
@@ -21,9 +22,10 @@ const sheet = styleSheet(css);
 const PLACEHOLDERS: Readonly<Record<ScriptMode, string>> = {
     commands:
         'One command a line: place groovebox, wait 1, cd "filter 1", set cutoff 0.3. # starts a comment.',
-    lua: 'Lua: for i = 1, 8 do open("signal", { as = "S" .. i }) end',
-    fennel: 'Fennel: (for [i 1 8] (open :signal {:as (.. :S i)}))',
-    javascript: "JavaScript: windows('sketch').forEach(({ name }) => set(name, 'trails', 0.5))",
+    lua: 'Lua: for i = 1, 8 do open("signal", { as = "S" .. i }) end, or make a level: function level(t, inputs) return math.sin(t * math.pi * 2) * inputs.a end',
+    fennel: 'Fennel: (for [i 1 8] (open :signal {:as (.. :S i)})), or make a level: (fn _G.level [t inputs] (* t inputs.a))',
+    javascript:
+        "JavaScript: windows('sketch').forEach(({ name }) => set(name, 'trails', 0.5)), or make a level: function level(t, { a }) { return t * a }",
 };
 
 const MODES: readonly { readonly value: ScriptMode; readonly label: string }[] = [
@@ -56,7 +58,26 @@ const TEMPLATE = (mode: ScriptMode) =>
             autocomplete="off"
             autocapitalize="off"
         ></textarea>
+        <figure class="level" data-detail></figure>
         <slot name="session" data-detail></slot>`;
+
+const LEVEL = (view: LevelView) =>
+    view.shown
+        ? view.error === null
+            ? html`<svg
+                      viewBox="0 0 ${LEVEL_BOX.width} ${LEVEL_BOX.height}"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                  >
+                      ${svg`<path class="curve" d=${view.path} vector-effect="non-scaling-stroke"></path>
+                      <line class="now" x1=${view.at} x2=${view.at} y1="0" y2=${LEVEL_BOX.height} vector-effect="non-scaling-stroke"></line>`}
+                  </svg>
+                  <figcaption>
+                      <span class="bounds">${view.low} – ${view.high}</span>
+                      <output aria-label="level now">${view.value}</output>
+                  </figcaption>`
+            : html`<figcaption class="error" role="status">${view.error}</figcaption>`
+        : null;
 
 export class HksScript extends HTMLElement {
     readonly edits$: Observable<string>;
@@ -68,6 +89,8 @@ export class HksScript extends HTMLElement {
     private readonly rendering: RenderView<ScriptMode>;
     private readonly picker: HksSelect;
     private readonly options: RenderView<readonly SelectChoice[]>;
+    private readonly level: RenderView<LevelView>;
+    private readonly figure: HTMLElement;
 
     constructor() {
         super();
@@ -84,6 +107,8 @@ export class HksScript extends HTMLElement {
         this.picker = picker;
         this.options = renderOptions(picker);
         this.options.update(MODES);
+        this.figure = requireElement(shadow, '.level', HTMLElement);
+        this.level = renderView(this.figure, hiddenLevel, LEVEL);
         this.modes$ = fromElementEvent$(picker, 'change').pipe(
             mergeMap(() => (isScriptMode(picker.value) ? [picker.value] : [])),
         );
@@ -107,9 +132,17 @@ export class HksScript extends HTMLElement {
         );
     }
 
-    connect$(script$: Observable<Script>): Observable<void> {
+    connect$(script$: Observable<Script>, level$: Observable<LevelView>): Observable<void> {
         return merge(
             this.rendering.lifetime$,
+            this.level.lifetime$,
+            level$.pipe(
+                tap(view => {
+                    this.figure.hidden = !view.shown;
+                    this.level.update(view);
+                }),
+                map(() => undefined),
+            ),
             this.options.lifetime$,
             connectSelects$(this.shadow),
             script$.pipe(

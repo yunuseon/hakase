@@ -39,8 +39,9 @@ describe('a script', () => {
         const script = reduceScript(emptyScript, { kind: 'edit', text: 'ls' });
 
         expect(reduceScript(script, { kind: 'edit', text: 'ls' })).toBe(script);
-        expect(parseScript({ text: 'ls' })).toEqual({ text: 'ls', mode: 'commands' });
+        expect(parseScript({ text: 'ls' })).toEqual({ ...emptyScript, text: 'ls' });
         expect(parseScript({ text: 'play()', mode: 'lua' })).toEqual({
+            ...emptyScript,
             text: 'play()',
             mode: 'lua',
         });
@@ -54,12 +55,12 @@ describe('a script', () => {
             mode: 'lua',
         });
 
-        expect(lua).toEqual({ text: 'play()', mode: 'lua' });
+        expect(lua).toEqual({ ...emptyScript, text: 'play()', mode: 'lua' });
         expect(reduceScript(lua, { kind: 'mode', mode: 'lua' })).toBe(lua);
         expect(reduceScript(lua, { kind: 'load', script: { text: 'play()', mode: 'lua' } })).toBe(
             lua,
         );
-        expect(reduceScript(lua, { kind: 'load', script: emptyScript })).toBe(emptyScript);
+        expect(reduceScript(lua, { kind: 'load', script: emptyScript })).toEqual(emptyScript);
     });
 
     it('runs from the top, steps one line at a time and wraps, and stops', () => {

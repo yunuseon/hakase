@@ -1,6 +1,6 @@
 import type { LuaFactory } from 'wasmoon';
 import { startLua } from './lua.ts';
-import { failed, type ScriptRun } from './run.ts';
+import { failed, type Sampling, type ScriptRun } from './run.ts';
 
 const COMPILE = `package.preload.fennel = load(__fennel, '=fennel')
 local options = { filename = 'script', correlate = true, allowedGlobals = false }
@@ -25,6 +25,7 @@ export const startFennel = async (
     compiler: string,
     source: string,
     commands: readonly string[],
+    sampling: Sampling | null = null,
 ): Promise<ScriptRun> => {
     const engine = await factory.createEngine({ enableProxy: false, injectObjects: false });
 
@@ -34,7 +35,7 @@ export const startFennel = async (
         const compiled = compiledOf(engine.doStringSync(COMPILE));
 
         return compiled.ok
-            ? startLua(factory, ALIASES + compiled.out, commands)
+            ? startLua(factory, ALIASES + compiled.out, commands, sampling)
             : failed(compiled.out);
     } finally {
         engine.global.close();

@@ -2,7 +2,7 @@ import { newQuickJSAsyncWASMModuleFromVariant } from 'quickjs-emscripten-core';
 import variant from '@jitl/quickjs-wasmfile-release-asyncify';
 import { describe, expect, it } from 'vitest';
 import { startJavaScript } from './javascript.ts';
-import type { ScriptAnswer, ScriptAsk, ScriptStep } from './run.ts';
+import { sampledBy, type ScriptAnswer, type ScriptAsk, type ScriptStep } from './run.ts';
 
 const played = async (source: string) => {
     const run = await startJavaScript(() => newQuickJSAsyncWASMModuleFromVariant(variant), source, [
@@ -140,4 +140,36 @@ describe('a JavaScript script', () => {
             message: 'ran too long without asking hakase for anything',
         });
     }, 20_000);
+
+    describe('sampled as a level', () => {
+        const sampled = async (source: string, inputs: Record<string, number[]> = {}) =>
+            sampledBy(
+                await startJavaScript(
+                    () => newQuickJSAsyncWASMModuleFromVariant(variant),
+                    source,
+                    ['play'],
+                    { count: 4, inputs },
+                ),
+            );
+
+        it('reads level(t, inputs), declared any way, with nothing done', async () => {
+            expect(
+                await sampled(`play();\nconst level = (t, { a }) => t * 2 + a;`, {
+                    a: [1, 1, 1, 1],
+                }),
+            ).toEqual([1, 1.5, 2, 2.5]);
+            expect(await sampled('function level(t) { return t > 0.4; }')).toEqual([0, 0, 1, 1]);
+        });
+
+        it('is the same every time, random numbers included', async () => {
+            const source = 'const level = () => Math.random();';
+
+            expect(await sampled(source)).toEqual(await sampled(source));
+        });
+
+        it('says what is wrong instead of a level', async () => {
+            expect(await sampled('play();')).toMatch(/defines no level/);
+            expect(await sampled('const level = () => "x";')).toMatch(/gave no number/);
+        });
+    });
 });

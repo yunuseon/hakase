@@ -7,14 +7,35 @@ export type ScriptMode = (typeof SCRIPT_MODES)[number];
 export const isScriptMode = (value: unknown): value is ScriptMode =>
     SCRIPT_MODES.some(mode => mode === value);
 
-export type Script = { readonly text: string; readonly mode: ScriptMode };
+export const SCRIPT_INPUTS = ['a', 'b', 'c', 'd'] as const;
+
+export type ScriptInput = (typeof SCRIPT_INPUTS)[number];
+
+export const isScriptInput = (value: string): value is ScriptInput =>
+    SCRIPT_INPUTS.some(each => each === value);
+
+type ScriptSources = Readonly<Record<ScriptInput, string | null>>;
+
+export type Script = {
+    readonly text: string;
+    readonly mode: ScriptMode;
+    readonly sources: ScriptSources;
+};
 
 export type ScriptCommand =
     | { readonly kind: 'edit'; readonly text: string }
     | { readonly kind: 'mode'; readonly mode: ScriptMode }
-    | { readonly kind: 'load'; readonly script: Script };
+    | { readonly kind: 'load'; readonly script: Pick<Script, 'text' | 'mode'> }
+    | { readonly kind: 'source'; readonly param: ScriptInput; readonly source: string | null };
 
-export const emptyScript: Script = { text: '', mode: 'commands' };
+export type Sampling = {
+    readonly count: number;
+    readonly inputs: Readonly<Record<string, readonly number[]>>;
+};
+
+const unsourced: ScriptSources = { a: null, b: null, c: null, d: null };
+
+export const emptyScript: Script = { text: '', mode: 'commands', sources: unsourced };
 
 export const reduceScript = (script: Script, command: ScriptCommand): Script => {
     switch (command.kind) {
@@ -25,15 +46,30 @@ export const reduceScript = (script: Script, command: ScriptCommand): Script => 
         case 'load':
             return command.script.text === script.text && command.script.mode === script.mode
                 ? script
-                : command.script;
+                : { ...script, text: command.script.text, mode: command.script.mode };
+        case 'source':
+            return script.sources[command.param] === command.source
+                ? script
+                : { ...script, sources: { ...script.sources, [command.param]: command.source } };
     }
 };
+
+const sourcesOf = (value: unknown): ScriptSources =>
+    typeof value === 'object' && value !== null
+        ? {
+              a: 'a' in value && typeof value.a === 'string' ? value.a : null,
+              b: 'b' in value && typeof value.b === 'string' ? value.b : null,
+              c: 'c' in value && typeof value.c === 'string' ? value.c : null,
+              d: 'd' in value && typeof value.d === 'string' ? value.d : null,
+          }
+        : unsourced;
 
 export const parseScript = (value: unknown): Script =>
     typeof value === 'object' && value !== null && 'text' in value && typeof value.text === 'string'
         ? {
               text: value.text,
               mode: 'mode' in value && isScriptMode(value.mode) ? value.mode : 'commands',
+              sources: sourcesOf('sources' in value ? value.sources : null),
           }
         : emptyScript;
 
@@ -46,11 +82,11 @@ const SHARE_KEYS: Readonly<Record<ScriptMode, string>> = {
 
 export const MAX_SHARED = 64_000;
 
-export const scriptHash = ({ text, mode }: Script): string =>
+export const scriptHash = ({ text, mode }: Pick<Script, 'text' | 'mode'>): string =>
     `#${SHARE_KEYS[mode]}${toBase64Url(text)}`;
 
-export const parseScriptHash = (hash: string): Script | null =>
-    SCRIPT_MODES.reduce<Script | null>((found, mode) => {
+export const parseScriptHash = (hash: string): Pick<Script, 'text' | 'mode'> | null =>
+    SCRIPT_MODES.reduce<Pick<Script, 'text' | 'mode'> | null>((found, mode) => {
         const key = `#${SHARE_KEYS[mode]}`;
         const text =
             found === null && hash.startsWith(key) ? fromBase64Url(hash.slice(key.length)) : null;

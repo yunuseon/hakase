@@ -1,4 +1,4 @@
-import { merge, type Observable } from 'rxjs';
+import { merge, of, type Observable } from 'rxjs';
 import { distinctUntilChanged, map, mergeMap } from 'rxjs/operators';
 import { inputsFor } from './declarations.ts';
 import { stepOfDocument, type DocumentAction } from './documents.ts';
@@ -10,7 +10,7 @@ import { persisted$, snapshotOf } from './graph/persistence.graph.ts';
 import { projectionsOf } from './graph/projections.graph.ts';
 import { timekeepingOf } from './graph/timekeeping.graph.ts';
 import { documentActionsOf } from './input-actions.ts';
-import type { PictureFrames, Ports } from './ports.ts';
+import type { PictureFrames, Ports, ScriptLevels } from './ports.ts';
 import type { Received } from './recording.ts';
 import type { AppSignal } from './protocol.ts';
 import { restoreState } from './state-store.ts';
@@ -22,6 +22,7 @@ type Drives = {
     readonly documentActions$: Observable<DocumentAction>;
     readonly workspaceActions$: Observable<WorkspaceAction>;
     readonly pictureFrames$: PictureFrames;
+    readonly scriptLevels$?: ScriptLevels;
 };
 
 export const coreOf = ({
@@ -30,6 +31,7 @@ export const coreOf = ({
     documentActions$,
     workspaceActions$,
     pictureFrames$,
+    scriptLevels$ = () => of('no script can be sampled here'),
 }: Drives) => {
     const stored = restoreState(inputsFor, ports.storage);
     const history$ = historyOf(
@@ -46,7 +48,7 @@ export const coreOf = ({
         documentActions$.pipe(map((action): Received => ({ kind: 'document', action }))),
         workspaceActions$.pipe(map((action): Received => ({ kind: 'workspace', action }))),
     );
-    const levels = levelsOf({ ...projected, ...timekeeping, pictureFrames$, ports });
+    const levels = levelsOf({ ...projected, ...timekeeping, pictureFrames$, scriptLevels$, ports });
     const mix = mixOf({ ...projected, ...timekeeping, ...levels });
     const watched = {
         inputs: inputs$,
