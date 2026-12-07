@@ -1887,6 +1887,19 @@ together:
   so undone steps are already gone from it and one ⌘Z takes the recording
   back.
 
+**Option says the command.** Hold Option (Alt) over any control of a
+window and `hks-said-tip` (workspace chrome, screen space, no pointer events)
+shows the line that sets it to what it holds now, `set "voice 1".humanise 1`;
+a control another state plays says what plays it instead, since `set` would
+refuse it, and an action row says `cd` and `press`. No program learned of it:
+every `hks-properties` row already carries `data-part` and every window
+`data-process`, so the tip reads both off the pointer's composed path, and
+`partLines` (`spoken.ts`) prints the row from the surface the window
+published, with the same `valuesOf` a step's lines use. Option alone, with no
+row under the pointer, shows nothing; letting go, or the page hiding, takes
+it away. The tip turns to the other side of the pointer near an edge
+(`placedAt`), measured as it is drawn.
+
 ## Stores: shared or separate state, per window
 
 Every program's state lives in **named stores**, and every process is **bound**

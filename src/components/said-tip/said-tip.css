@@ -1,0 +1,26 @@
+:host {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    pointer-events: none;
+}
+
+.tip {
+    position: absolute;
+    display: none;
+    max-inline-size: min(calc(var(--spacing) * 120), calc(100vw - var(--space-6)));
+    padding: var(--space-1-5) var(--space-2-5);
+    overflow: hidden;
+    font: var(--text-xs) / 1.5 var(--font-mono);
+    color: var(--ink);
+    text-overflow: ellipsis;
+    white-space: pre;
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elevation-raised);
+}
+
+:host([data-shown]) .tip {
+    display: block;
+}

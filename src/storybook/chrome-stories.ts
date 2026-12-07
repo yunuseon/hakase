@@ -32,6 +32,8 @@ import { HksWelcome } from '../components/welcome/welcome.component.ts';
 import { HksGallery } from '../components/gallery/gallery.component.ts';
 import { HksTerminal } from '../components/terminal/terminal.component.ts';
 import { HksNotice } from '../components/notice/notice.component.ts';
+import { HksSaidTip } from '../components/said-tip/said-tip.component.ts';
+import type { TipView } from '../components/said-tip/said-tip.ts';
 import { HksCaption } from '../components/caption/caption.component.ts';
 import type { NoticeView } from '../components/notice/notice.ts';
 import { NOTICE_MS } from '../notices.ts';
@@ -601,6 +603,42 @@ export const chromeStories: readonly Story[] = [
                     }),
                 ),
                 events$: caption.changes$.pipe(map(ask => recorded(ask.kind, ask))),
+            };
+        },
+    },
+    {
+        id: 'said-tip',
+        title: 'Said tip',
+        group: 'Workspace',
+        description:
+            'Hold Option (Alt) over any control in a window and this says the command that sets it to what it holds now, the line a script or the terminal would use; a control another state plays says what plays it. Here it cycles through three.',
+        elements: ['hks-said-tip'],
+        variants: normal,
+        controls: [],
+        defaults,
+        height: 160,
+        action: null,
+        code: "const tip = new HksSaidTip();\nconst lifetime$ = tip.connect$(view$); // from tip.pointed$, the window's surface and partLines",
+        create: () => {
+            const element = new HksSaidTip();
+            const lines: readonly (readonly string[])[] = [
+                ['set "voice 1".humanise 1'],
+                ['set "sketch 1".theme ice'],
+                ['# follows, so set cannot reach it: strength ← Rhythm ← Swell'],
+            ];
+
+            return {
+                element,
+                run$: element.connect$(
+                    timer(0, 1600).pipe(
+                        map((index): TipView => ({
+                            lines: lines[index % lines.length] ?? [],
+                            x: 24,
+                            y: 24,
+                        })),
+                    ),
+                ),
+                events$: EMPTY,
             };
         },
     },

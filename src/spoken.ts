@@ -11,7 +11,7 @@ export type Surfaces = ReadonlyMap<ProcessId, readonly Section[]>;
 
 export type Spoken = ReadonlyMap<string, string>;
 
-const windowWord = (workspace: Workspace, id: ProcessId) => {
+export const windowWord = (workspace: Workspace, id: ProcessId) => {
     const name = namedWindows(workspace).find(each => each.id === id)?.name;
 
     return name === undefined ? undefined : quoted(name);
@@ -191,3 +191,21 @@ export const recordingsIn = (recordings: Recordings, store: StoreId, seq: number
     recordings.has(store)
         ? new Map([...recordings].filter(([id]) => id !== store))
         : new Map(recordings).set(store, seq);
+
+export const partLines = (
+    sections: readonly Section[],
+    window: string,
+    part: string,
+): readonly string[] => {
+    const property = sections.flatMap(section => section.properties).find(({ id }) => id === part);
+
+    if (property === undefined) {
+        return [];
+    }
+    if ('driven' in property && property.driven !== undefined) {
+        return [`# follows, so set cannot reach it: ${property.driven.chain}`];
+    }
+    return property.kind === 'action'
+        ? [`cd ${window}`, `press ${property.id}`]
+        : valuesOf(property).map(([setting, value]) => `set ${window}.${setting} ${said(value)}`);
+};

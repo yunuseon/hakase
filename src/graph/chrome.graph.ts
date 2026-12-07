@@ -21,6 +21,9 @@ import { HksGallery } from '../components/gallery/gallery.component.ts';
 import { HksTerminal } from '../components/terminal/terminal.component.ts';
 import { HksNotice } from '../components/notice/notice.component.ts';
 import { HksCaption } from '../components/caption/caption.component.ts';
+import { HksSaidTip } from '../components/said-tip/said-tip.component.ts';
+import { hiddenTip, type TipView } from '../components/said-tip/said-tip.ts';
+import { partLines, windowWord } from '../spoken.ts';
 import { noticed, quiet } from '../components/notice/notice.ts';
 import { NOTICE_MS, noticeOf } from '../notices.ts';
 import type { TerminalGraph } from './terminal.graph.ts';
@@ -110,6 +113,10 @@ export const mountChrome = () => {
     caption.slot = 'chrome';
     canvas.append(caption);
 
+    const tip = new HksSaidTip();
+    tip.slot = 'chrome';
+    canvas.append(tip);
+
     const framing$ = combineLatest([
         viewport$,
         observeResize$(navigator).pipe(startWith(null)),
@@ -136,6 +143,7 @@ export const mountChrome = () => {
         terminal,
         notice,
         caption,
+        tip,
         framing$,
     };
 };
@@ -152,7 +160,7 @@ type Shown = Chrome &
     Pick<StateMode, 'mode$' | 'wiringView$'> &
     Pick<PreviewsGraph, 'previews$' | 'previewAt$'> &
     Pick<SoundState, 'listening$'> &
-    Pick<TerminalGraph, 'terminalView$' | 'captionView$'>;
+    Pick<TerminalGraph, 'terminalView$' | 'captionView$' | 'surfaces$'>;
 
 export const connectChrome$ = ({
     canvas,
@@ -173,6 +181,8 @@ export const connectChrome$ = ({
     captionView$,
     notice,
     caption,
+    tip,
+    surfaces$,
     paletteOpen$,
     drawing$,
     workspace$,
@@ -203,6 +213,26 @@ export const connectChrome$ = ({
         welcome.connect$(workspace$.pipe(map(({ processes }) => welcomeOf(processes.length)))),
         terminal.connect$(terminalView$),
         caption.connect$(captionView$),
+        tip.connect$(
+            combineLatest([tip.pointed$, workspace$, surfaces$]).pipe(
+                map(([pointed, workspace, surfaces]): TipView => {
+                    const window =
+                        pointed === null ? undefined : windowWord(workspace, pointed.process);
+
+                    return pointed === null || window === undefined
+                        ? hiddenTip
+                        : {
+                              lines: partLines(
+                                  surfaces.get(pointed.process) ?? [],
+                                  window,
+                                  pointed.part,
+                              ),
+                              x: pointed.x,
+                              y: pointed.y,
+                          };
+                }),
+            ),
+        ),
         notice.connect$(
             history$.pipe(
                 pairwise(),

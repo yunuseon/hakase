@@ -15,7 +15,7 @@ import { emptyBlueprints } from './blueprints.ts';
 import { startTimeline } from './timeline.ts';
 import { defaultWorkspace, type WorkspaceAction } from './workspace.ts';
 import { DEFAULT_ROOM } from './model/room.ts';
-import { heardIn, linesOfStep, startHeard, type Surfaces } from './spoken.ts';
+import { heardIn, linesOfStep, partLines, startHeard, type Surfaces } from './spoken.ts';
 import type { Section } from './shared/properties.ts';
 import { said, type Request, type World } from './language.ts';
 import { workspaceOf } from './documents.ts';
@@ -229,5 +229,38 @@ describe('a said step, said again', () => {
             to: id,
             change: { id: 'depth', value: 0.2 },
         });
+    });
+});
+
+describe('a control, said', () => {
+    it('is the line that sets it to what it holds now', () => {
+        expect(partLines(panel(0.25), '"signal 1"', 'depth')).toEqual([
+            'set "signal 1".depth 0.25',
+        ]);
+        expect(partLines(panel(0.25), '"signal 1"', 'wave')).toEqual([]);
+    });
+
+    it('says what plays a driven control instead, and an action is pressed', () => {
+        const [section] = panel(0.25);
+        const driven: readonly Section[] =
+            section === undefined
+                ? []
+                : [
+                      {
+                          ...section,
+                          properties: [
+                              ...section.properties.map(property => ({
+                                  ...property,
+                                  driven: { why: 'k1', chain: 'depth ← Swing' },
+                              })),
+                              { kind: 'action', id: 'reset', label: 'reset' },
+                          ],
+                      },
+                  ];
+
+        expect(partLines(driven, 'Pond', 'depth')).toEqual([
+            '# follows, so set cannot reach it: depth ← Swing',
+        ]);
+        expect(partLines(driven, 'Pond', 'reset')).toEqual(['cd Pond', 'press reset']);
     });
 });
