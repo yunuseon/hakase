@@ -764,3 +764,24 @@ describe('the links', () => {
         ).toBe(false);
     });
 });
+
+describe('a window opened under a name', () => {
+    it('gets a new state of that name, which the session that asked remembers', () => {
+        const history = run(fresh(), [
+            act({
+                kind: 'launch',
+                program: 'voice',
+                size: { width: 300, height: 300 },
+                viewport,
+                as: { name: 'Bass', session: 'terminal' },
+            }),
+        ]);
+        const opened = history.present.workspace.processes.at(-1);
+        const store = history.present.registry.stores.find(({ id }) => id === opened?.store);
+
+        expect(opened?.program).toBe('voice');
+        expect(store).toMatchObject({ program: 'voice', name: 'Bass', kept: true });
+        expect(store?.id).not.toBe('voice');
+        expect(history.present.terminals.get('terminal')?.names).toEqual({ bass: store?.id });
+    });
+});

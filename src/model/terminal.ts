@@ -132,18 +132,40 @@ export const reduceTerminal = (terminal: Terminal, event: TerminalEvent): Termin
     }
 };
 
-export type Session = { readonly at: string | null; readonly history: readonly string[] };
+export type Session = {
+    readonly at: string | null;
+    readonly history: readonly string[];
+    readonly names: Readonly<Record<string, string>>;
+};
 
 export type SessionCommand =
     | { readonly kind: 'cd'; readonly at: string | null }
-    | { readonly kind: 'remember'; readonly text: string };
+    | { readonly kind: 'remember'; readonly text: string }
+    | { readonly kind: 'name'; readonly name: string; readonly store: string };
 
-export const emptySession: Session = { at: null, history: [] };
+export const emptySession: Session = { at: null, history: [], names: {} };
+
+export const nameKey = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
+
+export const namedIn = ({ names }: Pick<Session, 'names'>, name: string): string | undefined =>
+    Object.entries(names).find(([each]) => each === nameKey(name))?.[1];
 
 export const reduceSession = (session: Session, command: SessionCommand): Session => {
     switch (command.kind) {
         case 'cd':
             return command.at === session.at ? session : { ...session, at: command.at };
+        case 'name':
+            return namedIn(session, command.name) === command.store
+                ? session
+                : {
+                      ...session,
+                      names: Object.fromEntries([
+                          ...Object.entries(session.names).filter(
+                              ([name]) => name !== nameKey(command.name),
+                          ),
+                          [nameKey(command.name), command.store],
+                      ]),
+                  };
         case 'remember': {
             const text = command.text.trim();
 
@@ -169,7 +191,18 @@ export const parseSession = (value: unknown): Session => {
             ? value.history.filter(each => typeof each === 'string').slice(-HISTORY)
             : [];
 
-    return { at: typeof at === 'string' ? at : null, history };
+    const names =
+        typeof value === 'object' &&
+        value !== null &&
+        'names' in value &&
+        typeof value.names === 'object' &&
+        value.names !== null
+            ? Object.entries(value.names).flatMap(([name, store]): [string, string][] =>
+                  typeof store === 'string' ? [[nameKey(name), store]] : [],
+              )
+            : [];
+
+    return { at: typeof at === 'string' ? at : null, history, names: Object.fromEntries(names) };
 };
 
 export type Terminals = ReadonlyMap<string, Terminal>;

@@ -33,6 +33,7 @@ const bootstrap = () => {
             import.meta.env.DEV ? consoleRuns$ : EMPTY,
             defer(() => terminal.terminalRuns$),
         ),
+        defer(() => terminal.terminalOpens$),
     );
 
     // The cycle: windows open from the history their own output folds. Every back edge is read lazily, here and nowhere else.

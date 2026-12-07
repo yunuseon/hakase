@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     closedTerminal,
     emptySession,
+    namedIn,
     parseSession,
     reduceSession,
     reduceTerminal,
@@ -84,6 +85,19 @@ describe('the terminal', () => {
 });
 
 describe("a terminal's session", () => {
+    it('remembers the names it gave, and reads them back from storage', () => {
+        const named = reduceSession(emptySession, {
+            kind: 'name',
+            name: 'Bass  Line',
+            store: 'voice-7',
+        });
+
+        expect(named.names).toEqual({ 'bass line': 'voice-7' });
+        expect(namedIn(named, 'BASS LINE')).toBe('voice-7');
+        expect(parseSession(JSON.parse(JSON.stringify(named)))).toEqual(named);
+        expect(parseSession({ at: null, history: [], names: { x: 3 } }).names).toEqual({});
+    });
+
     it('remembers commands without repeats, and moves with cd', () => {
         const session = [
             { kind: 'remember', text: 'ls' },
@@ -93,7 +107,7 @@ describe("a terminal's session", () => {
         ] as const;
         const done = session.reduce(reduceSession, emptySession);
 
-        expect(done).toEqual({ at: 'sketch-4', history: ['fit', 'ls'] });
+        expect(done).toEqual({ at: 'sketch-4', history: ['fit', 'ls'], names: {} });
         expect(reduceSession(done, { kind: 'cd', at: 'sketch-4' })).toBe(done);
         expect(reduceSession(done, { kind: 'remember', text: 'ls' })).toBe(done);
     });
@@ -102,6 +116,7 @@ describe("a terminal's session", () => {
         expect(parseSession({ at: 'sketch-4', history: ['ls', 3] })).toEqual({
             at: 'sketch-4',
             history: ['ls'],
+            names: {},
         });
         expect(parseSession('nonsense')).toEqual(emptySession);
     });

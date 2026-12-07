@@ -239,8 +239,9 @@ export const terminalOf = ({
         ),
     ).pipe(
         withLatestFrom(world$),
-        map(([{ key, speaker, pinned, ask }, world]): Heard => {
-            const session = world.documents.terminals.get(key) ?? emptySession;
+        map(([{ key, speaker, pinned, ask }, everything]): Heard => {
+            const session = everything.documents.terminals.get(key) ?? emptySession;
+            const world = { ...everything, names: session.names };
             const context: Context =
                 pinned === undefined
                     ? { at: session.at, speaker }
@@ -392,6 +393,15 @@ export const terminalOf = ({
         mergeMap(({ requests }) => requests),
         share(),
     );
+    const opens$ = heard$.pipe(
+        mergeMap(({ key, requests }) =>
+            requests.flatMap(request =>
+                request.kind === 'open'
+                    ? [{ program: request.program, as: { name: request.name, session: key } }]
+                    : [],
+            ),
+        ),
+    );
 
     return {
         captionView$,
@@ -405,6 +415,7 @@ export const terminalOf = ({
                     : [],
             ),
         ),
+        terminalOpens$: opens$,
         terminalRuns$: requests$.pipe(
             mergeMap(request =>
                 request.kind === 'run' ? [{ id: request.id, text: request.text }] : [],

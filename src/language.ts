@@ -8,6 +8,7 @@ import { asPaint } from './settings.ts';
 import { settingsKey } from './stores.ts';
 import { storeInputOf } from './inputs.ts';
 import { waitOf } from './model/script.ts';
+import { namedIn, type Session } from './model/terminal.ts';
 import { actionsOf, pressedOf, shownOf, settingsOf, toldOf } from './model/surface.ts';
 import type { PropertyChange, Section } from './shared/properties.ts';
 import { isPedalKind, PEDALS } from './pedals.ts';
@@ -34,6 +35,7 @@ export type Request =
     | { readonly kind: 'told'; readonly to: ProcessId; readonly change: PropertyChange }
     | { readonly kind: 'workspace'; readonly action: WorkspaceAction }
     | { readonly kind: 'cd'; readonly at: ProcessId | null }
+    | { readonly kind: 'open'; readonly program: ProgramId; readonly name: string }
     | { readonly kind: 'caption'; readonly text: string };
 
 export type Reply = { readonly lines: readonly string[]; readonly error: boolean };
@@ -51,6 +53,7 @@ export type World = {
     >;
     readonly now: number;
     readonly steps: { readonly labels: readonly string[]; readonly cursor: number };
+    readonly names?: Session['names'];
 };
 
 type Arg =
@@ -94,10 +97,13 @@ export const COMMANDS: readonly Spec[] = [
     spec('stores', ['program'], 'stores [program]', 'the states, of one program or all'),
     spec('programs', [], 'programs', 'every program that can be opened'),
     spec('blueprints', [], 'blueprints', 'every blueprint that can be placed'),
-    spec('open', ['program'], 'open <program>', 'open a new window of a program', [
-        'new',
-        'launch',
-    ]),
+    spec(
+        'open',
+        ['program'],
+        'open <program> [as <name>]',
+        'open a window; as gives it a new state of that name',
+        ['new', 'launch'],
+    ),
     spec('close', ['windows'], 'close <window>…', 'close windows by name, state or id', ['quit']),
     spec(
         'place',
@@ -192,18 +198,46 @@ export const namedWindows = ({ processes, stores }: Workspace): readonly Named[]
         front: focused,
     }));
 
+const storeNamed = (world: World, word: string): StoreId | undefined => {
+    const store = world.names === undefined ? undefined : namedIn({ names: world.names }, word);
+
+    return world.workspace.stores.some(({ id }) => id === store) ? store : undefined;
+};
+
+const windowsOn = (world: World, store: StoreId): readonly Named[] => {
+    const shown = new Set(
+        world.workspace.processes.filter(each => each.store === store).map(({ id }) => id),
+    );
+
+    return namedWindows(world.workspace).filter(({ id }) => shown.has(id));
+};
+
 const windowsCalled = (world: World, word: string): readonly Named[] => {
     const wanted = norm(word);
     const all = namedWindows(world.workspace);
     const exact = all.filter(({ id, name }) => id === word || norm(name) === wanted);
+    const store = storeNamed(world, word);
 
     return exact.length > 0
         ? exact
-        : all.filter(({ store, program }) => norm(store) === wanted || program === wanted);
+        : store !== undefined
+          ? windowsOn(world, store)
+          : all.filter(({ store, program }) => norm(store) === wanted || program === wanted);
 };
 
-const windowCalled = (world: World, word: string): Named | undefined =>
-    namedWindows(world.workspace).find(({ id, name }) => id === word || norm(name) === norm(word));
+const windowCalled = (world: World, word: string): Named | undefined => {
+    const exact = namedWindows(world.workspace).find(
+        ({ id, name }) => id === word || norm(name) === norm(word),
+    );
+    const store = storeNamed(world, word);
+    const showing = namedWindows(world.workspace).filter(({ store }) => norm(store) === norm(word));
+
+    return (
+        exact ??
+        (store === undefined ? undefined : windowsOn(world, store)[0]) ??
+        (showing.length === 1 ? showing[0] : undefined)
+    );
+};
 
 const surfaceAt = (world: World, target: string) =>
     [...target]
@@ -358,12 +392,15 @@ const storesCalled = (world: World, word: string): readonly StoreEntry[] => {
     const window = namedWindows(world.workspace).find(({ name }) => norm(name) === wanted);
     const shown = processes.find(({ id }) => id === window?.id)?.store;
     const byWindow = stores.filter(({ id }) => id === shown);
+    const named = stores.filter(({ id }) => id === storeNamed(world, word));
 
     return byId.length > 0
         ? byId
-        : byWindow.length > 0
-          ? byWindow
-          : stores.filter(({ name }) => norm(name) === wanted);
+        : named.length > 0
+          ? named
+          : byWindow.length > 0
+            ? byWindow
+            : stores.filter(({ name }) => norm(name) === wanted);
 };
 
 const several = (world: World, word: string, found: readonly StoreEntry[]): string => {
@@ -1118,11 +1155,27 @@ export const said = (text: string, world: World, context: Context = SESSION): Sa
         case 'blueprints':
             return ok([], ...world.blueprints.map(({ name }) => name));
         case 'open': {
-            const program = programCalled(tail);
+            const as = rest.findIndex(each => norm(each) === 'as');
+            const asked = as < 0 ? tail : rest.slice(0, as).join(' ');
+            const name =
+                as < 0
+                    ? ''
+                    : rest
+                          .slice(as + 1)
+                          .join(' ')
+                          .trim();
+            const program = programCalled(asked);
 
             return program === null
-                ? refused(`no program ${tail}; programs lists them`)
-                : ok([{ kind: 'run', id: `launch:${program}`, text: null }], `opened ${program}`);
+                ? refused(`no program ${asked}; programs lists them`)
+                : as >= 0 && name === ''
+                  ? refused('open <program> as <name>; the name is missing')
+                  : name === ''
+                    ? ok(
+                          [{ kind: 'run', id: `launch:${program}`, text: null }],
+                          `opened ${program}`,
+                      )
+                    : ok([{ kind: 'open', program, name }], `opened ${program} as ${name}`);
         }
         case 'close': {
             const found = rest.map(name => ({ name, windows: windowsCalled(world, name) }));

@@ -163,6 +163,36 @@ describe('the command language', () => {
         ]);
     });
 
+    it('opens a window on a state of its own name, and a name the session gave settles which state', () => {
+        expect(said('open voice as "Bass line"', world).requests).toEqual([
+            { kind: 'open', program: 'voice', name: 'Bass line' },
+        ]);
+        expect(said('open voice as', world).reply.error).toBe(true);
+        expect(said('open voice', world).requests).toEqual([
+            { kind: 'run', id: 'launch:voice', text: null },
+        ]);
+        const twice: World = {
+            ...world,
+            workspace: {
+                ...world.workspace,
+                stores: [...world.workspace.stores, store('store-9', 'filter', 'Tone')],
+            },
+            names: { tone: 'store-9' },
+        };
+
+        expect(said('set tone.cutoff 0.3', twice).requests).toEqual([
+            {
+                kind: 'document',
+                action: {
+                    kind: 'pedals',
+                    store: 'store-9',
+                    command: { kind: 'value', name: 'cutoff', value: 0.3 },
+                },
+            },
+        ]);
+        expect(said('set tone.cutoff 0.3', { ...twice, names: {} }).reply.error).toBe(true);
+    });
+
     it('plays a clock only if it is paused, and pauses it only if it plays', () => {
         expect(said('play', world).requests).toHaveLength(1);
         expect(said('play groove', world)).toEqual({

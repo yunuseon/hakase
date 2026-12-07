@@ -17,7 +17,7 @@ import {
     type DrawingAction,
 } from '../components/section-drawing/section-drawing.ts';
 import { visibleViewport$ } from '../lib/rx.ts';
-import { isProgramId } from '../protocol.ts';
+import { isProgramId, type ProgramId } from '../protocol.ts';
 import { programOf } from '../programs.ts';
 import type { WorkspaceAction } from '../workspace.ts';
 import type { Chrome } from './chrome.graph.ts';
@@ -36,6 +36,10 @@ export const intentsOf = (
         'canvas' | 'toolbar' | 'navigator' | 'palette' | 'selection' | 'sectionDrawing' | 'framing$'
     >,
     runs$: Observable<{ readonly id: string; readonly text: string | null }>,
+    opens$: Observable<{
+        readonly program: ProgramId;
+        readonly as: { readonly name: string; readonly session: string };
+    }>,
 ) => {
     const picked$ = merge(palette.picks$, runs$).pipe(
         mergeMap(({ id, text }) => {
@@ -56,20 +60,26 @@ export const intentsOf = (
     );
 
     const launches$ = merge(
-        toolbar.launches$,
-        picked$.pipe(mergeMap(picked => (picked.kind === 'launch' ? of(picked.program) : EMPTY))),
+        merge(
+            toolbar.launches$,
+            picked$.pipe(
+                mergeMap(picked => (picked.kind === 'launch' ? of(picked.program) : EMPTY)),
+            ),
+        ).pipe(map(id => ({ id, as: undefined }))),
+        opens$.pipe(map(({ program, as }) => ({ id: program, as }))),
     ).pipe(
-        mergeMap(id => {
+        mergeMap(({ id, as }) => {
             const program = isProgramId(id) ? programOf(id) : undefined;
 
-            return program === undefined ? EMPTY : of(program);
+            return program === undefined ? EMPTY : of({ program, as });
         }),
         withLatestFrom(visibleViewport$),
-        map(([program, { left, top, width, height }]): WorkspaceAction => ({
+        map(([{ program, as }, { left, top, width, height }]): WorkspaceAction => ({
             kind: 'launch',
             program: program.id,
             size: program.size,
             viewport: { left, top, width, height },
+            ...(as === undefined ? {} : { as }),
         })),
     );
 

@@ -673,13 +673,35 @@ export const reduceDocuments =
             case 'workspace': {
                 const before = workspaceOf(documents);
                 const workspace = reduceWorkspace(before, action.action, inputsFor, seq);
+                const opened =
+                    action.action.kind === 'launch' && workspace !== before
+                        ? workspace.processes.at(-1)
+                        : undefined;
+                const named =
+                    action.action.kind === 'launch' && action.action.as !== undefined && opened
+                        ? { ...action.action.as, store: opened.store }
+                        : undefined;
+                const after =
+                    workspace === before
+                        ? documents
+                        : copiesOf(documents.registry.stores, workspace.stores).reduce(
+                              withEvent,
+                              withWorkspace(documents, workspace),
+                          );
 
-                return workspace === before
-                    ? documents
-                    : copiesOf(documents.registry.stores, workspace.stores).reduce(
-                          withEvent,
-                          withWorkspace(documents, workspace),
-                      );
+                return named === undefined
+                    ? after
+                    : {
+                          ...after,
+                          terminals: commanded(
+                              after.terminals,
+                              named.session,
+                              emptySession,
+                              reduceSession,
+                              { kind: 'name', name: named.name, store: named.store },
+                              seq,
+                          ),
+                      };
             }
             case 'stores': {
                 const registry = reduceRegistry(

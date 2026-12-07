@@ -135,6 +135,7 @@ export type WorkspaceAction =
           readonly viewport: Extent & { readonly left?: number; readonly top?: number };
           readonly camera?: Camera;
           readonly at?: Point;
+          readonly as?: { readonly name: string; readonly session: StoreId };
       }
     | { readonly kind: 'pan'; readonly dx: number; readonly dy: number }
     | { readonly kind: 'tidy' }
@@ -729,17 +730,21 @@ const step = (
         case 'launch': {
             const launched = workspace.launched + 1;
             const frame = { ...launchFrame(workspace, action), z: 0 };
-            const own = HOLDING[action.program]?.sharing === 'private';
-            const store: StoreEntry = own
-                ? {
-                      id: `${action.program}-${tag(launched)}`,
-                      program: action.program,
-                      name: `${isConverterKind(action.program) ? converterTitle(action.program) : action.program} ${launched}`,
-                      kept: false,
-                      copy: null,
-                      clock: null,
-                  }
-                : mainStore(action.program);
+            const holds = HOLDING[action.program] !== null;
+            const named = holds && action.as !== undefined;
+            const store: StoreEntry =
+                named || HOLDING[action.program]?.sharing === 'private'
+                    ? {
+                          id: `${action.program}-${tag(launched)}`,
+                          program: action.program,
+                          name:
+                              action.as?.name ??
+                              `${isConverterKind(action.program) ? converterTitle(action.program) : action.program} ${launched}`,
+                          kept: named,
+                          copy: null,
+                          clock: null,
+                      }
+                    : mainStore(action.program);
             const process = {
                 id: `${action.program}-${tag(launched)}`,
                 program: action.program,
