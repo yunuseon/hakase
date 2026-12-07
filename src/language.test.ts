@@ -47,6 +47,7 @@ const world: World = {
         paintings: new Map(),
         settings: new Map(),
         terminals: new Map(),
+        notes: new Map(),
     },
     now: Date.UTC(2026, 11, 6, 12),
     steps: { labels: ['Opened sketch', 'Placed blueprint Groovebox'], cursor: 2 },

@@ -55,9 +55,186 @@ const workspaceLines = (action: WorkspaceAction, before: Workspace, after: Works
             return [`rename ${storeWord(before, action.store)} ${action.name}`];
         case 'tidy':
             return ['tidy'];
+        case 'fold': {
+            const window = windowWord(after, action.id);
+
+            return window === undefined ? [] : [`fold ${window}`];
+        }
+        case 'bind-store':
+        case 'add-store': {
+            const window = windowWord(after, action.id);
+            const to =
+                action.kind === 'add-store'
+                    ? action.copy
+                        ? 'fork'
+                        : 'new'
+                    : storeWord(after, action.store);
+
+            return window === undefined ? [] : [`bind ${window} ${to}`];
+        }
+        case 'remove-store':
+            return [`remove ${storeWord(before, action.store)}`];
         default:
             return [];
     }
+};
+
+const MOVES = new Set(['move', 'resize', 'frame']);
+
+const number = (value: number) => String(Math.round(value * 100) / 100);
+
+const framedLines = (before: Workspace, after: Workspace): readonly (readonly [string, string])[] =>
+    after.processes.flatMap(({ id, frame }) => {
+        const was = before.processes.find(process => process.id === id)?.frame;
+        const window = windowWord(after, id);
+
+        if (
+            was === undefined ||
+            window === undefined ||
+            (was.x === frame.x &&
+                was.y === frame.y &&
+                was.width === frame.width &&
+                was.height === frame.height)
+        ) {
+            return [];
+        }
+        const size =
+            was.width === frame.width && was.height === frame.height
+                ? ''
+                : ` ${number(frame.width)} ${number(frame.height)}`;
+
+        return [[`frame:${id}`, `move ${window} ${number(frame.x)} ${number(frame.y)}${size}`]];
+    });
+
+const pointWord = ({ x, y }: { readonly x: number; readonly y: number }) =>
+    `${number(x)},${number(y)}`;
+
+const inside = (
+    key: string,
+    window: string,
+    line: string,
+): readonly (readonly [string, string])[] => [
+    [`${key}:in`, `cd ${window}`],
+    [key, line],
+    [`${key}:out`, 'cd ..'],
+];
+
+const shownIn = (workspace: Workspace, store: StoreId) => {
+    const id = workspace.processes.find(process => process.store === store)?.id;
+
+    return id === undefined ? undefined : windowWord(workspace, id);
+};
+
+const plain = (word: string) => !word.startsWith('#') && !word.startsWith('!');
+
+const capturedLines = (
+    { seq, action }: { readonly seq: number; readonly action: DocumentAction },
+    strokes: ReadonlyMap<number, number>,
+    actions: readonly { readonly seq: number; readonly action: DocumentAction }[],
+    before: Documents,
+    after: Workspace,
+): readonly (readonly [string, string])[] => {
+    if (action.kind !== 'paintings' && action.kind !== 'tickets' && action.kind !== 'notes') {
+        return [];
+    }
+    const window = shownIn(after, action.store);
+
+    if (window === undefined) {
+        return [];
+    }
+    const { command } = action;
+
+    switch (command.kind) {
+        case 'stroke': {
+            const first = strokes.get(seq);
+            const points = actions.flatMap(each =>
+                strokes.get(each.seq) === first &&
+                each.action.kind === 'paintings' &&
+                each.action.command.kind === 'stroke'
+                    ? [each.action.command]
+                    : [],
+            );
+            const [start] = points;
+
+            return first === undefined || start === undefined
+                ? []
+                : inside(
+                      `paint:${String(first)}`,
+                      window,
+                      `stroke ${[start.from, ...points.map(({ to }) => to)].map(pointWord).join(' ')}`,
+                  );
+        }
+        case 'fill':
+            return command.erase
+                ? []
+                : inside(`paint:${String(seq)}`, window, `fill ${pointWord(command.at)}`);
+        case 'clear':
+        case 'invert':
+        case 'soften':
+        case 'noise':
+            return inside(`paint:${String(seq)}`, window, command.kind);
+        case 'create':
+            return command.text.trim() === '' || command.text.includes('\n')
+                ? []
+                : inside(`note:${String(seq)}`, window, `note ${command.text}`);
+        case 'add': {
+            if (!('title' in command)) {
+                return [];
+            }
+            const tickets = before.tickets.get(action.store);
+            const opening = tickets?.statuses.find(({ stage }) => stage === 'open')?.id;
+            const words = command.title.split(/\s+/);
+
+            return command.parent !== null ||
+                (command.blockedBy?.length ?? 0) > 0 ||
+                (command.description ?? '') !== '' ||
+                (command.status !== null && command.status !== opening) ||
+                !words.every(plain)
+                ? []
+                : inside(
+                      `ticket:${String(seq)}`,
+                      window,
+                      [
+                          `ticket ${command.title}`,
+                          ...(command.tags ?? []).map(tag => `#${tag}`),
+                          ...(command.priority === undefined ? [] : [`!${command.priority}`]),
+                      ].join(' '),
+                  );
+        }
+        default:
+            return [];
+    }
+};
+
+export const stepLines = (
+    actions: readonly { readonly seq: number; readonly action: DocumentAction }[],
+    before: Documents,
+    after: Documents,
+): readonly (readonly [string, string])[] => {
+    const strokes = actions.reduce<{
+        readonly at: number | undefined;
+        readonly of: ReadonlyMap<number, number>;
+    }>(
+        ({ at, of }, { seq, action }) => {
+            if (action.kind !== 'paintings' || action.command.kind !== 'stroke') {
+                return { at, of };
+            }
+            const first = action.command.start || at === undefined ? seq : at;
+
+            return { at: first, of: new Map(of).set(seq, first) };
+        },
+        { at: undefined, of: new Map() },
+    ).of;
+    const is = workspaceOf(after);
+
+    return [
+        ...(actions.some(
+            ({ action }) => action.kind === 'workspace' && MOVES.has(action.action.kind),
+        )
+            ? framedLines(workspaceOf(before), is)
+            : []),
+        ...actions.flatMap(each => capturedLines(each, strokes, actions, before, is)),
+    ];
 };
 
 export const actionLines = (
@@ -80,7 +257,9 @@ export const actionLines = (
         case 'stores':
             return action.command.kind === 'rename'
                 ? [`rename ${storeWord(was, action.command.store)} ${action.command.name}`]
-                : [];
+                : action.command.kind === 'remove'
+                  ? [`remove ${storeWord(was, action.command.store)}`]
+                  : [];
         case 'place': {
             const blueprint = blueprintIn(before.blueprints, action.blueprint);
 
@@ -154,6 +333,11 @@ export const heardIn = (
                             line,
                         ],
                     ),
+                ),
+                ...stepLines(
+                    step.actions.filter(({ owned }) => owned),
+                    before,
+                    step.after,
                 ),
                 ...(step === last?.step && last.index < cursor
                     ? settingLines(heard.surfaces, surfaces, workspaceOf(step.after))

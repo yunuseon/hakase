@@ -701,6 +701,7 @@ export const chromeStories: readonly Story[] = [
                     paintings: new Map(),
                     settings: new Map(),
                     terminals: new Map(),
+                    notes: new Map(),
                 },
                 now: 0,
                 steps: { labels: [], cursor: 0 },

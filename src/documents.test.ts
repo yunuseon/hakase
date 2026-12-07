@@ -810,3 +810,22 @@ describe('a shared script', () => {
         expect(labels(history).at(-1)).toBe('Opened a shared script');
     });
 });
+
+describe('a session across a jump', () => {
+    it('stays where it stood, and keeps what it typed', () => {
+        const opened = run(fresh(), [launch('sketch'), launch('tickets')]);
+        const moved = run(opened, [
+            { kind: 'terminals', store: 'terminal', command: { kind: 'cd', at: 'tickets-1' } },
+            { kind: 'terminals', store: 'terminal', command: { kind: 'remember', text: 'ls' } },
+        ]);
+        const undone = run(moved, [{ kind: 'undo' }]);
+
+        expect(undone.present.terminals.get('terminal')).toMatchObject({
+            at: 'tickets-1',
+            history: ['ls'],
+        });
+        expect(undone.present.workspace.processes).toHaveLength(
+            opened.present.workspace.processes.length - 1,
+        );
+    });
+});

@@ -8,6 +8,7 @@ import { asPaint } from './settings.ts';
 import { settingsKey } from './stores.ts';
 import { storeInputOf } from './inputs.ts';
 import { conditionText, waitOf, whenOf } from './model/script.ts';
+import { emptyNotes, nextNoteId } from './model/note.ts';
 import { isGateKind } from './gates.ts';
 import { isConverterKind } from './converters.ts';
 import { namedIn, type Session } from './model/terminal.ts';
@@ -30,7 +31,7 @@ import {
 } from './protocol.ts';
 import type { Clock } from './shared/playhead.ts';
 import { MAIN, mainStore, type StoreEntry, type StoreId } from './stores.ts';
-import { listed, type Workspace, type WorkspaceAction } from './workspace.ts';
+import { listed, usedStores, type Workspace, type WorkspaceAction } from './workspace.ts';
 
 const LOOKS = ['paper', 'studio', 'night'] as const;
 const WIRE_STYLES = ['curves', 'traces'] as const;
@@ -61,7 +62,7 @@ export type World = {
     readonly surfaces: ReadonlyMap<ProcessId, readonly Section[]>;
     readonly documents: Pick<
         Documents,
-        'tickets' | 'agendas' | 'paintings' | 'settings' | 'terminals'
+        'tickets' | 'agendas' | 'paintings' | 'settings' | 'terminals' | 'notes'
     >;
     readonly now: number;
     readonly steps: { readonly labels: readonly string[]; readonly cursor: number };
@@ -134,6 +135,20 @@ export const COMMANDS: readonly Spec[] = [
     spec('fit', [], 'fit', 'fit every window in view'),
     spec('home', [], 'home', 'zoom to 100%', ['reset']),
     spec('tidy', [], 'tidy', 'nudge overlapping windows apart'),
+    spec(
+        'move',
+        ['window', 'text'],
+        'move <window> <x> <y> [<width> <height>]',
+        'put a window at a place on the canvas, and size it',
+    ),
+    spec('fold', ['window'], 'fold <window>', 'fold a window to a strip, or unfold it'),
+    spec(
+        'bind',
+        ['window', 'store'],
+        'bind <window> <state | new | fork>',
+        'show another state in a window, a new empty one, or a copy of its own',
+    ),
+    spec('remove', ['store'], 'remove <state>', 'delete a state that no window uses'),
     spec('wait', ['count'], 'wait <seconds>', 'in a script, pause before the next line'),
     spec('say', ['text'], 'say <sentence…>', 'put a sentence on screen; say alone takes it away'),
     spec('next', [], 'next', 'in a script, stop here until Next or →'),
@@ -858,6 +873,7 @@ const CONNECTED: readonly Near[] = [
         ['paint'],
     ),
     near('fill', ['text'], 'fill <x,y>', 'flood the ink at a point', ['paint']),
+    near('note', ['text'], 'note <text…>', 'start a new note with this text', ['note']),
     ...FRAME_ACTIONS.map(action =>
         near(action, [], action, `${action} the frame being worked on`, ['paint']),
     ),
@@ -890,6 +906,72 @@ const pointOf = (text: string): { readonly x: number; readonly y: number } | nul
         !Number.isFinite(y)
         ? null
         : { x: Math.min(1, Math.max(0, x)), y: Math.min(1, Math.max(0, y)) };
+};
+
+const movedSaid = (world: World, words: readonly string[]): Said => {
+    const [name = '', ...numbers] = words;
+    const window = windowCalled(world, name);
+    const values = numbers.map(Number);
+    const process = world.workspace.processes.find(({ id }) => id === window?.id);
+    const [x, y, width = process?.frame.width, height = process?.frame.height] = values;
+
+    return window === undefined || process === undefined
+        ? refused(`no window ${name}; ls lists them`)
+        : (values.length !== 2 && values.length !== 4) ||
+            values.some(value => !Number.isFinite(value)) ||
+            x === undefined ||
+            y === undefined ||
+            width === undefined ||
+            height === undefined
+          ? refused('move <window> <x> <y> [<width> <height>], in canvas units')
+          : ok(
+                [
+                    {
+                        kind: 'workspace',
+                        action: { kind: 'frame', id: window.id, frame: { x, y, width, height } },
+                    },
+                ],
+                `${window.name} at ${String(x)}, ${String(y)}, ${String(width)} × ${String(height)}`,
+            );
+};
+
+const boundSaid = (world: World, words: readonly string[]): Said => {
+    const [name = '', ...rest] = words;
+    const target = rest.join(' ');
+    const window = windowCalled(world, name);
+
+    if (window === undefined) {
+        return refused(`no window ${name}; ls lists them`);
+    }
+    if (norm(target) === 'new' || norm(target) === 'fork') {
+        return ok(
+            [
+                {
+                    kind: 'workspace',
+                    action: { kind: 'add-store', id: window.id, copy: norm(target) === 'fork' },
+                },
+            ],
+            `${window.name} shows a ${norm(target) === 'fork' ? 'copy of its state' : 'new state'}`,
+        );
+    }
+    const stores = storesCalled(world, target).filter(({ program }) => program === window.program);
+    const store = stores[0];
+
+    return store === undefined || stores.length > 1
+        ? refused(
+              stores.length > 1
+                  ? several(world, target, stores)
+                  : `no ${window.program} state called ${target}; bind <window> <state | new | fork>`,
+          )
+        : ok(
+              [
+                  {
+                      kind: 'workspace',
+                      action: { kind: 'bind-store', id: window.id, store: store.id },
+                  },
+              ],
+              `${window.name} shows ${store.name}`,
+          );
 };
 
 const blockSaid = (world: World, store: StoreEntry, words: readonly string[]): Said => {
@@ -1121,6 +1203,25 @@ const saidHere = (
                 : blockSaid(world, store, rest);
         case 'ticket':
             return store === undefined ? refused('it follows no tickets') : ticketSaid(store, rest);
+        case 'note': {
+            const text = rest.join(' ');
+
+            return store === undefined || text.trim() === ''
+                ? refused('note <text…>')
+                : ok(
+                      [
+                          signalFor(store.id, 'note', {
+                              kind: 'note',
+                              command: {
+                                  kind: 'create',
+                                  id: nextNoteId(world.documents.notes.get(store.id) ?? emptyNotes),
+                                  text,
+                              },
+                          }),
+                      ],
+                      `noted in ${store.name}`,
+                  );
+        }
         case 'stroke':
         case 'fill':
         case 'clear':
@@ -1418,6 +1519,43 @@ export const said = (text: string, world: World, context: Context = SESSION): Sa
             return ok([{ kind: 'run', id: 'workspace:reset', text: null }]);
         case 'tidy':
             return ok([{ kind: 'run', id: 'workspace:tidy', text: null }], 'tidied');
+        case 'move':
+            return movedSaid(world, rest);
+        case 'fold': {
+            const window = windowCalled(world, tail);
+
+            return window === undefined
+                ? refused(`no window ${tail}; ls lists them`)
+                : ok(
+                      [{ kind: 'workspace', action: { kind: 'fold', id: window.id } }],
+                      `folded ${window.name}`,
+                  );
+        }
+        case 'bind':
+            return boundSaid(world, rest);
+        case 'remove': {
+            const stores = storesCalled(world, tail);
+            const store = stores[0];
+
+            return store === undefined || stores.length > 1
+                ? refused(
+                      stores.length > 1 ? several(world, tail, stores) : `no state called ${tail}`,
+                  )
+                : usedStores(world.workspace.processes).has(store.id)
+                  ? refused(`${store.name} is in use; close or rebind its windows first`)
+                  : ok(
+                        [
+                            {
+                                kind: 'document',
+                                action: {
+                                    kind: 'stores',
+                                    command: { kind: 'remove', store: store.id },
+                                },
+                            },
+                        ],
+                        `removed ${store.name}`,
+                    );
+        }
         case 'when': {
             const when = whenOf(text);
             const target = when === null ? null : whenTargetOf(world, when.target);

@@ -139,6 +139,7 @@ export type WorkspaceAction =
       }
     | { readonly kind: 'pan'; readonly dx: number; readonly dy: number }
     | { readonly kind: 'tidy' }
+    | { readonly kind: 'frame'; readonly id: ProcessId; readonly frame: Rect }
     | { readonly kind: 'zoom'; readonly factor: number; readonly at: Point }
     | { readonly kind: 'zoom-step'; readonly command: ZoomCommand; readonly viewport: Area }
     | { readonly kind: 'place-toolbar'; readonly placement: Placement }
@@ -727,6 +728,23 @@ const step = (
                 ? workspace
                 : { ...workspace, processes };
         }
+        case 'frame':
+            return {
+                ...workspace,
+                drift: null,
+                processes: workspace.processes.map(process =>
+                    process.id !== action.id
+                        ? process
+                        : {
+                              ...process,
+                              frame: { ...process.frame, ...action.frame },
+                              measured: {
+                                  width: Math.max(process.measured.width, action.frame.width),
+                                  height: Math.max(process.measured.height, action.frame.height),
+                              },
+                          },
+                ),
+            };
         case 'launch': {
             const launched = workspace.launched + 1;
             const frame = { ...launchFrame(workspace, action), z: 0 };
@@ -1654,6 +1672,8 @@ export const stepOf = (action: WorkspaceAction): Step | null => {
         case 'move':
         case 'resize':
             return { key: `${action.kind}:${action.id}`, joins: true };
+        case 'frame':
+            return { key: `frame:${action.id}`, joins: false };
         case 'launch':
         case 'quit':
         case 'fold':
@@ -1728,6 +1748,7 @@ export const labelOf = (action: WorkspaceAction, before: Workspace): string => {
         case 'unfollow':
             return `Set ${programOf(before, action.id)} ${action.input} to follow nothing`;
         case 'move':
+        case 'frame':
             return `Moved ${programOf(before, action.id)}`;
         case 'resize':
             return `Resized ${programOf(before, action.id)}`;

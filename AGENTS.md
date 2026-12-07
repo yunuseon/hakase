@@ -1880,12 +1880,34 @@ together:
   reach the wrong window; record with `open … as` names when that matters.
 - **The lines are not saved**, like the history they annotate, and the fold
   is `refCount: false`, so a History opened later still has them. A step
-  with nothing to say (a window moved, a paint stroke, a fork) shows its
-  label alone, which is also the list of what the language cannot say yet.
-  Record keeps the step it started at per script (`recordingsIn`); stopping
+  with nothing to say shows its label alone, which is also the list of what
+  the language cannot say yet: switching a window's program, a ticket with a
+  parent, blockers or a description, a note edited after it was made, an
+  agenda block dragged. Record keeps the step it started at per script (`recordingsIn`); stopping
   writes `recordedSince` into the script under `# recorded` as one `edit`,
   so undone steps are already gone from it and one ⌘Z takes the recording
   back.
+
+**The gaps are closed by printing per step.** Some acts only make sense
+whole, so `stepLines` reads every owned action of a step, keyed so the line
+is replaced as the step grows, beside the per-action `actionLines`:
+
+- **Where a window is, exactly.** A drag or a resize prints one `move W x y`
+  (and the size, if it changed) for every window whose frame the step moved,
+  read off the step's frames, so the snapping and the group that moved along
+  are already in the numbers. `move` sets a frame through its own action,
+  `frame`, which neither snaps nor moves a group: a replayed drag must not
+  snap somewhere else. `fold`, `bind W <state | new | fork>` and
+  `remove <state>` are verbs of their own for the rest of a window's chrome.
+- **What happens inside a window is a `cd` block.** A stroke (every segment
+  from the one that `start`s it), a fill, a frame's clear or invert, a ticket
+  added with only a title, tags and a priority, and a note made with text
+  print as `cd W`, the window's own verb, `cd ..`, into a window showing that
+  state. Brush and symmetry are view settings, so a stroke replays with the
+  brush the window has then.
+
+Recorded by hand, a move, a fold, a stroke and a captured ticket, undone and
+said back, gave the same frame, the same pixels and the same ticket.
 
 **Option says the command.** Hold Option (Alt) over any control of a
 window and `hks-said-tip` (workspace chrome, screen space, no pointer events)
@@ -4218,7 +4240,10 @@ since a log outlives a moment with no reader) and empty after a reload, like
 the history; a window reads its own through `AppState.terminal$(id)`. Session
 commands are **saved but no step** (`stepOfDocument` passes `terminals` by),
 the view-only rule: ⌘Z takes back what you did through a terminal, never where
-it stood. **`cd <window>`** moves a session into a window, `cd ..` (or a bare
+it stood. A jump keeps each session's place and typed history and takes only
+its names from the step (`keptSessions`), since a name is bound by a launch:
+restored whole, an undo put the session back inside the window it stood in
+then, and the next `undo` was refused there. **`cd <window>`** moves a session into a window, `cd ..` (or a bare
 `cd`) back to the whole session; `said` takes a `Context` (`at`, where the
 session is, and `speaker`, the window typing, or none for the drop-down and the
 door) and returns `cd` as a request the graph turns into that session's

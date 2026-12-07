@@ -1372,9 +1372,19 @@ const restamped = <K, V>(
         ]),
     );
 
+const keptSessions = (restored: Documents['terminals'], current: Documents['terminals']) =>
+    new Map(
+        [...new Set([...restored.keys(), ...current.keys()])].map(store => {
+            const { at, history } = current.get(store) ?? emptySession;
+
+            return [store, { at, history, names: (restored.get(store) ?? emptySession).names }];
+        }),
+    );
+
 const keptDocuments = (restored: Documents, current: Documents): Documents => ({
     ...restored,
     workspace: keepingView(restored.workspace, current.workspace),
+    terminals: keptSessions(restored.terminals, current.terminals),
     formulas: restamped(restored.formulas, current.formulas),
     themes: restamped(restored.themes, current.themes),
     looks: restamped(restored.looks, current.looks),

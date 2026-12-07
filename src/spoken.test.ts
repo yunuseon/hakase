@@ -17,7 +17,8 @@ import { defaultWorkspace, type WorkspaceAction } from './workspace.ts';
 import { DEFAULT_ROOM } from './model/room.ts';
 import { heardIn, linesOfStep, partLines, startHeard, type Surfaces } from './spoken.ts';
 import type { Section } from './shared/properties.ts';
-import { said, type Request, type World } from './language.ts';
+import { said, type Context, type Request, type World } from './language.ts';
+import { emptyNotes, nextNoteId } from './model/note.ts';
 import { workspaceOf } from './documents.ts';
 
 const viewport = { width: 1400, height: 900 };
@@ -64,7 +65,7 @@ const run = (history: History, actions: readonly (DocumentAction | TimeCommand)[
     actions.reduce(reduce, history);
 const act = (action: WorkspaceAction): DocumentAction => ({ kind: 'workspace', action });
 
-const launch = (program: 'signal' | 'sketch' | 'tickets') =>
+const launch = (program: 'signal' | 'sketch' | 'tickets' | 'paint' | 'note') =>
     act({ kind: 'launch', program, size: { width: 300, height: 300 }, viewport });
 
 const panel = (rate: number): readonly Section[] => [
@@ -148,13 +149,7 @@ const worldOf = (history: History, surfaces: Surfaces = new Map()): World => ({
     clocks: new Map(),
     blueprints: [],
     surfaces,
-    documents: {
-        tickets: new Map(),
-        agendas: new Map(),
-        paintings: new Map(),
-        settings: new Map(),
-        terminals: new Map(),
-    },
+    documents: history.present,
     now: 0,
     steps: { labels: [], cursor: 0 },
 });
@@ -262,5 +257,123 @@ describe('a control, said', () => {
             '# follows, so set cannot reach it: depth ← Swing',
         ]);
         expect(partLines(driven, 'Pond', 'reset')).toEqual(['cd Pond', 'press reset']);
+    });
+});
+
+const sayAll = (lines: readonly string[], world: World) =>
+    lines.reduce<{ readonly at: Context; readonly requests: readonly Request[] }>(
+        ({ at, requests }, line) => {
+            const heard = said(line, world, at);
+            const cd = heard.requests.find(request => request.kind === 'cd');
+
+            expect(heard.reply.error, line).toBe(false);
+            return {
+                at: cd?.kind === 'cd' ? { at: cd.at, speaker: null } : at,
+                requests: [...requests, ...heard.requests.filter(({ kind }) => kind !== 'cd')],
+            };
+        },
+        { at: { at: null, speaker: null }, requests: [] },
+    ).requests;
+
+const commandsOf = (requests: readonly Request[]) =>
+    requests.flatMap(request =>
+        request.kind === 'signal' && 'command' in request.signal.input
+            ? [request.signal.input.command]
+            : [],
+    );
+
+const linesAfter = (history: History, actions: readonly DocumentAction[]) => {
+    const after = run(history, actions);
+
+    return linesOfStep(
+        heardIn(startHeard(history, new Map()), { history: after, surfaces: new Map() }),
+        lastStep(after),
+    );
+};
+
+describe('what used to show only a label', () => {
+    const opened = run(fresh(), [launch('paint'), launch('note'), launch('tickets')]);
+    const [paint, note, tickets] = opened.present.workspace.processes.slice(-3).map(({ id }) => id);
+    const world = worldOf(opened);
+
+    it('says a drag as one move to where it ended, and a fold and a bind', () => {
+        const id = paint ?? '';
+        const moved = linesAfter(opened, [
+            act({ kind: 'move', id, dx: 30, dy: 0 }),
+            act({ kind: 'move', id, dx: 10, dy: 5 }),
+        ]);
+        const frame = run(opened, [
+            act({ kind: 'move', id, dx: 30, dy: 0 }),
+            act({ kind: 'move', id, dx: 10, dy: 5 }),
+        ]).present.workspace.processes.find(process => process.id === id)?.frame;
+
+        expect(moved).toHaveLength(1);
+        expect(actionOf(sayAll(moved, world)[0])).toEqual({
+            kind: 'frame',
+            id,
+            frame: {
+                x: frame?.x,
+                y: frame?.y,
+                width: frame?.width,
+                height: frame?.height,
+            },
+        });
+        expect(
+            run(opened, [
+                act({ kind: 'frame', id, frame: { x: 7, y: 8, width: 400, height: 300 } }),
+            ]).present.workspace.processes.find(process => process.id === id)?.frame,
+        ).toMatchObject({ x: 7, y: 8, width: 400, height: 300 });
+        expect(linesAfter(opened, [act({ kind: 'fold', id })])).toEqual(['fold "paint 1"']);
+        expect(linesAfter(opened, [act({ kind: 'add-store', id, copy: true })])).toEqual([
+            'bind "paint 1" fork',
+        ]);
+        expect(actionOf(sayAll(['bind "paint 1" new'], world)[0])).toEqual({
+            kind: 'add-store',
+            id,
+            copy: false,
+        });
+    });
+
+    it('says a stroke, a ticket and a note into a window that shows them', () => {
+        const stroke = sayAll(['cd "paint 1"', 'stroke 0.1,0.1 0.5,0.5 0.9,0.2'], world);
+        const painted = stroke.flatMap((request): DocumentAction[] =>
+            request.kind === 'signal' && request.signal.input.kind === 'paint'
+                ? [{ kind: 'paintings', store: 'paint', command: request.signal.input.command }]
+                : [],
+        );
+        const ticket = {
+            kind: 'add',
+            status: null,
+            title: 'Fix seams',
+            parent: null,
+            tags: ['ui'],
+            priority: 'high',
+        } as const;
+        const made = { kind: 'create', id: nextNoteId(emptyNotes), text: 'call Ada' } as const;
+        const store = (id: string | undefined) =>
+            opened.present.workspace.processes.find(process => process.id === id)?.store ?? '';
+
+        expect(painted).toHaveLength(2);
+        expect(commandsOf(sayAll(linesAfter(opened, painted), world))).toEqual(
+            painted.flatMap(action => ('command' in action ? [action.command] : [])),
+        );
+        expect(
+            commandsOf(
+                sayAll(
+                    linesAfter(opened, [
+                        { kind: 'tickets', store: store(tickets), command: ticket },
+                    ]),
+                    world,
+                ),
+            ),
+        ).toEqual([ticket]);
+        expect(
+            commandsOf(
+                sayAll(
+                    linesAfter(opened, [{ kind: 'notes', store: store(note), command: made }]),
+                    world,
+                ),
+            ),
+        ).toEqual([made]);
     });
 });
