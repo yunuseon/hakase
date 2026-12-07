@@ -21,6 +21,13 @@ import {
     type Flock,
     type FlockDrive,
 } from './model/flock.ts';
+import {
+    fittedMould,
+    MOULD_DRIVES,
+    MOULD_STEERING,
+    type Mould,
+    type MouldDrive,
+} from './model/mould.ts';
 
 export type PointsImage = {
     readonly kind: 'points';
@@ -68,7 +75,17 @@ export type FlockImage = {
     readonly input: Image;
 };
 
-export type Stage = PointsImage | PedalImage | TracedImage | ParticlesImage | FlockImage;
+export type MouldImage = {
+    readonly kind: 'mould';
+    readonly store: string;
+    readonly mould: Mould;
+    readonly theme: Theme;
+    readonly drivers: Readonly<Record<MouldDrive, Driver | null>>;
+    readonly input: Image;
+};
+
+export type Stage =
+    PointsImage | PedalImage | TracedImage | ParticlesImage | FlockImage | MouldImage;
 
 export type Image = { readonly kind: 'none' } | Stage;
 
@@ -121,6 +138,15 @@ export const sameImage = (a: Image, b: Image): boolean => {
                 FLOCK_DRIVES.every(drive => sameDriver(a.drivers[drive], b.drivers[drive])) &&
                 sameImage(a.input, b.input)
             );
+        case 'mould':
+            return (
+                b.kind === 'mould' &&
+                a.store === b.store &&
+                a.mould === b.mould &&
+                sameTheme(a.theme, b.theme) &&
+                MOULD_DRIVES.every(drive => sameDriver(a.drivers[drive], b.drivers[drive])) &&
+                sameImage(a.input, b.input)
+            );
         case 'pedal':
             return (
                 b.kind === 'pedal' &&
@@ -150,7 +176,7 @@ export const stagesOf = (image: Image): readonly Stage[] => {
 
         return node.kind === 'pedal'
             ? [...node.inputs.reduce(visit, stages), node]
-            : node.kind === 'particles' || node.kind === 'flock'
+            : node.kind === 'particles' || node.kind === 'flock' || node.kind === 'mould'
               ? [...visit(stages, node.input), node]
               : [...stages, node];
     };
@@ -198,6 +224,7 @@ export const stillOf = (image: Image): Image => {
             return { ...image, inputs: image.inputs.map(stillOf) };
         case 'particles':
         case 'flock':
+        case 'mould':
             return { ...image, input: stillOf(image.input) };
     }
 };
@@ -230,6 +257,22 @@ export const sameFlight = (a: FlockImage, b: FlockImage, seconds: number, was: n
         field => a.flock[field] === b.flock[field],
     ) &&
     FLOCK_STEERING.every(drive => sameDriver(a.drivers[drive], b.drivers[drive])) &&
+    sameImage(a.input, b.input);
+
+export const mouldAt = (image: MouldImage, drive: MouldDrive, t: number): number => {
+    const driver = image.drivers[drive];
+
+    return driver === null ? image.mould[drive] : fittedMould(drive, driverAt(driver, t));
+};
+
+export const sameColony = (a: MouldImage, b: MouldImage, seconds: number, was: number): boolean =>
+    seconds === was &&
+    a.store === b.store &&
+    a.mould.start === b.mould.start &&
+    (['count', 'grain', 'rate', 'warm', ...MOULD_STEERING] as const).every(
+        field => a.mould[field] === b.mould[field],
+    ) &&
+    MOULD_STEERING.every(drive => sameDriver(a.drivers[drive], b.drivers[drive])) &&
     sameImage(a.input, b.input);
 
 export const sceneKnobAt = (image: TracedImage, knob: SceneKnob, t: number): number => {

@@ -1,15 +1,21 @@
 import { BUFFER, STAGE, TEXTURE } from '../lib/gpu.ts';
-import type { Evolved, Front } from '../components/sketch/evolution.ts';
+import type { Front } from '../components/sketch/evolution.ts';
+import { FLOCK_COLOURINGS, FLOCK_STEERING, fittedFlock, gridSide } from '../model/flock.ts';
+import { checkpointEvery, replayMoment } from '../model/replay.ts';
 import {
-    checkpointEvery,
-    chunksOf,
-    flightStart,
-    FLOCK_COLOURINGS,
-    FLOCK_STEERING,
-    fittedFlock,
-    flockMoment,
-    gridSide,
-} from '../model/flock.ts';
+    createRing,
+    emptyTrack,
+    forgotten,
+    handedOver,
+    other,
+    releaseTrack,
+    replayed,
+    SLOT,
+    swapped,
+    tracked,
+    type Checkpoints,
+    type Track,
+} from './replay.ts';
 import { flockAt, sameFlight, type FlockImage } from '../image.ts';
 import { driverAt } from '../shared/signal.ts';
 import simulation from './shaders/flock.wgsl?raw';
@@ -18,8 +24,6 @@ import drawing from './shaders/flock-draw.wgsl?raw';
 const SAMPLES = 256;
 const SETTINGS_BYTES = 32;
 const LOOK_BYTES = 32;
-const SLOT = 256;
-const STEPS_PER_SUBMIT = 256;
 const BIRD_BYTES = 16;
 const WORKGROUP = 256;
 const REFERENCE_PIXELS = 512;
@@ -126,10 +130,7 @@ export const createFlockPass = (device: GPUDevice): FlockPass => {
 
             return pipeline;
         },
-        ring: device.createBuffer({
-            size: SLOT * STEPS_PER_SUBMIT,
-            usage: BUFFER.UNIFORM | BUFFER.COPY_DST,
-        }),
+        ring: createRing(device),
         still: still.createView({ dimension: '2d-array' }),
     };
 };
@@ -137,8 +138,6 @@ export const createFlockPass = (device: GPUDevice): FlockPass => {
 export const releaseFlockPass = ({ ring }: FlockPass): void => {
     ring.destroy();
 };
-
-type Track = { buffers: readonly [GPUBuffer, GPUBuffer] | null; evolved: Evolved | null };
 
 export type Flight = {
     image: FlockImage | null;
@@ -151,8 +150,7 @@ export type Flight = {
     readonly settings: GPUBuffer;
     readonly curves: GPUBuffer;
     readonly looks: readonly [GPUBuffer, GPUBuffer];
-    readonly checkpoints: Map<number, GPUBuffer>;
-    every: number;
+    readonly checkpoints: Checkpoints;
     grid: Grid | null;
     side: number;
     used: number;
@@ -171,9 +169,9 @@ const lookBuffer = (device: GPUDevice) =>
 export const createFlight = (device: GPUDevice): Flight => ({
     image: null,
     seconds: 0,
-    main: { buffers: null, evolved: null },
-    ghost: { buffers: null, evolved: null },
-    draft: { buffers: null, evolved: null },
+    main: emptyTrack(),
+    ghost: emptyTrack(),
+    draft: emptyTrack(),
     behind: false,
     spentIn: null,
     settings: device.createBuffer({
@@ -185,8 +183,7 @@ export const createFlight = (device: GPUDevice): Flight => ({
         usage: BUFFER.STORAGE | BUFFER.COPY_DST,
     }),
     looks: [lookBuffer(device), lookBuffer(device)],
-    checkpoints: new Map(),
-    every: 60,
+    checkpoints: { saved: new Map(), every: 60 },
     grid: null,
     side: 1,
     used: 0,
@@ -220,20 +217,9 @@ const griddedFor = (device: GPUDevice, pass: FlockPass, flight: Flight, count: n
     return made;
 };
 
-const forgotten = (flight: Flight): void => {
-    flight.checkpoints.forEach(buffer => {
-        buffer.destroy();
-    });
-    flight.checkpoints.clear();
-};
-
 export const releaseFlight = (flight: Flight): void => {
-    [flight.main, flight.ghost, flight.draft].forEach(track => {
-        track.buffers?.forEach(buffer => {
-            buffer.destroy();
-        });
-    });
-    forgotten(flight);
+    [flight.main, flight.ghost, flight.draft].forEach(releaseTrack);
+    forgotten(flight.checkpoints);
     flight.grid?.buffers.forEach(buffer => {
         buffer.destroy();
     });
@@ -277,43 +263,6 @@ const curvesOf = ({ drivers, flock }: FlockImage): Float32Array<ArrayBuffer> =>
         ),
     );
 
-const tracked = (device: GPUDevice, track: Track, count: number) => {
-    const size = Math.max(count, 1) * BIRD_BYTES;
-
-    if (track.buffers === null || track.buffers[0].size !== size) {
-        track.buffers?.forEach(buffer => {
-            buffer.destroy();
-        });
-        const made = () =>
-            device.createBuffer({
-                size,
-                usage: BUFFER.STORAGE | BUFFER.COPY_SRC | BUFFER.COPY_DST,
-            });
-        track.buffers = [made(), made()];
-        track.evolved = null;
-    }
-
-    return track.buffers;
-};
-
-const other = (front: Front): Front => (front === 0 ? 1 : 0);
-
-const savedAt = (device: GPUDevice, flight: Flight, step: number, size: number): GPUBuffer => {
-    const known = flight.checkpoints.get(step);
-
-    if (known !== undefined) {
-        return known;
-    }
-
-    const made = device.createBuffer({
-        size,
-        usage: BUFFER.STORAGE | BUFFER.COPY_DST | BUFFER.COPY_SRC,
-    });
-    flight.checkpoints.set(step, made);
-
-    return made;
-};
-
 export const STEP_BUDGET = 1 << 17;
 
 type Stepped = { readonly birds: GPUBuffer; readonly step: number };
@@ -329,15 +278,8 @@ const stepped = (
     target: number,
     most: number,
 ): Stepped => {
-    const buffers = tracked(device, track, count);
-    const begin = flightStart(track.evolved?.step ?? null, flight.checkpoints.keys(), target);
-    const front: Front = begin.kind === 'own' ? (track.evolved?.front ?? 0) : 0;
-    const from = begin.kind === 'seed' ? -1 : begin.step;
-
-    if (from === target && begin.kind === 'own') {
-        return { birds: buffers[front], step: target };
-    }
-
+    const size = Math.max(count, 1) * BIRD_BYTES;
+    const buffers = tracked(device, track, size);
     const groups = ([0, 1] as const).map(at =>
         device.createBindGroup({
             layout: pass.stepping,
@@ -352,100 +294,40 @@ const stepped = (
             ],
         }),
     );
-    const steps = Array.from(
-        { length: Math.min(target - from, most) },
-        (_, index) => from + 1 + index,
-    );
     const workgroups = Math.ceil(count / WORKGROUP);
     const grid = griddedFor(device, pass, flight, count);
     const across = Math.ceil(grid.cells / WORKGROUP);
-    const size = buffers[0].size;
-    const saved = begin.kind === 'saved' ? flight.checkpoints.get(begin.step) : undefined;
+    const { state, step } = replayed(
+        device,
+        pass.ring,
+        flight.checkpoints,
+        track,
+        size,
+        target,
+        most,
+        (compute, at, reading: Front, slot) => {
+            compute.setBindGroup(0, groups[reading] ?? null, [slot * SLOT]);
+            compute.setBindGroup(1, grid.group);
 
-    const end = chunksOf(steps, flight.every, STEPS_PER_SUBMIT).reduce<Front>(
-        (at, chunk, index) => {
-            const slots = new Uint32Array((SLOT / 4) * chunk.length);
-            chunk.forEach((step, slot) => {
-                slots[(SLOT / 4) * slot] = step;
-            });
-            device.queue.writeBuffer(pass.ring, 0, slots);
-
-            const encoder = device.createCommandEncoder();
-
-            if (index === 0 && saved !== undefined) {
-                encoder.copyBufferToBuffer(saved, 0, buffers[0], 0, size);
+            if (at === 0) {
+                compute.setPipeline(pass.seed);
+                compute.dispatchWorkgroups(workgroups);
+            } else {
+                compute.setPipeline(pass.clear);
+                compute.dispatchWorkgroups(across);
+                compute.setPipeline(pass.count);
+                compute.dispatchWorkgroups(workgroups);
+                compute.setPipeline(pass.scan);
+                compute.dispatchWorkgroups(1);
+                compute.setPipeline(pass.scatter);
+                compute.dispatchWorkgroups(workgroups);
+                compute.setPipeline(pass.advance);
+                compute.dispatchWorkgroups(workgroups);
             }
-
-            const compute = encoder.beginComputePass();
-            const after = chunk.reduce<Front>((reading, step, slot) => {
-                compute.setBindGroup(0, groups[reading] ?? null, [slot * SLOT]);
-                compute.setBindGroup(1, grid.group);
-
-                if (step === 0) {
-                    compute.setPipeline(pass.seed);
-                    compute.dispatchWorkgroups(workgroups);
-                } else {
-                    compute.setPipeline(pass.clear);
-                    compute.dispatchWorkgroups(across);
-                    compute.setPipeline(pass.count);
-                    compute.dispatchWorkgroups(workgroups);
-                    compute.setPipeline(pass.scan);
-                    compute.dispatchWorkgroups(1);
-                    compute.setPipeline(pass.scatter);
-                    compute.dispatchWorkgroups(workgroups);
-                    compute.setPipeline(pass.advance);
-                    compute.dispatchWorkgroups(workgroups);
-                }
-
-                return other(reading);
-            }, at);
-            compute.end();
-
-            const last = chunk[chunk.length - 1] ?? 0;
-
-            if (last % flight.every === 0 && !flight.checkpoints.has(last)) {
-                encoder.copyBufferToBuffer(
-                    buffers[after],
-                    0,
-                    savedAt(device, flight, last, size),
-                    0,
-                    size,
-                );
-            }
-            device.queue.submit([encoder.finish()]);
-
-            return after;
         },
-        front,
     );
 
-    if (steps.length === 0 && saved !== undefined) {
-        const encoder = device.createCommandEncoder();
-        encoder.copyBufferToBuffer(saved, 0, buffers[0], 0, size);
-        device.queue.submit([encoder.finish()]);
-    }
-
-    const reached = from + steps.length;
-    track.evolved = { step: reached, front: end };
-
-    return { birds: buffers[end], step: reached };
-};
-
-const swapped = (a: Track, b: Track): void => {
-    const { buffers, evolved } = a;
-    a.buffers = b.buffers;
-    a.evolved = b.evolved;
-    b.buffers = buffers;
-    b.evolved = evolved;
-};
-
-const reaches = (track: Track, target: number) =>
-    track.evolved !== null && track.evolved.step <= target ? track.evolved.step : -1;
-
-const handedOver = (flight: Flight, target: number): void => {
-    if (reaches(flight.ghost, target) > reaches(flight.main, target)) {
-        swapped(flight.main, flight.ghost);
-    }
+    return { birds: state, step };
 };
 
 type Flying = {
@@ -536,15 +418,15 @@ export const flown = (
         }
         flight.main.evolved = null;
         flight.ghost.evolved = null;
-        forgotten(flight);
-        flight.every = checkpointEvery(seconds, flock);
+        forgotten(flight.checkpoints);
+        flight.checkpoints.every = checkpointEvery(seconds, flock);
         flight.side = side;
     }
     flight.image = image;
     flight.seconds = seconds;
 
-    const moment = flockMoment(t, seconds, flock);
-    handedOver(flight, moment.step);
+    const moment = replayMoment(t, seconds, flock);
+    handedOver(flight.main, flight.ghost, moment.step);
     const fieldView = field?.view ?? pass.still;
     // Once a frame: two windows on one flock would otherwise each spend a budget on it.
     const spent = budget !== null && frame !== null && flight.spentIn === frame;

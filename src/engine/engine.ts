@@ -30,6 +30,7 @@ import {
     type Image,
     type ParticlesImage,
     type FlockImage,
+    type MouldImage,
     type PedalImage,
     type PointsImage,
     type Stage,
@@ -89,6 +90,15 @@ import {
     type Flight,
     type FlockPass,
 } from './flock.ts';
+import {
+    createColony,
+    createMouldPass,
+    grown,
+    releaseColony,
+    releaseMouldPass,
+    type Colony,
+    type MouldPass,
+} from './mould.ts';
 import {
     createFloatTarget,
     createMultisampled,
@@ -241,6 +251,8 @@ export type Engine = {
     readonly particles: ParticlePass;
     readonly flock: FlockPass;
     readonly flights: Map<string, { readonly flight: Flight; field: Field | null }>;
+    readonly mould: MouldPass;
+    readonly colonies: Map<string, { readonly colony: Colony; field: Field | null }>;
     readonly blank: Target;
     readonly ink: InkPass;
     readonly sheets: Map<string, Sheet>;
@@ -259,6 +271,7 @@ export const COMPILED = 'compiled';
 
 const REFERENCE_SIDE = 640;
 const KNOB_SLOTS = 8;
+const MOULD_BUDGET = 64;
 const FORGET_MS = 3000;
 const PASS_BYTES = 80;
 
@@ -380,6 +393,8 @@ export const createEngine = async (): Promise<Engine> => {
         particles: createParticlePass(device),
         flock: createFlockPass(device),
         flights: new Map(),
+        mould: createMouldPass(device),
+        colonies: new Map(),
         blank,
         ink: createInkPass(device, FORMAT),
         sheets: new Map(),
@@ -400,6 +415,10 @@ export const releaseEngine = (engine: Engine): void => {
     releaseTracing(engine.tracing);
     releaseParticlePass(engine.particles);
     releaseFlockPass(engine.flock);
+    releaseMouldPass(engine.mould);
+    engine.colonies.forEach(({ colony }) => {
+        releaseColony(colony);
+    });
     engine.flights.forEach(({ flight }) => {
         releaseFlight(flight);
     });
@@ -447,6 +466,50 @@ export const checkShader = (engine: Engine, code: string): Promise<SceneCheck> =
         ),
     );
 
+const drawMould = (
+    engine: Engine,
+    entry: Entry,
+    image: MouldImage,
+    moment: Moment,
+    now: number,
+): void => {
+    const key = keyOf(image.store, moment.lane);
+    const held = engine.colonies.get(key) ?? { colony: createColony(engine.device), field: null };
+    engine.colonies.set(key, held);
+    held.colony.used = now;
+    const pulled = image.mould.pull !== 0 || image.drivers.pull !== null;
+    const field =
+        image.input.kind === 'none' || !pulled
+            ? null
+            : fieldFor(
+                  engine,
+                  held.field,
+                  image.input,
+                  { width: FIELD_SIDE, height: FIELD_SIDE },
+                  moment,
+                  now,
+              );
+    held.field = field;
+
+    grown(engine.device, engine.mould, held.colony, {
+        image,
+        t: moment.t,
+        seconds: moment.seconds,
+        into: into(entry.output),
+        width: moment.width,
+        height: moment.height,
+        palette: paletteOf(engine, entry, image.theme),
+        nearest: engine.samplers.nearest,
+        bilinear: engine.samplers.bilinear,
+        field: field === null ? null : { view: field.view, layers: FIELD_LAYERS },
+        budget: moment.budget === null ? null : moment.budget * MOULD_BUDGET,
+        frame:
+            typeof document.timeline.currentTime === 'number'
+                ? document.timeline.currentTime
+                : null,
+    });
+};
+
 const keyOf = (store: string, lane: string): string => (lane === '' ? store : `${store}#${lane}`);
 
 // A program that lands later is drawn by every stage, not only its own: a feedback's past was built on frames that had no picture yet.
@@ -461,6 +524,11 @@ const recompiled = (engine: Engine): void => {
         held.field?.texture.destroy();
         held.field = null;
         held.flight.image = null;
+    });
+    engine.colonies.forEach(held => {
+        held.field?.texture.destroy();
+        held.field = null;
+        held.colony.image = null;
     });
     engine.events.dispatchEvent(new Event(COMPILED));
 };
@@ -859,7 +927,7 @@ export const readyFor = (engine: Engine, image: Image, lane: string): Promise<vo
                 return engine.traces.get(key)?.pending ?? Promise.resolve();
             }
 
-            if (stage.kind === 'particles' || stage.kind === 'flock') {
+            if (stage.kind === 'particles' || stage.kind === 'flock' || stage.kind === 'mould') {
                 return readyFor(engine, stage.input, FIELD_LANE);
             }
 
@@ -1327,6 +1395,16 @@ const forget = (engine: Engine, now: number): void => {
             engine.sources.delete(key);
         }
     });
+    engine.colonies.forEach((held, key) => {
+        if (
+            now - held.colony.used > FORGET_MS &&
+            ![...engine.entries.keys()].some(each => each.startsWith(`${key}@`))
+        ) {
+            releaseColony(held.colony);
+            held.field?.texture.destroy();
+            engine.colonies.delete(key);
+        }
+    });
     engine.flights.forEach((held, key) => {
         if (
             now - held.flight.used > FORGET_MS &&
@@ -1379,7 +1457,10 @@ const whyCooked = (
                       : null;
 
 const catching = (engine: Engine, stage: Stage, lane: string): boolean =>
-    stage.kind === 'flock' && engine.flights.get(keyOf(stage.store, lane))?.flight.behind === true;
+    (stage.kind === 'flock' &&
+        engine.flights.get(keyOf(stage.store, lane))?.flight.behind === true) ||
+    (stage.kind === 'mould' &&
+        engine.colonies.get(keyOf(stage.store, lane))?.colony.behind === true);
 
 export const behindIn = (engine: Engine, image: Image, lane: string): boolean =>
     drawnStagesOf(image).some(stage => catching(engine, stage, lane));
@@ -1425,6 +1506,8 @@ export const cook = (engine: Engine, image: Image, moment: Moment, now: number):
                     drawParticles(engine, entry, stage, moment, now);
                 } else if (stage.kind === 'flock') {
                     drawFlock(engine, entry, stage, moment, now);
+                } else if (stage.kind === 'mould') {
+                    drawMould(engine, entry, stage, moment, now);
                 } else if (stage.kind === 'points') {
                     drawPoints(engine, entry, stage, moment);
                 } else {
@@ -1575,7 +1658,8 @@ export const backdropOf = (image: Image): readonly [number, number, number] => {
         image.kind !== 'points' &&
         image.kind !== 'traced' &&
         image.kind !== 'particles' &&
-        image.kind !== 'flock'
+        image.kind !== 'flock' &&
+        image.kind !== 'mould'
     ) {
         return [0, 0, 0];
     }

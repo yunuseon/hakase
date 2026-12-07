@@ -72,6 +72,7 @@ export const HOLDING: Readonly<Record<ProgramId, Holding | null>> = {
     scene: stage,
     particles: stage,
     flock: stage,
+    mould: stage,
     voice: document,
     drums: document,
     mixer: null,

@@ -19,6 +19,7 @@ import { penProgram } from '../programs/pen.program.ts';
 import { sceneProgram } from '../programs/scene.program.ts';
 import { particlesProgram } from '../programs/particles.program.ts';
 import { flockProgram } from '../programs/flock.program.ts';
+import { mouldProgram } from '../programs/mould.program.ts';
 import { blueprintsProgram } from '../programs/blueprints.program.ts';
 import { progressProgram } from '../programs/progress.program.ts';
 import { plotProgram } from '../programs/plot.program.ts';
@@ -233,6 +234,14 @@ const specs: readonly Spec[] = [
         elements: ['hks-image-view', 'hks-properties'],
         description:
             'Birds that steer by each other: one simulation replayed exactly from a warm-up, dissolving into its own start as the loop wraps. Only the selected story holds GPU resources.',
+        variants: normal,
+    },
+    {
+        program: mouldProgram,
+        title: 'Slime mould',
+        elements: ['hks-image-view', 'hks-properties'],
+        description:
+            'Agents that follow and lay a trail, so veins grow and join: replayed exactly from a warm-up like a flock. Only the selected story holds GPU resources.',
         variants: normal,
     },
     {

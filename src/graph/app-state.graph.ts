@@ -81,6 +81,7 @@ type StoreKey =
     | 'scene$'
     | 'particles$'
     | 'flock$'
+    | 'mould$'
     | 'gate$'
     | 'conversion$'
     | 'scriptLevel$'
@@ -152,6 +153,7 @@ export const scopedOf = ({
     sceneIn,
     particlesIn,
     flockIn,
+    mouldIn,
     voiceIn,
     drumsIn,
     timerIn,
@@ -348,6 +350,7 @@ export const scopedOf = ({
         scene: sceneIn,
         particles: particlesIn,
         flock: flockIn,
+        mould: mouldIn,
         voice: voiceIn,
         drums: drumsIn,
         colourmap: pedalIn,
@@ -356,6 +359,7 @@ export const scopedOf = ({
         mix: pedalIn,
         blur: pedalIn,
         noise: pedalIn,
+        shader: pedalIn,
         filter: pedalIn,
         echo: pedalIn,
         chorus: pedalIn,
@@ -524,6 +528,7 @@ export const scopedOf = ({
             scene$: named('scene', narrowed(sceneIn)),
             particles$: named('particles', narrowed(particlesIn)),
             flock$: named('flock', narrowed(flockIn)),
+            mould$: named('mould', narrowed(mouldIn)),
             gate$: named('gate', narrowed(gateIn)),
             conversion$: named(
                 'conversion',

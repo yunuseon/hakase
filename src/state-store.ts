@@ -4,6 +4,7 @@ import { parsePen, type Pen } from './model/pen.ts';
 import { parseScene, type Scene } from './model/scene.ts';
 import { parseParticles, type Particles } from './model/particles.ts';
 import { parseFlock, type Flock } from './model/flock.ts';
+import { parseMould, type Mould } from './model/mould.ts';
 import { DEFAULT_ROOM, parseRoom, type Room } from './model/room.ts';
 import { parseVoice, type Voice } from './model/voice.ts';
 import { parseDrums, type Drums } from './model/drums.ts';
@@ -85,6 +86,7 @@ export type Snapshot = {
     readonly scenes: ReadonlyMap<StoreId, Scene>;
     readonly particles: ReadonlyMap<StoreId, Particles>;
     readonly flocks: ReadonlyMap<StoreId, Flock>;
+    readonly moulds: ReadonlyMap<StoreId, Mould>;
     readonly voices: ReadonlyMap<StoreId, Voice>;
     readonly drums: ReadonlyMap<StoreId, Drums>;
     readonly pedals: ReadonlyMap<StoreId, Pedal>;
@@ -223,6 +225,7 @@ const fresh: Restored = {
     scenes: new Map(),
     particles: new Map(),
     flocks: new Map(),
+    moulds: new Map(),
     voices: new Map(),
     drums: new Map(),
     focusLinks: new Map(),
@@ -386,6 +389,7 @@ const parsedSnapshot = (stored: unknown, inputsFor: InputsFor): Restored => {
         scenes: byStore(field(stored, 'scenes'), 'scene', parseScene),
         particles: byStore(field(stored, 'particles'), 'particles', parseParticles),
         flocks: byStore(field(stored, 'flocks'), 'flock', parseFlock),
+        moulds: byStore(field(stored, 'moulds'), 'mould', parseMould),
         voices: byStore(field(stored, 'voices'), 'voice', parseVoice),
         drums: byStore(field(stored, 'drums'), 'drums', parseDrums),
         gates: new Map([
@@ -463,6 +467,7 @@ export const serialised = (snapshot: Snapshot): unknown => {
         scenes: saved(snapshot.scenes),
         particles: saved(snapshot.particles),
         flocks: saved(snapshot.flocks),
+        moulds: saved(snapshot.moulds),
         voices: saved(snapshot.voices),
         drums: saved(snapshot.drums),
         focusLinks: saved(snapshot.focusLinks),

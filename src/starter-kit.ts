@@ -27,6 +27,7 @@ export const held = {
     scenes: [],
     particles: [],
     flocks: [],
+    moulds: [],
     voices: [],
     drums: [],
     pedals: [],

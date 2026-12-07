@@ -27,6 +27,7 @@ type SketchBinding = { readonly kind: 'sketch'; readonly store: StoreId };
 type SceneBinding = { readonly kind: 'scene'; readonly store: StoreId };
 type ParticlesBinding = { readonly kind: 'particles'; readonly store: StoreId };
 type FlockBinding = { readonly kind: 'flock'; readonly store: StoreId };
+type MouldBinding = { readonly kind: 'mould'; readonly store: StoreId };
 type PedalBinding = { readonly kind: PedalKind; readonly store: StoreId };
 type GateBinding = { readonly kind: GateKind; readonly store: StoreId };
 type ConverterBinding = { readonly kind: ConverterKind; readonly store: StoreId };
@@ -47,6 +48,7 @@ export type Follow =
     | SceneBinding
     | ParticlesBinding
     | FlockBinding
+    | MouldBinding
     | PedalBinding
     | GateBinding
     | ConverterBinding
@@ -199,6 +201,14 @@ const flockSource = {
     access: 'read',
 } as const;
 
+const mouldSource = {
+    kind: 'mould',
+    makes: 'picture',
+    program: 'mould',
+    title: 'Slime mould',
+    access: 'read',
+} as const;
+
 const pedalSource = <K extends PedalKind>(kind: K) =>
     ({ kind, makes: 'picture', program: kind, title: PEDALS[kind].title, access: 'read' }) as const;
 
@@ -220,6 +230,7 @@ const IMAGE_SOURCES = [
     sceneSource,
     particlesSource,
     flockSource,
+    mouldSource,
     pedalSource('colourmap'),
     pedalSource('kaleido'),
     pedalSource('feedback'),
@@ -613,6 +624,20 @@ export const flockInputs = {
     streak: driveInput('streak', 'streak', 'Look', [0, 1]),
 };
 
+export const mouldInputs = {
+    in: { ...imageStoreInput('in'), title: 'picture' },
+    angle: driveInput('angle', 'angle', 'Sensing', [5, 90]),
+    reach: driveInput('reach', 'reach', 'Sensing', [1, 40]),
+    turn: driveInput('turn', 'turn', 'Sensing', [5, 90]),
+    speed: driveInput('speed', 'speed', 'Sensing', [0.2, 4]),
+    wander: driveInput('wander', 'wander', 'Sensing', [0, 1]),
+    pull: driveInput('pull', 'pull', 'Sensing', [-4, 4]),
+    deposit: driveInput('deposit', 'deposit', 'Trail', [0.1, 10]),
+    decay: driveInput('decay', 'decay', 'Trail', [0.5, 0.995]),
+    spread: driveInput('spread', 'spread', 'Trail', [0, 1]),
+    exposure: driveInput('exposure', 'exposure', 'Trail', [0.05, 4]),
+};
+
 export const gateInputs = (kind: GateKind): Readonly<Record<string, StoreInput>> => {
     const entries: readonly (readonly [string, StoreInput])[] = [
         ...GATES[kind].bits.map(param => [param, bitInput(param)] as const),
@@ -744,6 +769,8 @@ export const sourceProgram = (kind: Follow['kind']) => {
             return particlesSource.program;
         case 'flock':
             return flockSource.program;
+        case 'mould':
+            return mouldSource.program;
         case 'colourmap':
         case 'kaleido':
         case 'feedback':
@@ -823,6 +850,8 @@ export const progressBinding = (kind: string, store: StoreId) => {
         case 'particles':
             return { kind, store };
         case 'flock':
+            return { kind, store };
+        case 'mould':
             return { kind, store };
         case 'script':
             return { kind, store };

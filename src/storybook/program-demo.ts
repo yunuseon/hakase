@@ -220,86 +220,109 @@ export const programDemo = (
         scene$: select(state => state.scene),
         particles$: select(state => state.particles),
         flock$: select(state => state.flock),
+        mould$: select(state => state.mould),
         image$:
-            program.id === 'flock'
-                ? select(state => state.flock).pipe(
-                      map((flock): Image => ({
-                          kind: 'flock',
-                          store: 'storybook-flock',
-                          flock,
-                          theme: themes[flock.theme],
+            program.id === 'mould'
+                ? select(state => state.mould).pipe(
+                      map((mould): Image => ({
+                          kind: 'mould',
+                          store: 'storybook-mould',
+                          mould,
+                          theme: themes[mould.theme],
                           drivers: {
-                              separation: null,
-                              alignment: null,
-                              cohesion: null,
-                              speed: null,
-                              pull: null,
+                              angle: null,
+                              reach: null,
                               turn: null,
+                              speed: null,
+                              deposit: null,
+                              decay: null,
+                              spread: null,
                               wander: null,
-                              radius: null,
-                              size: null,
-                              opacity: null,
-                              streak: null,
+                              pull: null,
+                              exposure: null,
                           },
                           input: NONE,
                       })),
                   )
-                : program.id === 'particles'
-                  ? select(state => state.particles).pipe(
-                        map((particles): Image => ({
-                            kind: 'particles',
-                            store: 'storybook-particles',
-                            particles,
-                            theme: themes[particles.theme],
+                : program.id === 'flock'
+                  ? select(state => state.flock).pipe(
+                        map((flock): Image => ({
+                            kind: 'flock',
+                            store: 'storybook-flock',
+                            flock,
+                            theme: themes[flock.theme],
                             drivers: {
-                                force: null,
-                                life: null,
+                                separation: null,
+                                alignment: null,
+                                cohesion: null,
+                                speed: null,
+                                pull: null,
+                                turn: null,
+                                wander: null,
+                                radius: null,
                                 size: null,
-                                fall: null,
-                                scale: null,
-                                turns: null,
-                                spread: null,
-                                spray: null,
-                                shake: null,
                                 opacity: null,
                                 streak: null,
-                                m: null,
-                                n: null,
-                                burst: null,
                             },
                             input: NONE,
                         })),
                     )
-                  : program.id === 'scene'
-                    ? select(state => state.scene).pipe(
-                          map((scene): Image => ({
-                              kind: 'traced',
-                              store: 'storybook-scene',
-                              scene,
-                              theme: themes[scene.theme],
-                              drivers: { k1: null, k2: null, k3: null, k4: null },
+                  : program.id === 'particles'
+                    ? select(state => state.particles).pipe(
+                          map((particles): Image => ({
+                              kind: 'particles',
+                              store: 'storybook-particles',
+                              particles,
+                              theme: themes[particles.theme],
+                              drivers: {
+                                  force: null,
+                                  life: null,
+                                  size: null,
+                                  fall: null,
+                                  scale: null,
+                                  turns: null,
+                                  spread: null,
+                                  spray: null,
+                                  shake: null,
+                                  opacity: null,
+                                  streak: null,
+                                  m: null,
+                                  n: null,
+                                  burst: null,
+                              },
+                              input: NONE,
                           })),
                       )
-                    : select(state => state.settings).pipe(
-                          map((stored): Image => {
-                              if (stored?.kind !== 'sketch') {
-                                  return NONE;
-                              }
+                    : program.id === 'scene'
+                      ? select(state => state.scene).pipe(
+                            map((scene): Image => ({
+                                kind: 'traced',
+                                store: 'storybook-scene',
+                                scene,
+                                theme: themes[scene.theme],
+                                drivers: { k1: null, k2: null, k3: null, k4: null },
+                            })),
+                        )
+                      : select(state => state.settings).pipe(
+                            map((stored): Image => {
+                                if (stored?.kind !== 'sketch') {
+                                    return NONE;
+                                }
 
-                              const sketch = asSketch(stored);
+                                const sketch = asSketch(stored);
 
-                              return {
-                                  kind: 'points',
-                                  store: 'storybook-preview',
-                                  source: sourceOf(sketch.formula, emptyLibrary),
-                                  panel: sketch.panel,
-                                  theme: themes[sketch.theme],
-                                  orbit: sketch.orbit,
-                                  drivers: UNDRIVEN,
-                                  sheet: null,
-                              };
-                          }),
-                      ),
+                                return {
+                                    kind: 'points',
+                                    store: 'storybook-preview',
+                                    source: sourceOf(sketch.formula, emptyLibrary),
+                                    panel: sketch.panel,
+                                    theme: themes[sketch.theme],
+                                    orbit: sketch.orbit,
+                                    drivers: UNDRIVEN,
+                                    sheet: null,
+                                };
+                            }),
+                        ),
         gate$: of(GATE_DEFAULTS.switch),
         bits$: of(new Uint8Array(16)),
         conversion$: of({

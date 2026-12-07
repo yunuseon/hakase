@@ -20,6 +20,7 @@ import {
     sceneInputs,
     particlesInputs,
     flockInputs,
+    mouldInputs,
     signalInputs,
     sourceInput,
     voiceInputs,
@@ -155,6 +156,13 @@ export const declarations = {
         category: 'make',
         icon: 'M3 9l3-2l3 2M10 6l3-2l3 2M15 12l3-2l3 2M6 15l3-2l3 2M11 19l3-2l3 2',
         inputs: { playback: playbackInput, ...flockInputs },
+    },
+    mould: {
+        id: 'mould',
+        title: 'slime mould',
+        category: 'make',
+        icon: 'M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 10V4M14 12h6M12 14v6M10 12H4M7 4l3 6M17 20l-3-6M20 7l-6 3M4 17l6-3',
+        inputs: { playback: playbackInput, ...mouldInputs },
     },
     voice: {
         id: 'voice',

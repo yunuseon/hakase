@@ -20,6 +20,7 @@ import { penProgram } from './programs/pen.program.ts';
 import { sceneProgram } from './programs/scene.program.ts';
 import { particlesProgram } from './programs/particles.program.ts';
 import { flockProgram } from './programs/flock.program.ts';
+import { mouldProgram } from './programs/mould.program.ts';
 import { voiceProgram } from './programs/voice.program.ts';
 import { drumsProgram } from './programs/drums.program.ts';
 import { mixerProgram } from './programs/mixer.program.ts';
@@ -53,6 +54,7 @@ export const programs = {
     scene: sceneProgram,
     particles: particlesProgram,
     flock: flockProgram,
+    mould: mouldProgram,
     voice: voiceProgram,
     drums: drumsProgram,
     mixer: mixerProgram,

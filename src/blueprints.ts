@@ -9,6 +9,7 @@ import { parsePen, type Pen } from './model/pen.ts';
 import { parseScene, type Scene } from './model/scene.ts';
 import { parseParticles, type Particles } from './model/particles.ts';
 import { parseFlock, type Flock } from './model/flock.ts';
+import { parseMould, type Mould } from './model/mould.ts';
 import { formulas as registry } from './model/sketch/formulas/registry.ts';
 import { parseTickets } from './shared/tickets.ts';
 import { parseVoice, type Voice } from './model/voice.ts';
@@ -71,6 +72,7 @@ type HeldKind =
     | 'scenes'
     | 'particles'
     | 'flocks'
+    | 'moulds'
     | 'voices'
     | 'drums'
     | 'pedals'
@@ -156,6 +158,7 @@ const linkedOf = ({
     scenes,
     particles,
     flocks,
+    moulds,
     voices,
     drums,
     pedals,
@@ -173,6 +176,7 @@ const linkedOf = ({
         ...scenes,
         ...particles,
         ...flocks,
+        ...moulds,
         ...voices,
         ...drums,
         ...pedals,
@@ -289,6 +293,7 @@ export const blueprintOf = (
             scenes: picked(documents.scenes, stores),
             particles: picked(documents.particles, stores),
             flocks: picked(documents.flocks, stores),
+            moulds: picked(documents.moulds, stores),
             voices: picked(documents.voices, stores),
             drums: picked(documents.drums, stores),
             pedals: picked(documents.pedals, stores),
@@ -514,6 +519,22 @@ export const placed = (
                 streak: sourceOf(flock.sources.streak),
             },
         })),
+        moulds: into(documents.moulds, held.moulds, (mould): Mould => ({
+            ...mould,
+            sources: {
+                in: sourceOf(mould.sources.in),
+                angle: sourceOf(mould.sources.angle),
+                reach: sourceOf(mould.sources.reach),
+                turn: sourceOf(mould.sources.turn),
+                speed: sourceOf(mould.sources.speed),
+                deposit: sourceOf(mould.sources.deposit),
+                decay: sourceOf(mould.sources.decay),
+                spread: sourceOf(mould.sources.spread),
+                wander: sourceOf(mould.sources.wander),
+                pull: sourceOf(mould.sources.pull),
+                exposure: sourceOf(mould.sources.exposure),
+            },
+        })),
         voices: into(documents.voices, held.voices, (voice): Voice => ({
             ...voice,
             sources: {
@@ -668,6 +689,7 @@ const blueprintFrom = (value: unknown, inputsFor: InputsFor): Blueprint[] => {
                 scenes: entriesOf(heldOf('scenes'), parseScene),
                 particles: entriesOf(heldOf('particles'), parseParticles),
                 flocks: entriesOf(heldOf('flocks'), parseFlock),
+                moulds: entriesOf(heldOf('moulds'), parseMould),
                 voices: entriesOf(heldOf('voices'), parseVoice),
                 drums: entriesOf(heldOf('drums'), parseDrums),
                 gates: entriesOf(heldOf('gates'), parseGate).flatMap(
