@@ -2,7 +2,7 @@ import { merge } from 'rxjs';
 import { filter, map, mergeMap, withLatestFrom } from 'rxjs/operators';
 import { capturedActions } from '../capture.ts';
 import type { DocumentAction } from '../documents.ts';
-import { footprintAt } from '../placing.ts';
+import { droppedView } from '../placing.ts';
 import { sharedFormulas$ } from '../share.ts';
 import { blueprintIn } from '../starters.ts';
 import type { Intents } from './intents.graph.ts';
@@ -44,7 +44,8 @@ export const documentActions$ = ({
         placing$.pipe(
             mergeMap(placing => (placing.mode === 'dropped' ? [placing] : [])),
             withLatestFrom(documents$),
-            mergeMap(([{ blueprint, at }, { blueprints, workspace }]): DocumentAction[] => {
+            mergeMap(([dropped, { blueprints, workspace }]): DocumentAction[] => {
+                const { blueprint } = dropped;
                 const chosen =
                     typeof blueprint === 'string' ? blueprintIn(blueprints, blueprint) : blueprint;
 
@@ -55,7 +56,7 @@ export const documentActions$ = ({
                               ...(typeof blueprint === 'string'
                                   ? { kind: 'place' as const, blueprint }
                                   : { kind: 'paste' as const, blueprint }),
-                              view: footprintAt(chosen.size, at, workspace.camera),
+                              view: droppedView(chosen.size, dropped, workspace.camera),
                           },
                       ];
             }),

@@ -3360,6 +3360,16 @@ drop's own footprint is a jump (`area` in `navigation.graph.ts`), framed at
 100% unless it would not fit, the way locating a window is, so a blueprint
 larger than the view is seen whole once it lands.
 
+**A placement nobody aimed looks for room.** A ghost dropped by hand lands
+exactly where it was clicked, overlap or not, because someone chose it there.
+A blueprint placed from the terminal, a script, the palette or the welcome
+was aimed at nothing, so its footprint takes the nearest free spot the way a
+launch does (`freeView`, `freeSpot` over every window's box), found when the
+request is made and carried in the dropped state as `view`. The document
+action and the flight both read it through `droppedView`, so the windows land
+where the camera flies, and a replay without an earlier step lands them in
+the same place.
+
 A blueprint from storage is untrusted like the rest of the snapshot:
 `parseBlueprints` reads windows with the workspace's own `processFrom`, stores with
 `storeFrom`, settings and every document with their own parsers, and placing
@@ -4203,8 +4213,7 @@ it, so a tour shipped in a blueprint can name its windows by their states
 scripts like any document (`Held.scripts`), and **LFO on a knob ships a tour**:
 it plays the clock, flies to the sketch, the signal and back, explains that the
 sketch's k1 follows the sine, sets the signal's depth to 0.15 (an ordinary
-undo step) and ends. Placing a blueprint does not yet look for free space, so
-one dropped from the terminal or the welcome can land on windows already there.
+undo step) and ends.
 
 **The door from outside.** In development the language reaches the live
 session from a shell: `npm run say -- place groovebox`, or lines on stdin

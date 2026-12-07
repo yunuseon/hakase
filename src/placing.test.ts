@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { footprintAt, ghostOf, idle, reducePlacing, type PlacingAction } from './placing.ts';
+import {
+    droppedView,
+    footprintAt,
+    freeView,
+    ghostOf,
+    idle,
+    reducePlacing,
+    type PlacingAction,
+} from './placing.ts';
 
 const run = (actions: readonly PlacingAction[]) => actions.reduce(reducePlacing, idle);
 
@@ -17,7 +25,7 @@ describe('placing a blueprint', () => {
                 { kind: 'drop', at: { x: 70, y: 80 } },
                 { kind: 'move', at: { x: 0, y: 0 } },
             ]),
-        ).toEqual({ mode: 'dropped', blueprint: 'blueprint-1', at: { x: 70, y: 80 } });
+        ).toEqual({ mode: 'dropped', blueprint: 'blueprint-1', at: { x: 70, y: 80 }, view: null });
     });
 
     it('places in one step from a welcome card, with nothing to follow first', () => {
@@ -26,8 +34,14 @@ describe('placing a blueprint', () => {
                 kind: 'place',
                 blueprint: 'starter-canon',
                 at: { x: 400, y: 300 },
+                view: { x: 100, y: 200, width: 400, height: 200 },
             }),
-        ).toEqual({ mode: 'dropped', blueprint: 'starter-canon', at: { x: 400, y: 300 } });
+        ).toEqual({
+            mode: 'dropped',
+            blueprint: 'starter-canon',
+            at: { x: 400, y: 300 },
+            view: { x: 100, y: 200, width: 400, height: 200 },
+        });
     });
 
     it('drops nothing that was not being placed, and a cancel lets go', () => {
@@ -69,5 +83,35 @@ describe('placing a blueprint', () => {
             section: { x: 200, y: 200, width: 200, height: 100 },
             windows: [{ x: 210, y: 215, width: 50, height: 30 }],
         });
+    });
+
+    it('puts a placement not aimed by hand beside what is already there, and keeps a dropped ghost where it fell', () => {
+        const camera = { x: 0, y: 0, zoom: 1 };
+        const taken = {
+            id: 'note-1',
+            program: 'note' as const,
+            store: 'note',
+            follows: {},
+            frame: { x: 0, y: 0, z: 0, width: 300, height: 200 },
+            measured: { width: 300, height: 200 },
+        };
+        const size = { width: 100, height: 100 };
+
+        expect(freeView(size, { x: 150, y: 100 }, { camera, processes: [taken] })).toEqual({
+            x: 0,
+            y: 216,
+            width: 100,
+            height: 100,
+        });
+        expect(freeView(size, { x: 900, y: 900 }, { camera, processes: [taken] })).toEqual(
+            footprintAt(size, { x: 900, y: 900 }, camera),
+        );
+        expect(
+            droppedView(
+                size,
+                { mode: 'dropped', blueprint: 'b', at: { x: 150, y: 100 }, view: null },
+                camera,
+            ),
+        ).toEqual(footprintAt(size, { x: 150, y: 100 }, camera));
     });
 });

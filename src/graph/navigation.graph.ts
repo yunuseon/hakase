@@ -18,7 +18,7 @@ import type { Intents } from './intents.graph.ts';
 import type { Projections } from './projections.graph.ts';
 import type { Selection } from './selection.graph.ts';
 import { blueprintIn } from '../starters.ts';
-import { footprintAt } from '../placing.ts';
+import { droppedView } from '../placing.ts';
 import type { Rect } from '../shared/camera.ts';
 
 type Jump =
@@ -52,13 +52,14 @@ export const navigationOf = ({
     const placed$ = placing$.pipe(
         mergeMap(placing => (placing.mode === 'dropped' ? [placing] : [])),
         withLatestFrom(blueprints$, workspace$),
-        mergeMap(([{ blueprint, at }, blueprints, { camera }]): Jump[] => {
+        mergeMap(([dropped, blueprints, { camera }]): Jump[] => {
+            const { blueprint } = dropped;
             const chosen =
                 typeof blueprint === 'string' ? blueprintIn(blueprints, blueprint) : blueprint;
 
             return chosen === undefined
                 ? []
-                : [{ kind: 'area', rect: footprintAt(chosen.size, at, camera) }];
+                : [{ kind: 'area', rect: droppedView(chosen.size, dropped, camera) }];
         }),
     );
 

@@ -11,12 +11,13 @@ import {
 } from 'rxjs/operators';
 import { blueprintOf, type Blueprint } from '../blueprints.ts';
 import { worldRectangle } from '../components/section-drawing/section-drawing.ts';
-import { idle, reducePlacing, type PlacingAction } from '../placing.ts';
+import { freeView, idle, reducePlacing, type PlacingAction } from '../placing.ts';
 import type { ProcessSignal } from '../process.ts';
 import type { AppSignal } from '../protocol.ts';
 import type { ProcessId } from '../protocol.ts';
 import { selectedIn } from '../selection.ts';
 import { centreOf } from '../shared/camera.ts';
+import { blueprintIn } from '../starters.ts';
 import type { Chrome } from './chrome.graph.ts';
 import type { Intents } from './intents.graph.ts';
 import type { Projections } from './projections.graph.ts';
@@ -129,20 +130,44 @@ export const selectionOf = ({
             })),
         ),
         terminalPlaces$.pipe(
-            withLatestFrom(framing$),
-            map(([blueprint, viewport]): PlacingAction => ({
-                kind: 'place',
-                blueprint,
-                at: centreOf(viewport),
-            })),
+            withLatestFrom(framing$, documents$),
+            map(([blueprint, viewport, documents]): PlacingAction => {
+                const at = centreOf(viewport);
+                const chosen =
+                    typeof blueprint === 'string'
+                        ? blueprintIn(documents.blueprints, blueprint)
+                        : blueprint;
+
+                return {
+                    kind: 'place',
+                    blueprint,
+                    at,
+                    view:
+                        chosen === undefined
+                            ? null
+                            : freeView(chosen.size, at, documents.workspace),
+                };
+            }),
         ),
         welcome.picks$.pipe(
-            withLatestFrom(framing$),
-            map(([blueprint, viewport]): PlacingAction => ({
-                kind: 'place',
-                blueprint,
-                at: centreOf(viewport),
-            })),
+            withLatestFrom(framing$, documents$),
+            map(([blueprint, viewport, documents]): PlacingAction => {
+                const at = centreOf(viewport);
+                const chosen =
+                    typeof blueprint === 'string'
+                        ? blueprintIn(documents.blueprints, blueprint)
+                        : blueprint;
+
+                return {
+                    kind: 'place',
+                    blueprint,
+                    at,
+                    view:
+                        chosen === undefined
+                            ? null
+                            : freeView(chosen.size, at, documents.workspace),
+                };
+            }),
         ),
         toolRequests$.pipe(map((): PlacingAction => ({ kind: 'cancel' }))),
         canvas.blurs$.pipe(map((): PlacingAction => ({ kind: 'cancel' }))),

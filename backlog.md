@@ -30,15 +30,6 @@ apply unchanged; a script never touches the app itself.
    key stays behind a loopback endpoint on the dev server. Done looks like
    "make the canon calmer" proposing a script that does it.
 
-## Placed blueprints land in free space
-
-Found with the tours: a launch takes a free spot (`freeSpot`), but a placed
-blueprint, from the terminal, the palette or the welcome, lands at the centre
-of the view whatever is there, so LFO on a knob landed on Canon in D. Placing
-should look for a free spot for the whole footprint the same way, settled into
-the action. Done looks like a blueprint placed onto a full view landing beside
-what is there, and a replay landing it in the same place.
-
 ## Recipes that attach to what is selected
 
 Decided with the gallery: a Learn recipe is placed today as a template with a

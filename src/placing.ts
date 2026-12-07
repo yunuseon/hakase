@@ -1,3 +1,5 @@
+import { freeSpot } from './layout/free-space.ts';
+import { boxOf, type Workspace } from './workspace.ts';
 import type { GhostView } from './components/placement/placement.ts';
 import type { Size } from './layout/frame.ts';
 import type { Blueprint } from './blueprints.ts';
@@ -15,6 +17,7 @@ export type Placing =
           readonly mode: 'dropped';
           readonly blueprint: string | Blueprint;
           readonly at: Point;
+          readonly view: Rect | null;
       };
 
 export type PlacingAction =
@@ -27,6 +30,7 @@ export type PlacingAction =
           readonly kind: 'place';
           readonly blueprint: string | Blueprint;
           readonly at: Point;
+          readonly view: Rect | null;
       }
     | { readonly kind: 'move'; readonly at: Point }
     | { readonly kind: 'drop'; readonly at: Point }
@@ -39,12 +43,17 @@ export const reducePlacing = (placing: Placing, action: PlacingAction): Placing 
         case 'start':
             return { mode: 'placing', blueprint: action.blueprint, at: action.at };
         case 'place':
-            return { mode: 'dropped', blueprint: action.blueprint, at: action.at };
+            return {
+                mode: 'dropped',
+                blueprint: action.blueprint,
+                at: action.at,
+                view: action.view,
+            };
         case 'move':
             return placing.mode === 'placing' ? { ...placing, at: action.at } : placing;
         case 'drop':
             return placing.mode === 'placing'
-                ? { mode: 'dropped', blueprint: placing.blueprint, at: action.at }
+                ? { mode: 'dropped', blueprint: placing.blueprint, at: action.at, view: null }
                 : placing;
         case 'cancel':
             return placing.mode === 'idle' ? placing : idle;
@@ -61,6 +70,18 @@ export const footprintAt = ({ width, height }: Size, at: Point, camera: Camera):
         height,
     };
 };
+
+export const freeView = (
+    size: Size,
+    at: Point,
+    { camera, processes }: Pick<Workspace, 'camera' | 'processes'>,
+): Rect => freeSpot(processes.map(boxOf), footprintAt(size, at, camera));
+
+export const droppedView = (
+    size: Size,
+    { at, view }: Extract<Placing, { readonly mode: 'dropped' }>,
+    camera: Camera,
+): Rect => view ?? footprintAt(size, at, camera);
 
 const onScreen = (camera: Camera, { x, y, width, height }: Rect): Rect => ({
     x: x * camera.zoom + camera.x,
