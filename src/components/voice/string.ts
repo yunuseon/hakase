@@ -1,6 +1,6 @@
 const LOUDNESS = 0.3;
 
-export type StringTone = {
+type StringTone = {
     readonly sustain: number;
     readonly brightness: number;
     readonly position?: number;

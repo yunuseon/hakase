@@ -4,7 +4,7 @@ export type ViewGesture =
     | { readonly kind: 'pan'; readonly dx: number; readonly dy: number }
     | { readonly kind: 'zoom'; readonly factor: number; readonly at: Point };
 
-export type WheelInput = {
+type WheelInput = {
     readonly deltaX: number;
     readonly deltaY: number;
     readonly lines: boolean;

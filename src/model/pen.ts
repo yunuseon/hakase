@@ -3,13 +3,13 @@ import { driverAt, sameDriver, type Signal, waveOf } from '../shared/signal.ts';
 import type { Driver } from '../shared/curve.ts';
 import { INK_SIDE, type Stroke } from '../shared/stroke.ts';
 
-export const PEN_PARAMS = ['x', 'y', 'size', 'ink'] as const;
-export type PenParam = (typeof PEN_PARAMS)[number];
+const PEN_PARAMS = ['x', 'y', 'size', 'ink'] as const;
+type PenParam = (typeof PEN_PARAMS)[number];
 export const isPenParam = (value: string): value is PenParam =>
     PEN_PARAMS.some(param => param === value);
 
 export const MODES = ['whole', 'draw'] as const;
-export type Mode = (typeof MODES)[number];
+type Mode = (typeof MODES)[number];
 export const isMode = (value: string): value is Mode => MODES.some(mode => mode === value);
 
 export const MIN_WEIGHT = 0.25;
@@ -55,7 +55,7 @@ export const reducePen = (pen: Pen, command: PenCommand): Pen => {
     }
 };
 
-export type PenWaves = Readonly<Record<PenParam, Driver | null>>;
+type PenWaves = Readonly<Record<PenParam, Driver | null>>;
 
 export type Drawing = { readonly pen: Pen; readonly waves: PenWaves };
 
@@ -86,7 +86,7 @@ export const penAt = ({ waves }: Drawing, t: number) => ({
     y: 1 - (waves.y === null ? 0.5 + 0.35 * Math.sin(2 * Math.PI * t) : driverAt(waves.y, t)),
 });
 
-export const SAMPLES = 720;
+const SAMPLES = 720;
 
 const WEIGHT_UNIT = 1 / 64;
 const HARDNESS = 0.6;

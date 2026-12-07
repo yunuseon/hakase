@@ -19,7 +19,7 @@ import css from './gallery.css?inline';
 
 const sheet = styleSheet(css);
 
-export type GalleryKey = { readonly title: string; readonly icon: string };
+type GalleryKey = { readonly title: string; readonly icon: string };
 
 type Shown = { readonly key: GalleryKey; readonly view: GalleryView };
 

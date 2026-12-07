@@ -4,9 +4,9 @@ import { isProgramId, type ProgramId } from './protocol.ts';
 
 export type StoreId = string;
 
-export type Sharing = 'shared' | 'private';
+type Sharing = 'shared' | 'private';
 
-export type Holding = {
+type Holding = {
     // What the store holds: the program's document, or its window settings when it has no document.
     readonly holds: 'document' | 'settings';
     // What a new window binds to: the program's main store, or a fresh one of its own.
@@ -138,8 +138,6 @@ export type Registry = {
     readonly made: number;
 };
 
-export const emptyRegistry: Registry = { stores: [], made: 0 };
-
 export type StoreCommand =
     | {
           readonly kind: 'make';
@@ -221,7 +219,7 @@ export type Stamped<C> = {
     readonly command: C;
 };
 
-export type Copy = {
+type Copy = {
     readonly from: StoreId;
     readonly to: StoreId;
 };

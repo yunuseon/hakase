@@ -5,7 +5,7 @@ import type { ProcessId } from './protocol.ts';
 
 const PULSE = 'hakase:pulse';
 
-export type WindowPulse = {
+type WindowPulse = {
     readonly stream: string;
     readonly value: unknown;
     readonly by: object;

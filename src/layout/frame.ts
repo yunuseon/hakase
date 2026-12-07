@@ -1,6 +1,6 @@
 import { clamp } from '../lib/math.ts';
 
-export type Placement = {
+type Placement = {
     readonly x: number;
     readonly y: number;
     readonly z: number;
@@ -106,7 +106,7 @@ export const moved = (frame: Frame, dx: number, dy: number): Frame => ({
 // West and north shift `x`/`y` by the size the clamp allowed, not the raw delta.
 export const MINIMUM: Size = { width: MIN_WIDTH, height: MIN_HEIGHT };
 
-export const READABLE = 0.75;
+const READABLE = 0.75;
 
 export const tooSmall = (shown: number, laid: number) => laid > 0 && shown / laid < READABLE;
 

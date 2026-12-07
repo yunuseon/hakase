@@ -78,7 +78,7 @@ export const pointerDrag$ = (
 ): Observable<PointerEvent> =>
     gestures$(element, accepts).pipe(switchMap(gesture => pressed$(gesture)));
 
-export type Delta = {
+type Delta = {
     readonly dx: number;
     readonly dy: number;
 };

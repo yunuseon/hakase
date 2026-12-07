@@ -27,7 +27,7 @@ import { boxOf, ownsInputs, windowZ, type Draft, type Workspace } from './worksp
 
 export type StateMode = { readonly active: boolean };
 
-export type ModeCommand = { readonly kind: 'enter' | 'toggle' | 'close' };
+type ModeCommand = { readonly kind: 'enter' | 'toggle' | 'close' };
 
 export const defaultMode: StateMode = { active: false };
 
@@ -48,7 +48,7 @@ export type ModeAction =
     | { readonly kind: 'spring'; readonly key: string }
     | { readonly kind: 'settle'; readonly group: string | null };
 
-export type ModeSession = {
+type ModeSession = {
     readonly pinned: StateMode;
     readonly held: boolean;
     readonly locks: readonly string[];

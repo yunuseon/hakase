@@ -1,6 +1,6 @@
 import type { Plain } from '../../shared/plain.ts';
 
-export type Kind = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
+type Kind = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
 
 export type Row = {
     // Keys from the root, encoded and joined by '/', so a path names one node however the state changes.
@@ -48,7 +48,7 @@ export const textOf = (value: Plain): string => {
     return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT - 1)}…` : text;
 };
 
-export const childPath = (path: string, key: string): string =>
+const childPath = (path: string, key: string): string =>
     path === '' ? encodeURIComponent(key) : `${path}/${encodeURIComponent(key)}`;
 
 export const rowsOf = (value: Plain, expanded: ReadonlySet<string>): readonly Row[] => {

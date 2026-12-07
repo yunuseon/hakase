@@ -11,7 +11,7 @@ export type ExportEvent =
     | { readonly kind: 'file'; readonly blob: Blob; readonly extension: string }
     | { readonly kind: 'failed'; readonly message: string };
 
-export type Writer = {
+type Writer = {
     // Takes the frame over and closes it.
     readonly add: (frame: ImageBitmap, index: number) => Promise<void>;
     readonly finish: () => Promise<Blob>;

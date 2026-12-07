@@ -59,20 +59,20 @@ const TEMPLATE = () =>
             </div>
         </div>`;
 
-export type AgendaView = {
+type AgendaView = {
     readonly label: string;
     readonly blocks: readonly Placed[];
     readonly now: number | null;
 };
 
-export type AgendaChange =
+type AgendaChange =
     | { readonly kind: 'create'; readonly start: number; readonly end: number }
     | { readonly kind: 'move'; readonly id: string; readonly start: number }
     | { readonly kind: 'resize'; readonly id: string; readonly end: number }
     | { readonly kind: 'rename'; readonly id: string; readonly title: string }
     | { readonly kind: 'remove'; readonly id: string };
 
-export type DayStep = 'previous' | 'next' | 'today';
+type DayStep = 'previous' | 'next' | 'today';
 
 type Gesture =
     | {

@@ -17,20 +17,20 @@ export type PlaybackBinding = { readonly kind: 'playback'; readonly store: Store
 export type FocusBinding = { readonly kind: 'focus'; readonly store: StoreId };
 export type AgendaBinding = { readonly kind: 'agenda'; readonly store: StoreId };
 export type TicketsBinding = { readonly kind: 'tickets'; readonly store: StoreId };
-export type SignalBinding = { readonly kind: 'signal'; readonly store: StoreId };
-export type PaintBinding = { readonly kind: 'paint'; readonly store: StoreId };
-export type PenBinding = { readonly kind: 'pen'; readonly store: StoreId };
-export type VoiceBinding = { readonly kind: 'voice'; readonly store: StoreId };
-export type DrumsBinding = { readonly kind: 'drums'; readonly store: StoreId };
-export type SketchBinding = { readonly kind: 'sketch'; readonly store: StoreId };
-export type SceneBinding = { readonly kind: 'scene'; readonly store: StoreId };
-export type ParticlesBinding = { readonly kind: 'particles'; readonly store: StoreId };
-export type FlockBinding = { readonly kind: 'flock'; readonly store: StoreId };
-export type PedalBinding = { readonly kind: PedalKind; readonly store: StoreId };
-export type GateBinding = { readonly kind: GateKind; readonly store: StoreId };
-export type ConverterBinding = { readonly kind: ConverterKind; readonly store: StoreId };
-export type ClocksBinding = { readonly kind: 'clocks'; readonly store: StoreId };
-export type HabitsBinding = { readonly kind: 'habits'; readonly store: StoreId };
+type SignalBinding = { readonly kind: 'signal'; readonly store: StoreId };
+type PaintBinding = { readonly kind: 'paint'; readonly store: StoreId };
+type PenBinding = { readonly kind: 'pen'; readonly store: StoreId };
+type VoiceBinding = { readonly kind: 'voice'; readonly store: StoreId };
+type DrumsBinding = { readonly kind: 'drums'; readonly store: StoreId };
+type SketchBinding = { readonly kind: 'sketch'; readonly store: StoreId };
+type SceneBinding = { readonly kind: 'scene'; readonly store: StoreId };
+type ParticlesBinding = { readonly kind: 'particles'; readonly store: StoreId };
+type FlockBinding = { readonly kind: 'flock'; readonly store: StoreId };
+type PedalBinding = { readonly kind: PedalKind; readonly store: StoreId };
+type GateBinding = { readonly kind: GateKind; readonly store: StoreId };
+type ConverterBinding = { readonly kind: ConverterKind; readonly store: StoreId };
+type ClocksBinding = { readonly kind: 'clocks'; readonly store: StoreId };
+type HabitsBinding = { readonly kind: 'habits'; readonly store: StoreId };
 export type Follow =
     | PlaybackBinding
     | FocusBinding
@@ -51,7 +51,7 @@ export type Follow =
     | ClocksBinding
     | HabitsBinding;
 
-export type InputSources = {
+type InputSources = {
     readonly focus$: (store: StoreId) => Observable<Focus>;
     readonly plan$: (store: StoreId) => Observable<Plan | null>;
     readonly agenda$: (store: StoreId) => Observable<Agenda>;
@@ -195,7 +195,7 @@ const pedalSource = <K extends PedalKind>(kind: K) =>
 const effectSource = <K extends SoundPedalKind>(kind: K) =>
     ({ kind, makes: 'sound', program: kind, title: PEDALS[kind].title, access: 'read' }) as const;
 
-export const EFFECT_SOURCES = [
+const EFFECT_SOURCES = [
     effectSource('filter'),
     effectSource('echo'),
     effectSource('chorus'),
@@ -204,7 +204,7 @@ export const EFFECT_SOURCES = [
     effectSource('tremolo'),
 ] as const;
 
-export const IMAGE_SOURCES = [
+const IMAGE_SOURCES = [
     sketchSource,
     sceneSource,
     particlesSource,
@@ -223,7 +223,7 @@ export const isImageKind = (kind: string): boolean =>
 const gateSource = <K extends GateKind>(kind: K) =>
     ({ kind, makes: 'bit', program: kind, title: GATES[kind].title, access: 'read' }) as const;
 
-export const GATE_SOURCES = [
+const GATE_SOURCES = [
     gateSource('nand'),
     gateSource('delay'),
     gateSource('switch'),
@@ -243,7 +243,7 @@ const converterSource = <K extends ConverterKind>(kind: K) =>
         access: 'read',
     }) as const;
 
-export const CONVERTER_SOURCES = [
+const CONVERTER_SOURCES = [
     converterSource('schedule-level'),
     converterSource('sound-level'),
     converterSource('timer-level'),
@@ -298,7 +298,7 @@ export const madeBy = (program: ProgramId): PortType | null =>
     Object.entries(OWN_TYPES).find(([id]) => id === program)?.[1] ??
     null;
 
-export type FollowedInput = {
+type FollowedInput = {
     readonly title: string;
     readonly takes: PortType;
     readonly from: 'followed';
@@ -308,14 +308,14 @@ export type FollowedInput = {
     readonly span?: Span;
 };
 
-export type OwnInput = {
+type OwnInput = {
     readonly title: string;
     readonly takes: PortType;
     readonly from: 'own';
     readonly kind: 'playback';
 };
 
-export type StoreInput = {
+type StoreInput = {
     readonly title: string;
     readonly takes: PortType;
     readonly from: 'store';
@@ -326,7 +326,7 @@ export type StoreInput = {
     readonly span?: Span;
 };
 
-export type Span = readonly [low: number, high: number];
+type Span = readonly [low: number, high: number];
 
 export const UNIT_SPAN: Span = [0, 1];
 
@@ -335,7 +335,7 @@ export const spanOf = (definition: InputDefinition | undefined): Span =>
         ? UNIT_SPAN
         : (definition.span ?? UNIT_SPAN);
 
-export type InputDefinition = FollowedInput | OwnInput | StoreInput;
+type InputDefinition = FollowedInput | OwnInput | StoreInput;
 export type ProgramInputs = { readonly [name: string]: InputDefinition };
 export type InputsFor = (program: ProgramId) => ProgramInputs;
 
@@ -419,7 +419,7 @@ const storedSignalInput = (param: string, span: Span = UNIT_SPAN) =>
         span,
     }) satisfies StoreInput;
 
-export const timeInput = {
+const timeInput = {
     title: 'read on',
     takes: 'clock',
     from: 'store',

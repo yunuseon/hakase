@@ -30,8 +30,8 @@ import type { Clock } from './shared/playhead.ts';
 import { MAIN, mainStore, type StoreEntry, type StoreId } from './stores.ts';
 import { listed, type Workspace, type WorkspaceAction } from './workspace.ts';
 
-export const LOOKS = ['paper', 'studio', 'night'] as const;
-export const WIRE_STYLES = ['curves', 'traces'] as const;
+const LOOKS = ['paper', 'studio', 'night'] as const;
+const WIRE_STYLES = ['curves', 'traces'] as const;
 type CaptureTarget = 'todo' | 'ticket' | 'note';
 
 export type Request =
@@ -47,9 +47,9 @@ export type Request =
     | { readonly kind: 'spot'; readonly window: ProcessId | null; readonly part: string | null }
     | { readonly kind: 'remote'; readonly allowed: boolean };
 
-export type Reply = { readonly lines: readonly string[]; readonly error: boolean };
+type Reply = { readonly lines: readonly string[]; readonly error: boolean };
 
-export type Said = { readonly requests: readonly Request[]; readonly reply: Reply };
+type Said = { readonly requests: readonly Request[]; readonly reply: Reply };
 
 export type World = {
     readonly workspace: Workspace;
@@ -214,7 +214,7 @@ const refused = (...lines: readonly string[]): Said => ({
     reply: { lines, error: true },
 });
 
-export type Named = {
+type Named = {
     readonly id: ProcessId;
     readonly name: string;
     readonly store: string;
@@ -286,7 +286,7 @@ const surfaceAt = (world: World, target: string) =>
                 : [{ window, sections, name: target.slice(at + 1) }];
         })[0];
 
-export type Here = { readonly window: Named | undefined; readonly store: StoreEntry | undefined };
+type Here = { readonly window: Named | undefined; readonly store: StoreEntry | undefined };
 
 export type Context = {
     readonly at: ProcessId | null;
@@ -294,7 +294,7 @@ export type Context = {
     readonly fixed?: true;
 };
 
-export const SESSION: Context = { at: null, speaker: null };
+const SESSION: Context = { at: null, speaker: null };
 
 export const hereOf = (world: World, at: ProcessId | null): Here | null => {
     const { processes, stores } = world.workspace;
@@ -740,7 +740,7 @@ const near = (
 
 const FRAME_ACTIONS = ['clear', 'invert', 'soften', 'noise'] as const;
 
-export const CONNECTED: readonly Near[] = [
+const CONNECTED: readonly Near[] = [
     near('help', [], 'help [command]', 'what this terminal can say'),
     near(
         'cd',
@@ -1556,7 +1556,7 @@ const candidatesFor = (
     }
 };
 
-export type Completion = { readonly from: number; readonly candidates: readonly string[] };
+type Completion = { readonly from: number; readonly candidates: readonly string[] };
 
 export const completed = (text: string, world: World, context: Context = SESSION): Completion => {
     const from = /\S*$/.exec(text)?.index ?? text.length;

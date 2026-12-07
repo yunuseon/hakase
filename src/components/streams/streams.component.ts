@@ -10,7 +10,7 @@ import css from './streams.css?inline';
 
 const sheet = styleSheet(css);
 
-export type StreamLane = {
+type StreamLane = {
     readonly name: string;
     readonly rate: string;
     readonly last: string;
@@ -20,7 +20,7 @@ export type StreamLane = {
     readonly doubled: number;
 };
 
-export type StreamTurn = { readonly key: string; readonly ago: string; readonly fired: string };
+type StreamTurn = { readonly key: string; readonly ago: string; readonly fired: string };
 
 export type StreamsView = {
     readonly lanes: readonly StreamLane[];
@@ -29,7 +29,7 @@ export type StreamsView = {
     readonly warning: string | null;
 };
 
-export const emptyStreams: StreamsView = { lanes: [], turns: [], summary: '', warning: null };
+const emptyStreams: StreamsView = { lanes: [], turns: [], summary: '', warning: null };
 
 const lane = (dots: readonly number[]) =>
     svg`<svg class="lane" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">

@@ -1,4 +1,4 @@
-export type Span = { readonly start: string; readonly end: string };
+type Span = { readonly start: string; readonly end: string };
 
 export type Reading =
     | {

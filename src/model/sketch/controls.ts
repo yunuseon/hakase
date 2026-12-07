@@ -71,7 +71,7 @@ export const resetGroup = (panel: Panel, group: Group): Panel => {
 export const groupChanged = (panel: Panel, group: Group): boolean =>
     !samePanel(resetGroup(panel, group), panel);
 
-export const NUMERIC_FIELDS = [
+const NUMERIC_FIELDS = [
     'dimension',
     'baseSize',
     'depthScalar',
@@ -85,9 +85,9 @@ export const NUMERIC_FIELDS = [
 
 export type NumericField = (typeof NUMERIC_FIELDS)[number];
 
-export const FLAGS = ['axes'] as const;
+const FLAGS = ['axes'] as const;
 
-export type Flag = (typeof FLAGS)[number];
+type Flag = (typeof FLAGS)[number];
 
 export const isFlag = (value: string): value is Flag => FLAGS.some(flag => flag === value);
 

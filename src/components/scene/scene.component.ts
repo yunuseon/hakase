@@ -12,7 +12,7 @@ import css from './scene.css?inline';
 
 const sheet = styleSheet(css);
 
-export type SceneControlsView = {
+type SceneControlsView = {
     readonly tab: SceneTab;
     readonly code: string;
     readonly error: string | null;

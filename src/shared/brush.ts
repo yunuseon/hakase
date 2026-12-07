@@ -6,7 +6,7 @@ export const isSymmetry = (value: string): value is Symmetry =>
     SYMMETRIES.some(symmetry => symmetry === value);
 
 export const INKS = ['brush', 'erase', 'soften'] as const;
-export type Ink = (typeof INKS)[number];
+type Ink = (typeof INKS)[number];
 
 export type Brush = {
     readonly tool: Ink;

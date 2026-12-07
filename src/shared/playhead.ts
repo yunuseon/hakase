@@ -13,7 +13,7 @@ import type { Phase } from './phase.ts';
 
 export type TransportCommand = 'toggle' | 'stop' | 'loop';
 
-export const defaultDuration = 8;
+const defaultDuration = 8;
 
 export const elapsedLabel = (at: number, duration: number): string => (at * duration).toFixed(1);
 
@@ -84,11 +84,11 @@ export const reduceTransport = (transport: Transport, action: TransportAction): 
     }
 };
 
-export const MIN_TICKS = 1;
-export const MAX_TICKS = 64;
+const MIN_TICKS = 1;
+const MAX_TICKS = 64;
 export const DEFAULT_TICKS = 16;
 
-export const clampedTicks = (count: number): number =>
+const clampedTicks = (count: number): number =>
     Math.min(MAX_TICKS, Math.max(MIN_TICKS, Math.round(count)));
 
 export type Clock = Transport & {
@@ -121,7 +121,7 @@ export type ClockCommand =
     | { readonly kind: 'ticks'; readonly count: number }
     | { readonly kind: 'day' };
 
-export type Clocks = ReadonlyMap<string, Clock>;
+type Clocks = ReadonlyMap<string, Clock>;
 
 type ClocksAction =
     | { readonly kind: 'clock'; readonly store: string; readonly command: ClockCommand }

@@ -1,6 +1,6 @@
 import type { Camera } from '../../shared/camera.ts';
 
-export type Grid = {
+type Grid = {
     readonly size: number;
     readonly x: number;
     readonly y: number;

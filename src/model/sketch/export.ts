@@ -5,12 +5,12 @@ export type Tab = (typeof TABS)[number];
 export const isTab = (value: string): value is Tab => TABS.some(tab => tab === value);
 
 export const FRAME_RATES = [12, 24, 30, 60] as const;
-export type FrameRate = (typeof FRAME_RATES)[number];
+type FrameRate = (typeof FRAME_RATES)[number];
 export const isFrameRate = (value: number): value is FrameRate =>
     FRAME_RATES.some(rate => rate === value);
 
 export const EXPORT_SIZES = [480, 720, 1080, 1440, 2160] as const;
-export type ExportSize = (typeof EXPORT_SIZES)[number];
+type ExportSize = (typeof EXPORT_SIZES)[number];
 export const isExportSize = (value: number): value is ExportSize =>
     EXPORT_SIZES.some(size => size === value);
 
@@ -27,13 +27,13 @@ export const aspectSize = (aspect: Aspect, long: number): Size => {
     return { width: Math.round(width * scale), height: Math.round(height * scale) };
 };
 
-export const FORMATS = ['webm', 'png'] as const;
-export type Format = (typeof FORMATS)[number];
+const FORMATS = ['webm', 'png'] as const;
+type Format = (typeof FORMATS)[number];
 export const isFormat = (value: string): value is Format =>
     FORMATS.some(format => format === value);
 
 export const QUALITIES = ['medium', 'high', 'best'] as const;
-export type Quality = (typeof QUALITIES)[number];
+type Quality = (typeof QUALITIES)[number];
 export const isQuality = (value: string): value is Quality =>
     QUALITIES.some(quality => quality === value);
 
@@ -87,7 +87,7 @@ const BITS_PER_PIXEL: Readonly<Record<Quality, number>> = { medium: 0.06, high: 
 export const bitrateOf = ({ width, height }: Size, fps: number, quality: Quality): number =>
     Math.round(width * height * fps * BITS_PER_PIXEL[quality]);
 
-export type ExportFrame = {
+type ExportFrame = {
     readonly t: number;
     // Its index in the file, or null during the warm-up loop, which is drawn but not kept.
     readonly index: number | null;

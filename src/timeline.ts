@@ -1,9 +1,9 @@
-export const OPENED = 'Opened the app';
+const OPENED = 'Opened the app';
 
 const LIMIT = 100;
 
 // Owned: what made its step. Not: what only followed it, like a raise or a pan, kept even when the step is taken back.
-export type Logged<A> = { readonly seq: number; readonly action: A; readonly owned: boolean };
+type Logged<A> = { readonly seq: number; readonly action: A; readonly owned: boolean };
 
 export type Step<D, A> = {
     readonly id: number;
@@ -233,7 +233,7 @@ export const takenBack =
         });
     };
 
-export type Entry = {
+type Entry = {
     readonly id: number;
     readonly label: string;
     readonly offset: number;

@@ -73,7 +73,7 @@ const send = (listening: Listening): void => {
     window.dispatchEvent(new CustomEvent(EVENT, { detail: listening }));
 };
 
-export type Run = { readonly id: string; readonly text: string | null };
+type Run = { readonly id: string; readonly text: string | null };
 
 const runOf = (event: Event): Run | null => {
     const detail: unknown = event instanceof CustomEvent ? event.detail : null;
@@ -190,7 +190,7 @@ const apiOf = (mirror: () => Mirror) => {
     };
 };
 
-export type Hakase = ReturnType<typeof apiOf>;
+type Hakase = ReturnType<typeof apiOf>;
 
 declare global {
     interface Window {

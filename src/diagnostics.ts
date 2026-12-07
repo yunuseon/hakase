@@ -13,14 +13,14 @@ export type Pulse = {
 
 export type Turn = { readonly at: number; readonly pulses: readonly Pulse[] };
 
-export type Doubled = {
+type Doubled = {
     readonly at: number;
     readonly stream: string;
     readonly times: number;
     readonly with: readonly string[];
 };
 
-export type Cascade = {
+type Cascade = {
     readonly at: number;
     readonly stream: string;
     readonly times: number;
@@ -201,7 +201,7 @@ export const recordTurn = (log: Log, turn: Turn): Log => ({
     cascades: [...log.cascades, ...cascadesOf(turn)].slice(-KEEP_DOUBLES),
 });
 
-export type StreamReport = {
+type StreamReport = {
     readonly name: string;
     readonly total: number;
     readonly perSecond: number;
@@ -258,7 +258,7 @@ export const reportOf = (log: Log, names: readonly string[], now: number): Repor
 type Logged<A> = { readonly seq: number; readonly action: A };
 type Stepped<A> = { readonly label: string; readonly actions: readonly Logged<A>[] };
 
-export type Newest = {
+type Newest = {
     readonly seq: number;
     readonly step: string | null;
     readonly action: unknown;
@@ -352,7 +352,7 @@ export const keysAt = (value: unknown): readonly string[] =>
           ? Object.keys(value)
           : [];
 
-export type WindowLine = {
+type WindowLine = {
     readonly id: string;
     readonly name: string;
     readonly program: string;
@@ -389,7 +389,7 @@ export const windowsListOf = ({ processes, stores }: Workspace): readonly Window
         folded: process.folded === true,
     }));
 
-export const READING =
+const READING =
     'A turn is everything one event caused before the next microtask. perSecond counts the last windowMs. ' +
     'A stream in doubles fired more than once in one turn with no new event between: usually one source reaching a ' +
     'combineLatest by two paths, so its readers ran twice, once with a stale half. A stream in cascades fired again ' +
@@ -418,7 +418,7 @@ export const forAgents = ({ at, windowMs, streams, doubles, cascades, recent }: 
 
 export type Write<T> = { readonly target: T; readonly name: string; readonly old: string | null };
 
-export type Rewritten<T> = {
+type Rewritten<T> = {
     readonly target: T;
     readonly name: string;
     readonly olds: readonly (string | null)[];
@@ -455,7 +455,7 @@ export type Redraw = {
     readonly whys: readonly string[];
 };
 
-export type Draws = {
+type Draws = {
     readonly frame: number | null;
     readonly seen: ReadonlyMap<string, readonly string[]>;
     readonly redrawn: readonly Redraw[];

@@ -6,7 +6,7 @@ import type { Linked } from './shared/signal.ts';
 import { HOLDING, type StoreId } from './stores.ts';
 import type { Workspace } from './workspace.ts';
 
-export type Copyable = {
+type Copyable = {
     readonly workspace: Pick<Workspace, 'processes' | 'stores'>;
     readonly surfaces: ReadonlyMap<ProcessId, readonly Section[]>;
     readonly linked: ReadonlyMap<StoreId, Linked>;

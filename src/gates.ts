@@ -1,6 +1,6 @@
 import { TIME } from './shared/signal.ts';
 
-export const GATE_KINDS = [
+const GATE_KINDS = [
     'nand',
     'delay',
     'switch',
@@ -17,7 +17,7 @@ export const isGateKind = (value: string): value is GateKind =>
 
 export type Bit = 0 | 1;
 
-export type GateSpec = {
+type GateSpec = {
     readonly title: string;
     readonly summary: string;
     readonly bits: readonly string[];
@@ -109,7 +109,7 @@ export type Gate = {
     readonly sources: Readonly<Record<string, string | null>>;
 };
 
-export const paramsOf = (kind: GateKind): readonly string[] => [
+const paramsOf = (kind: GateKind): readonly string[] => [
     ...GATES[kind].bits,
     ...GATES[kind].drives,
     TIME,

@@ -82,11 +82,11 @@ type HeldKind =
 type Entries<M> =
     M extends ReadonlyMap<StoreId, infer V> ? readonly (readonly [StoreId, V])[] : never;
 
-export type Held = { readonly [K in HeldKind]: Entries<Documents[K]> };
+type Held = { readonly [K in HeldKind]: Entries<Documents[K]> };
 
 export type BlueprintWindow = Draft & { readonly settings: Settings | null };
 
-export type BlueprintFormula = {
+type BlueprintFormula = {
     readonly id: FormulaId;
     readonly label: string;
     readonly source: string;

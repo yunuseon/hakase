@@ -20,7 +20,7 @@ export type Room = Readonly<Record<RoomField, number>>;
 
 export const DEFAULT_ROOM: Room = { size: 1.7, amount: 0.4, brightness: 0.5 };
 
-export const fittedRoom = (field: RoomField, value: number): number =>
+const fittedRoom = (field: RoomField, value: number): number =>
     clamp(value, ROOM_FIELDS[field].min, ROOM_FIELDS[field].max);
 
 export const reduceRoom = (room: Room, field: RoomField, value: number): Room => {
@@ -47,6 +47,3 @@ export const parseRoom = (value: unknown): Room => {
 
     return { size: read('size'), amount: read('amount'), brightness: read('brightness') };
 };
-
-export const sameRoom = (a: Room, b: Room): boolean =>
-    a.size === b.size && a.amount === b.amount && a.brightness === b.brightness;

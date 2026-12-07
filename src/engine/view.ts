@@ -200,7 +200,7 @@ export const sceneChecked$ = (code$: Observable<string>): Observable<SceneCheck>
         ),
     );
 
-export type SheetColours = Parameters<typeof sheetOf>[4];
+type SheetColours = Parameters<typeof sheetOf>[4];
 
 export const sheet$ = (
     key$: Observable<string>,

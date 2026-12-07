@@ -38,8 +38,6 @@ export const minuteOfDay = (ms: number): number => {
 
 export const dayFractionOf = (ms: number): number => Math.min(minuteOfDay(ms) / (24 * 60), 1);
 
-export const weekdayOf = (day: Day): number => dateOf(day).getDay();
-
 export const dayLabel = (day: Day, locale?: string): string =>
     new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(
         dateOf(day),

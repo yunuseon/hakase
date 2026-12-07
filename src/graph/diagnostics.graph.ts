@@ -22,9 +22,9 @@ import {
 } from '../diagnostics.ts';
 import type { Ports } from '../ports.ts';
 
-export type Streams = Readonly<Record<string, Observable<unknown>>>;
+type Streams = Readonly<Record<string, Observable<unknown>>>;
 
-export type Announced = {
+type Announced = {
     readonly stream: string;
     readonly value: unknown;
     readonly by: object;

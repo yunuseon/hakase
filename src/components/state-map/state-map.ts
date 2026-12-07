@@ -65,7 +65,7 @@ export type PlacedWindow = Omit<GraphWindow, 'ports'> &
         readonly ports: readonly PlacedPort[];
     };
 
-export type Wire = {
+type Wire = {
     readonly kind: 'own' | 'follow' | 'source';
     readonly sink: string;
     readonly store: string;
@@ -126,8 +126,8 @@ const placedPorts = (ports: readonly GraphPort[], x: number, top: number) =>
         return { ...port, y, anchor: { x, y: y + PORT_HEIGHT / 2 } };
     });
 
-export type Spot = { readonly x: number; readonly y: number };
-export type Spots = Readonly<Record<string, Spot>>;
+type Spot = { readonly x: number; readonly y: number };
+type Spots = Readonly<Record<string, Spot>>;
 
 export const nodeKey = (kind: 'store' | 'window', id: string) => `${kind}:${id}`;
 
@@ -251,7 +251,7 @@ export type Focus = { readonly kind: 'window' | 'store'; readonly id: string };
 
 export const wireKey = ({ sink, input }: Pick<Wire, 'sink' | 'input'>) => `${sink}:${input ?? ''}`;
 
-export type Related = {
+type Related = {
     readonly stores: ReadonlySet<string>;
     readonly windows: ReadonlySet<string>;
     readonly wires: ReadonlySet<string>;

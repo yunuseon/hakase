@@ -1,4 +1,4 @@
-export type TerminalLine = { readonly kind: 'in' | 'out' | 'error'; readonly text: string };
+type TerminalLine = { readonly kind: 'in' | 'out' | 'error'; readonly text: string };
 
 export type TerminalView = {
     readonly open: boolean;

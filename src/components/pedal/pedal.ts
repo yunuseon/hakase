@@ -1,6 +1,6 @@
 import { section, type PropertyChange, type Section } from '../../shared/properties.ts';
 
-export type KnobView = {
+type KnobView = {
     readonly name: string;
     readonly min: number;
     readonly max: number;
@@ -18,7 +18,7 @@ export type PedalView = {
     readonly inputs: readonly { readonly name: string; readonly from: string | null }[];
 };
 
-export type PedalChange =
+type PedalChange =
     | { readonly kind: 'value'; readonly name: string; readonly value: number }
     | { readonly kind: 'choice'; readonly choice: string };
 

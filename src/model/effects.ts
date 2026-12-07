@@ -1,6 +1,6 @@
 type StoreId = string;
 
-export type Effect = { readonly store: StoreId; readonly input: StoreId | null };
+type Effect = { readonly store: StoreId; readonly input: StoreId | null };
 
 export type Route = readonly StoreId[] | 'room';
 
@@ -33,8 +33,8 @@ export const sameRoutes = (
         );
     });
 
-export const LOWEST = 40;
-export const HIGHEST = 16000;
+const LOWEST = 40;
+const HIGHEST = 16000;
 export const LONGEST_ECHO = 4;
 
 export const cutoffOf = (knob: number): number => LOWEST * (HIGHEST / LOWEST) ** knob;

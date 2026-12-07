@@ -2,32 +2,16 @@ import { clamp } from '../lib/math.ts';
 import { isThemeName, type ThemeName } from './sketch/themes/registry.ts';
 
 export const FIELDS = ['noise', 'picture', 'plate'] as const;
-export type Field = (typeof FIELDS)[number];
+type Field = (typeof FIELDS)[number];
 
 export const FLOWS = ['downhill', 'uphill', 'along'] as const;
-export type Flow = (typeof FLOWS)[number];
+type Flow = (typeof FLOWS)[number];
 
 export const EMITTERS = ['everywhere', 'centre', 'ring', 'top', 'bottom', 'bright'] as const;
-export type Emitter = (typeof EMITTERS)[number];
+type Emitter = (typeof EMITTERS)[number];
 
 export const COLOURINGS = ['age', 'speed'] as const;
-export type Colouring = (typeof COLOURINGS)[number];
-
-export const PARTICLE_CHOICES = {
-    field: FIELDS,
-    flow: FLOWS,
-    emitter: EMITTERS,
-    colouring: COLOURINGS,
-} as const;
-export type ParticleChoice = keyof typeof PARTICLE_CHOICES;
-export const PARTICLE_CHOICE_NAMES = [
-    'field',
-    'flow',
-    'emitter',
-    'colouring',
-] as const satisfies readonly ParticleChoice[];
-export const isParticleChoice = (value: string): value is ParticleChoice =>
-    PARTICLE_CHOICE_NAMES.some(name => name === value);
+type Colouring = (typeof COLOURINGS)[number];
 
 type Range = { readonly min: number; readonly max: number; readonly step: number };
 
@@ -51,7 +35,7 @@ export const PARTICLE_FIELDS = {
     steps: range(8, 256, 1),
 } as const satisfies Record<string, Range>;
 export type ParticleField = keyof typeof PARTICLE_FIELDS;
-export const PARTICLE_FIELD_NAMES = [
+const PARTICLE_FIELD_NAMES = [
     'count',
     'life',
     'force',
@@ -89,8 +73,8 @@ export type ParticleDrive = (typeof PARTICLE_DRIVES)[number];
 export const PARTICLE_MODES = ['m', 'n'] as const;
 export type ParticleMode = (typeof PARTICLE_MODES)[number];
 
-export const PARTICLE_SOURCES = ['in', ...PARTICLE_DRIVES, ...PARTICLE_MODES, 'burst'] as const;
-export type ParticleSource = (typeof PARTICLE_SOURCES)[number];
+const PARTICLE_SOURCES = ['in', ...PARTICLE_DRIVES, ...PARTICLE_MODES, 'burst'] as const;
+type ParticleSource = (typeof PARTICLE_SOURCES)[number];
 export const isParticleSource = (value: string): value is ParticleSource =>
     PARTICLE_SOURCES.some(name => name === value);
 
@@ -145,7 +129,7 @@ export const defaultParticles: Particles = {
     sources: NO_SOURCES,
 };
 
-export type ParticleExample = {
+type ParticleExample = {
     readonly id: string;
     readonly label: string;
     readonly summary: string;

@@ -1,13 +1,13 @@
 import { section, type PropertyChange, type Section } from '../../shared/properties.ts';
 
-export type ClockShown = {
+type ClockShown = {
     readonly duration: number;
     readonly ticks: number;
     readonly looping: boolean;
     readonly day: boolean;
 };
 
-export type ClockChange =
+type ClockChange =
     | { readonly kind: 'duration'; readonly seconds: number }
     | { readonly kind: 'ticks'; readonly count: number }
     | { readonly kind: 'loop' }

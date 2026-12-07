@@ -115,7 +115,7 @@ export const centredOn = (camera: Camera, rect: Rect, viewport: Area): Camera =>
 
 export const zoomLabel = ({ zoom }: Camera): string => `${Math.round(zoom * 100)}%`;
 
-export type Flight = {
+type Flight = {
     readonly duration: number;
     readonly at: (t: number) => Camera;
 };
@@ -171,7 +171,7 @@ export const flight = (from: Camera, to: Camera, viewport: Area): Flight => {
     };
 };
 
-export type CloseUp = { readonly from: Camera; readonly to: Camera };
+type CloseUp = { readonly from: Camera; readonly to: Camera };
 
 const STILL = 0.5;
 

@@ -3,7 +3,7 @@ import { isSoundPedal, type SoundPedalKind } from './pedals.ts';
 import type { StoreId } from './stores.ts';
 import type { Workspace } from './workspace.ts';
 
-export const SOUNDS = ['voice', 'drums'] as const;
+const SOUNDS = ['voice', 'drums'] as const;
 export type Sound = (typeof SOUNDS)[number];
 const isSound = (program: string): program is Sound => SOUNDS.some(sound => sound === program);
 

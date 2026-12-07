@@ -27,7 +27,7 @@ export const reduceBox = (box: Box, command: BoxCommand): Box => {
     return name === '' || name === box.name ? box : { ...box, name };
 };
 
-export const BOX_WIDTH = 240;
+const BOX_WIDTH = 240;
 const BOX_HEAD = 104;
 const PIN_ROW = 30;
 

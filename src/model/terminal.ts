@@ -1,6 +1,6 @@
 export type Line = { readonly kind: 'in' | 'out' | 'error'; readonly text: string };
 
-export type Terminal = {
+type Terminal = {
     readonly open: boolean;
     readonly log: readonly Line[];
     readonly cursor: number | null;
@@ -157,7 +157,7 @@ export type SessionCommand =
 
 export const emptySession: Session = { at: null, history: [], names: {} };
 
-export const nameKey = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
+const nameKey = (name: string) => name.trim().toLowerCase().replace(/\s+/g, ' ');
 
 export const namedIn = ({ names }: Pick<Session, 'names'>, name: string): string | undefined =>
     Object.entries(names).find(([each]) => each === nameKey(name))?.[1];

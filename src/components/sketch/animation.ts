@@ -1,8 +1,8 @@
 import type { Size } from '../../layout/frame.ts';
 import { MAX_LEVEL } from '../../model/sketch/export.ts';
 
-export const ZOOMS = ['in', 'out', 'fit'] as const;
-export type Zoom = (typeof ZOOMS)[number];
+const ZOOMS = ['in', 'out', 'fit'] as const;
+type Zoom = (typeof ZOOMS)[number];
 export const isZoom = (value: string): value is Zoom => ZOOMS.some(zoom => zoom === value);
 
 export type ZoomGesture =
@@ -10,9 +10,9 @@ export type ZoomGesture =
     // factor above 1 zooms in; x is where the fingers are, in track pixels.
     | { readonly kind: 'pinch'; readonly factor: number; readonly x: number };
 
-export const TILE_HEIGHT = 54;
+const TILE_HEIGHT = 54;
 
-export type StripGeometry = {
+type StripGeometry = {
     readonly frames: number;
     readonly level: number;
     readonly base: number;
@@ -49,7 +49,7 @@ export const stripGeometry = (
 const levelWithin = (level: number, frames: number): number =>
     Math.min(Math.max(level, 0), Math.min(MAX_LEVEL, Math.ceil(Math.log2(Math.max(frames, 1)))));
 
-export type StripZoom = {
+type StripZoom = {
     readonly level: number;
     // Where to scroll once the new level is laid out, so the frame under the fingers stays under them.
     readonly left: number;
@@ -87,7 +87,7 @@ export const frameAtX = (x: number, { frames, frameWidth }: StripGeometry): numb
 
 export type Visible = { readonly left: number; readonly width: number };
 
-export type TileRange = { readonly first: number; readonly last: number };
+type TileRange = { readonly first: number; readonly last: number };
 
 // One tile either side, so a short scroll shows a tile that is already painted.
 export const tilesIn = (
@@ -98,8 +98,7 @@ export const tilesIn = (
     last: Math.min(tiles - 1, Math.ceil((left + width) / tileWidth)),
 });
 
-export const sameRange = (a: TileRange, b: TileRange): boolean =>
-    a.first === b.first && a.last === b.last;
+const sameRange = (a: TileRange, b: TileRange): boolean => a.first === b.first && a.last === b.last;
 
 export const followed = (x: number, { left, width }: Visible): number | null =>
     x < left || x > left + width - 8 ? Math.max(0, x - 8) : null;
@@ -116,7 +115,7 @@ export type StripLayout = {
 export const sameLayout = (a: StripLayout, b: StripLayout): boolean =>
     a.geometry === b.geometry && sameRange(a.range, b.range);
 
-export type Box = Size & { readonly x: number; readonly y: number };
+type Box = Size & { readonly x: number; readonly y: number };
 
 export const fitted = (slot: Size, { width, height }: Size): Box => {
     const aspect = width / Math.max(height, 1);

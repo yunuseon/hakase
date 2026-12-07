@@ -2,7 +2,7 @@ import { defaultScene, sceneObject, type Scene } from './scene.ts';
 
 export type SceneContent = Omit<Scene, 'sources'>;
 
-export type SceneExample = {
+type SceneExample = {
     readonly label: string;
     readonly summary: string;
     readonly scene: SceneContent;
@@ -219,7 +219,7 @@ export const SCENE_EXAMPLES = {
     },
 } as const satisfies Record<string, SceneExample>;
 
-export type SceneExampleName = keyof typeof SCENE_EXAMPLES;
+type SceneExampleName = keyof typeof SCENE_EXAMPLES;
 
 export const SCENE_EXAMPLE_NAMES = [
     'still',

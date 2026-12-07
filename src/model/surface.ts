@@ -1,6 +1,6 @@
 import type { Property, PropertyChange, Section } from '../shared/properties.ts';
 
-export type Setting = {
+type Setting = {
     readonly name: string;
     readonly label: string;
     readonly section: string | null;
@@ -10,7 +10,7 @@ export type Setting = {
     readonly end?: 'low' | 'high';
 };
 
-export type Told =
+type Told =
     | {
           readonly ok: true;
           readonly change: PropertyChange;
@@ -263,7 +263,7 @@ export const shownOf = (sections: readonly Section[]): readonly string[] =>
               ];
     });
 
-export type Action = { readonly name: string; readonly label: string; readonly disabled: boolean };
+type Action = { readonly name: string; readonly label: string; readonly disabled: boolean };
 
 export const actionsOf = (sections: readonly Section[]): readonly Action[] =>
     sections.flatMap(section => [
@@ -289,7 +289,7 @@ export const actionsOf = (sections: readonly Section[]): readonly Action[] =>
         ),
     ]);
 
-export type Pressed =
+type Pressed =
     | { readonly ok: true; readonly change: PropertyChange; readonly shown: string }
     | { readonly ok: false; readonly lines: readonly string[] };
 

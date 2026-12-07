@@ -10,7 +10,7 @@ import {
 import type { Choice, PickerView } from './components/search-picker/search-picker.ts';
 import type { Draft } from './components/ticket-creator/ticket-creator.ts';
 
-export const ticketChoices = (
+const ticketChoices = (
     tickets: Tickets,
     candidates: readonly Ticket[] = ticketsIn(tickets),
 ): readonly Choice[] =>

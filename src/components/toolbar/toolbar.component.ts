@@ -12,7 +12,7 @@ import { fromDocumentEvent$, fromElementEvent$, visibleViewport$ } from '../../l
 import css from './toolbar.css?inline';
 
 const sheet = styleSheet(css);
-export type ToolbarItem = { readonly id: string; readonly title: string; readonly icon: string };
+type ToolbarItem = { readonly id: string; readonly title: string; readonly icon: string };
 export type ToolbarCategory = ToolbarItem & { readonly items: readonly ToolbarItem[] };
 const template = (categories: readonly ToolbarCategory[]) =>
     html`<div class="programs" role="group" aria-label="Programs">

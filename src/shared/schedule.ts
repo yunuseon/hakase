@@ -1,7 +1,7 @@
 export type Span = { readonly from: number; readonly to: number; readonly carried: boolean };
 
 // Far enough ahead that a late frame never misses a note, near enough that an edit is heard at once.
-export const AHEAD = 0.15;
+const AHEAD = 0.15;
 // A frame that moves the playhead further than this was a scrub or a jump, not playback.
 const JUMP = 0.25;
 

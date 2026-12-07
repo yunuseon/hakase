@@ -37,7 +37,7 @@ export type Pace = {
     readonly last: number | null;
 };
 
-export const ON_TIME_MS = 18;
+const ON_TIME_MS = 18;
 export const LATE_MS = 20;
 export const MAX_STEP = 16 * SLOTS;
 

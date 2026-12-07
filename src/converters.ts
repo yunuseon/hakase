@@ -11,7 +11,7 @@ import { streakOf } from './model/habits.ts';
 import type { Clock } from './shared/playhead.ts';
 import type { Stage, Tickets } from './shared/tickets.ts';
 
-export const CONVERTER_KINDS = [
+const CONVERTER_KINDS = [
     'schedule-level',
     'sound-level',
     'timer-level',
@@ -35,9 +35,9 @@ export type ConverterKind = (typeof CONVERTER_KINDS)[number];
 export const isConverterKind = (value: string): value is ConverterKind =>
     CONVERTER_KINDS.some(kind => kind === value);
 
-export type ConverterChoice = { readonly id: string; readonly title: string };
+type ConverterChoice = { readonly id: string; readonly title: string };
 
-export type ConverterSpec = {
+type ConverterSpec = {
     readonly summary: string;
     readonly icon: string;
     readonly takes: PortType;
@@ -253,8 +253,8 @@ export const CONVERTERS = {
 export const converterTitle = (kind: ConverterKind): string =>
     `${CONVERTERS[kind].takes} → ${CONVERTERS[kind].makes}`;
 
-export const CONVERTER_PARAMS = ['in', 'time'] as const;
-export type ConverterParam = (typeof CONVERTER_PARAMS)[number];
+const CONVERTER_PARAMS = ['in', 'time'] as const;
+type ConverterParam = (typeof CONVERTER_PARAMS)[number];
 export const isConverterParam = (value: string): value is ConverterParam =>
     CONVERTER_PARAMS.some(param => param === value);
 
@@ -269,23 +269,14 @@ export type Shape = {
     readonly grid: number;
 };
 
-export const SHAPE_FIELDS = [
-    'low',
-    'high',
-    'fit',
-    'invert',
-    'curve',
-    'steps',
-    'smooth',
-    'grid',
-] as const;
+const SHAPE_FIELDS = ['low', 'high', 'fit', 'invert', 'curve', 'steps', 'smooth', 'grid'] as const;
 export type ShapeField = (typeof SHAPE_FIELDS)[number];
 export const isShapeField = (value: string): value is ShapeField =>
     SHAPE_FIELDS.some(field => field === value);
 
-export const MAX_STEPS = 16;
+const MAX_STEPS = 16;
 
-export const MAX_GRID = 64;
+const MAX_GRID = 64;
 
 export const UNSHAPED: Shape = {
     low: 0,
@@ -298,7 +289,7 @@ export const UNSHAPED: Shape = {
     grid: 0,
 };
 
-export const sameShape = (a: Shape, b: Shape): boolean =>
+const sameShape = (a: Shape, b: Shape): boolean =>
     a.low === b.low &&
     a.high === b.high &&
     a.fit === b.fit &&
@@ -339,21 +330,21 @@ const shapeWith = (shape: Shape, field: ShapeField, value: number): Shape => {
     }
 };
 
-export type BitShape = {
+type BitShape = {
     readonly invert: boolean;
     readonly hold: number;
     readonly threshold: number;
     readonly band: number;
 };
 
-export const BIT_FIELDS = ['invert', 'hold', 'threshold', 'band'] as const;
-export type BitField = (typeof BIT_FIELDS)[number];
+const BIT_FIELDS = ['invert', 'hold', 'threshold', 'band'] as const;
+type BitField = (typeof BIT_FIELDS)[number];
 export const isBitField = (value: string): value is BitField =>
     BIT_FIELDS.some(field => field === value);
 
 export const PLAIN_BITS: BitShape = { invert: false, hold: 0, threshold: 0.5, band: 0 };
 
-export const sameBits = (a: BitShape, b: BitShape): boolean =>
+const sameBits = (a: BitShape, b: BitShape): boolean =>
     a.invert === b.invert && a.hold === b.hold && a.threshold === b.threshold && a.band === b.band;
 
 const bitsWith = (bits: BitShape, field: BitField, value: number): BitShape => {
@@ -471,7 +462,7 @@ const FORMER: Readonly<Record<string, ConverterKind>> = {
     done: 'tasks-level',
 };
 
-export const formerConverter = (kind: string): string =>
+const formerConverter = (kind: string): string =>
     Object.entries(FORMER).find(([old]) => old === kind)?.[1] ?? kind;
 
 const shapeFrom = (value: unknown): Shape =>
@@ -553,7 +544,7 @@ const slewed = (samples: Float32Array, smooth: number): Float32Array => {
     return out;
 };
 
-export const shapedValue = (value: number, shape: Shape): number => {
+const shapedValue = (value: number, shape: Shape): number => {
     const flipped = shape.invert ? 1 - value : value;
 
     return shape.low + (shape.high - shape.low) * stepped(eased(flipped, shape.curve), shape.steps);
@@ -567,7 +558,7 @@ const held = (samples: Float32Array, grid: number): Float32Array =>
             ] ?? 0,
     );
 
-export const stretched = (samples: Float32Array): Float32Array => {
+const stretched = (samples: Float32Array): Float32Array => {
     const low = Math.min(...samples);
     const high = Math.max(...samples);
 

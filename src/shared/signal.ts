@@ -7,18 +7,18 @@ export const isShape = (value: string): value is Shape => SHAPES.some(shape => s
 
 // Whole numbers only: a signal that runs a whole number of cycles per loop ends where it began.
 export const RATES = [1, 2, 3, 4, 6, 8, 16] as const;
-export type Rate = (typeof RATES)[number];
+type Rate = (typeof RATES)[number];
 export const isRate = (value: number): value is Rate => RATES.some(rate => rate === value);
 
 // Not rate: a rate that moved would stop being a whole number of cycles, and the loop would not loop.
 export const PARAMS = ['phase', 'offset', 'depth'] as const;
-export type Param = (typeof PARAMS)[number];
+type Param = (typeof PARAMS)[number];
 export const isParam = (value: string): value is Param => PARAMS.some(param => param === value);
 
 export const TIME = 'time';
 
-export const SOURCE_PARAMS = [...PARAMS, TIME] as const;
-export type SourceParam = (typeof SOURCE_PARAMS)[number];
+const SOURCE_PARAMS = [...PARAMS, TIME] as const;
+type SourceParam = (typeof SOURCE_PARAMS)[number];
 export const isSourceParam = (value: string): value is SourceParam =>
     SOURCE_PARAMS.some(param => param === value);
 
@@ -27,11 +27,11 @@ export type Field = (typeof FIELDS)[number];
 export const isField = (value: string): value is Field => FIELDS.some(field => field === value);
 
 export const STEP_COUNTS = [4, 6, 8, 12, 16] as const;
-export type StepCount = (typeof STEP_COUNTS)[number];
+type StepCount = (typeof STEP_COUNTS)[number];
 export const isStepCount = (value: number): value is StepCount =>
     STEP_COUNTS.some(count => count === value);
 
-export type Sources = Readonly<Record<SourceParam, string | null>>;
+type Sources = Readonly<Record<SourceParam, string | null>>;
 
 export type Signal = {
     readonly shape: Shape;

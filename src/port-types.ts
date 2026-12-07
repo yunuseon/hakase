@@ -22,7 +22,7 @@ export const PORT_TYPES = [
 
 export type PortType = (typeof PORT_TYPES)[number];
 
-export type Conversion = {
+type Conversion = {
     readonly from: PortType;
     readonly to: PortType;
     readonly retires: boolean;

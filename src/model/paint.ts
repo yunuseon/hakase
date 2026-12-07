@@ -43,7 +43,7 @@ export type PaintCommand =
 
 const TOLERANCE = 40;
 
-export const filledOn = (frame: Frame, side: number, at: Point, value: number): Frame => {
+const filledOn = (frame: Frame, side: number, at: Point, value: number): Frame => {
     const px = Math.floor(Math.max(0, Math.min(0.9999, at.x)) * side);
     const py = Math.floor(Math.max(0, Math.min(0.9999, at.y)) * side);
     const seed = frame[py * side + px] ?? 0;
@@ -217,8 +217,8 @@ export type Action = (typeof ACTIONS)[number];
 export const isAction = (value: string): value is Action =>
     ACTIONS.some(action => action === value);
 
-export const BRUSH_FIELDS = ['size', 'hardness', 'flow'] as const;
-export type BrushField = (typeof BRUSH_FIELDS)[number];
+const BRUSH_FIELDS = ['size', 'hardness', 'flow'] as const;
+type BrushField = (typeof BRUSH_FIELDS)[number];
 export const isBrushField = (value: string): value is BrushField =>
     BRUSH_FIELDS.some(field => field === value);
 

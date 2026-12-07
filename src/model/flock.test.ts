@@ -7,7 +7,6 @@ import {
     gridSide,
     FLOCK_EXAMPLES,
     flockMoment,
-    momentOfStep,
     parseFlock,
     reduceFlock,
 } from './flock.ts';
@@ -92,12 +91,6 @@ describe('flockMoment', () => {
         );
 
         expect(moments.every(({ ghost }) => ghost === null || ghost >= 0)).toBe(true);
-    });
-
-    it('reads a step back as its moment in the loop', () => {
-        expect(momentOfStep(warmSteps, seconds, defaultFlock)).toBeCloseTo(0);
-        expect(momentOfStep(warmSteps + perLoop / 4, seconds, defaultFlock)).toBeCloseTo(0.25);
-        expect(momentOfStep(warmSteps - perLoop / 4, seconds, defaultFlock)).toBeCloseTo(0.75);
     });
 });
 

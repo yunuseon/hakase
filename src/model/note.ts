@@ -1,4 +1,4 @@
-export type Note = {
+type Note = {
     readonly id: string;
     readonly text: string;
 };
@@ -55,7 +55,7 @@ export const titleOf = (text: string): string => {
 export const shownNote = (notes: Notes, chosen: string | null): Note | null =>
     notes.items.find(({ id }) => id === chosen) ?? notes.items[0] ?? null;
 
-export type Count = {
+type Count = {
     readonly words: number;
     readonly characters: number;
 };

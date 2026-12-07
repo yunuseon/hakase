@@ -1,7 +1,7 @@
 import { worldAt, type Camera, type Point, type Rect, type Extent } from '../../shared/camera.ts';
 
 export const TOOLS = ['paint', 'erase', 'select'] as const;
-export type DrawingTool = (typeof TOOLS)[number];
+type DrawingTool = (typeof TOOLS)[number];
 
 export type Drawing =
     | { readonly mode: 'idle' }

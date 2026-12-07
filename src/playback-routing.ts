@@ -5,13 +5,13 @@ import type { ClockCommand } from './shared/playhead.ts';
 import type { PlaybackBinding } from './inputs.ts';
 import type { Stamped } from './stores.ts';
 
-export type PlaybackInput = {
+type PlaybackInput = {
     readonly from: string;
     readonly clock: PlaybackBinding | null;
     readonly input: AppInput;
 };
 
-export type PlaybackTarget = {
+type PlaybackTarget = {
     readonly id: string;
     readonly clock: PlaybackBinding | null;
 };

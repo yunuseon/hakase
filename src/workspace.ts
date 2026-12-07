@@ -99,7 +99,7 @@ type Drift = {
     readonly y: number;
 };
 
-export type ToolbarState =
+type ToolbarState =
     | { readonly kind: 'docked'; readonly edge: Edge; readonly retracted: boolean }
     | { readonly kind: 'floating'; readonly frame: Frame; readonly lastEdge: Edge };
 
@@ -340,7 +340,7 @@ const SNAP_REACH = 10;
 const TOUCHING = 0.5;
 const MIN_SEAM = 24;
 
-export const openBoxOf = ({ frame, measured }: Process): Rect => ({
+const openBoxOf = ({ frame, measured }: Process): Rect => ({
     x: frame.x,
     y: frame.y,
     width: measured.width,
@@ -355,7 +355,7 @@ export const boxOf = (process: Process): Rect =>
 const overlap = (start: number, end: number, otherStart: number, otherEnd: number): number =>
     Math.min(end, otherEnd) - Math.max(start, otherStart);
 
-export type Seam = Point & {
+type Seam = Point & {
     readonly vertical: boolean;
 };
 
@@ -420,7 +420,7 @@ const snapOffset = (moving: readonly Rect[], fixed: readonly Rect[], reach: numb
     return { x: Number.isFinite(dx) ? dx : 0, y: Number.isFinite(dy) ? dy : 0 };
 };
 
-export const groupOf = (links: readonly Link[], id: ProcessId): ReadonlySet<ProcessId> => {
+const groupOf = (links: readonly Link[], id: ProcessId): ReadonlySet<ProcessId> => {
     const grown = (group: ReadonlySet<ProcessId>): ReadonlySet<ProcessId> => {
         const next = new Set(group);
 
@@ -672,7 +672,7 @@ export const onScreen = (box: Rect, camera: Camera, viewport: Extent): boolean =
 
 const SECTION_INSET = 0.12;
 
-export const visibleWorld = (camera: Camera, viewport: Extent): Rect => ({
+const visibleWorld = (camera: Camera, viewport: Extent): Rect => ({
     ...worldAt(camera, { x: 0, y: 0 }),
     width: viewport.width / camera.zoom,
     height: viewport.height / camera.zoom,
@@ -1562,7 +1562,7 @@ export const parseWorkspace = (value: unknown, inputsFor: InputsFor): Workspace 
     };
 };
 
-export type Listed = {
+type Listed = {
     readonly process: Process;
     readonly ordinal: number;
     readonly focused: boolean;

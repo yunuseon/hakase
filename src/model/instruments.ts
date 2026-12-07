@@ -1,11 +1,11 @@
-export type Envelope = {
+type Envelope = {
     readonly attack: number;
     readonly decay: number;
     readonly sustain: number;
     readonly release: number;
 };
 
-export type Partial = {
+type Partial = {
     readonly shape: 'sine' | 'triangle' | 'sawtooth' | 'square';
     readonly ratio: number;
     readonly level: number;
@@ -57,7 +57,7 @@ export type Instrument = {
     readonly body: readonly Resonance[];
 };
 
-export type Resonance = { readonly frequency: number; readonly q: number; readonly gain: number };
+type Resonance = { readonly frequency: number; readonly q: number; readonly gain: number };
 
 const partial = (
     ratio: number,

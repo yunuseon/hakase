@@ -20,13 +20,13 @@ export type DrawMode = (typeof DRAW_MODES)[number];
 export const isDrawMode = (value: string): value is DrawMode =>
     DRAW_MODES.some(mode => mode === value);
 
-export type DotStyle = {
+type DotStyle = {
     readonly mode: 'dots';
     readonly baseSize: number;
     readonly depthScalar: number;
 };
 
-export type DrawStyle = DotStyle | { readonly mode: Exclude<DrawMode, 'dots'> };
+type DrawStyle = DotStyle | { readonly mode: Exclude<DrawMode, 'dots'> };
 
 export const KNOBS = ['k1', 'k2', 'k3', 'k4'] as const;
 
@@ -36,7 +36,7 @@ export const isKnob = (value: string): value is Knob => KNOBS.some(knob => knob 
 
 export type Knobs = Readonly<Record<Knob, number>>;
 
-export const defaultKnob = 0.5;
+const defaultKnob = 0.5;
 
 // Whole numbers only: a knob that swings a whole number of times per loop ends where it began.
 export const CYCLES = [0, 1, 2, 4, 8] as const;
@@ -47,7 +47,7 @@ export const isCycles = (value: number): value is Cycles => CYCLES.some(cycles =
 
 export type Motion = Readonly<Record<Knob, Cycles>>;
 
-export const knobAt = (value: number, cycles: Cycles, t: number): number =>
+const knobAt = (value: number, cycles: Cycles, t: number): number =>
     cycles === 0 ? value : value * (0.5 - 0.5 * Math.cos(2 * Math.PI * cycles * t));
 
 export const DRIVES = [
@@ -158,7 +158,7 @@ export type Panel = {
     readonly motion: Motion;
 };
 
-export const sameKnobs = (a: Knobs, b: Knobs): boolean => KNOBS.every(knob => a[knob] === b[knob]);
+const sameKnobs = (a: Knobs, b: Knobs): boolean => KNOBS.every(knob => a[knob] === b[knob]);
 
 export const samePanel = (a: Panel, b: Panel): boolean =>
     a.mode === b.mode &&
@@ -241,9 +241,9 @@ export const samePointer = (a: Pointer, b: Pointer): boolean =>
 
 export type SketchParams = Size & PanelParams & { readonly theme: Theme };
 
-export const defaultDimension = 32;
+const defaultDimension = 32;
 
-export const defaultDots: DotStyle = {
+const defaultDots: DotStyle = {
     mode: 'dots',
     baseSize: 5,
     depthScalar: 1,

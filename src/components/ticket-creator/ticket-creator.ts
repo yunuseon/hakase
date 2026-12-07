@@ -17,7 +17,7 @@ export type Draft = {
     readonly blockedBy: readonly string[];
 };
 
-export type Creation = {
+type Creation = {
     readonly phase: 'closed' | 'editing' | 'submitted';
     readonly step: 0 | 1 | 2;
     readonly draft: Draft;

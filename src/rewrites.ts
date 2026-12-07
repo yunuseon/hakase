@@ -3,7 +3,7 @@ import { mergeMap } from 'rxjs/operators';
 import { rewritesOf, type Write } from './diagnostics.ts';
 import { mutations$ } from './lib/rx.ts';
 
-export type Rewrite = {
+type Rewrite = {
     readonly window: string;
     readonly at: string;
     readonly name: string;

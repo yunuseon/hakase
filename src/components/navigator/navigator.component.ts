@@ -17,9 +17,9 @@ import css from './navigator.css?inline';
 
 const sheet = styleSheet(css);
 
-export type Edit = 'undo' | 'redo';
+type Edit = 'undo' | 'redo';
 
-export type Undoable = {
+type Undoable = {
     readonly undo: boolean;
     readonly redo: boolean;
 };

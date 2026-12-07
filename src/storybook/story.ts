@@ -1,7 +1,7 @@
 import type { Observable } from 'rxjs';
 import type { StoryArgs, StoryEvent, StoryInfo } from '../components/storybook/storybook.ts';
 
-export type DemoContext = {
+type DemoContext = {
     readonly args$: Observable<StoryArgs>;
     readonly variant: string;
     readonly actions$: Observable<void>;

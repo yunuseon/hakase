@@ -9,7 +9,7 @@ import { renderView, type RenderView } from '../../lib/lit.ts';
 import css from './design-foundations.css?inline';
 
 const sheet = styleSheet(css);
-export type FoundationView = {
+type FoundationView = {
     readonly kind: string;
     readonly label: string;
     readonly tokens: readonly string[];

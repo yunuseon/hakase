@@ -51,7 +51,7 @@ const TEMPLATE = () =>
         <slot name="controls" data-detail></slot>
     </div>`;
 
-export type DrumsEvent =
+type DrumsEvent =
     { readonly kind: 'command'; readonly command: DrumsCommand } | { readonly kind: 'listen' };
 
 const cellOf = (target: Element | null): Cell | null => {

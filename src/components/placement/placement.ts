@@ -1,4 +1,4 @@
-export type Box = {
+type Box = {
     readonly x: number;
     readonly y: number;
     readonly width: number;

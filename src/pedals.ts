@@ -1,16 +1,9 @@
 import { themes } from './model/sketch/themes/registry.ts';
 
-export const PICTURE_PEDAL_KINDS = [
-    'colourmap',
-    'kaleido',
-    'feedback',
-    'mix',
-    'blur',
-    'noise',
-] as const;
+const PICTURE_PEDAL_KINDS = ['colourmap', 'kaleido', 'feedback', 'mix', 'blur', 'noise'] as const;
 export type PicturePedalKind = (typeof PICTURE_PEDAL_KINDS)[number];
 
-export const SOUND_PEDAL_KINDS = ['filter', 'echo', 'chorus', 'drive', 'crush', 'tremolo'] as const;
+const SOUND_PEDAL_KINDS = ['filter', 'echo', 'chorus', 'drive', 'crush', 'tremolo'] as const;
 export type SoundPedalKind = (typeof SOUND_PEDAL_KINDS)[number];
 
 export const PEDAL_KINDS = [...PICTURE_PEDAL_KINDS, ...SOUND_PEDAL_KINDS] as const;
@@ -25,7 +18,7 @@ export const isSoundPedal = (value: string): value is SoundPedalKind =>
 export const isPedalKind = (value: string): value is PedalKind =>
     PEDAL_KINDS.some(kind => kind === value);
 
-export type KnobSpec = {
+type KnobSpec = {
     readonly name: string;
     readonly min: number;
     readonly max: number;
@@ -33,7 +26,7 @@ export type KnobSpec = {
     readonly initial: number;
 };
 
-export type PedalSpec = {
+type PedalSpec = {
     readonly medium: 'picture' | 'sound';
     readonly title: string;
     readonly summary: string;
@@ -51,9 +44,9 @@ const knob = (name: string, min: number, max: number, initial: number, step = 0.
     initial,
 });
 
-export const MIX_MODES = ['over', 'add', 'screen', 'multiply', 'difference'] as const;
+const MIX_MODES = ['over', 'add', 'screen', 'multiply', 'difference'] as const;
 
-export const NOISES = ['perlin', 'simplex', 'value', 'worley'] as const;
+const NOISES = ['perlin', 'simplex', 'value', 'worley'] as const;
 
 // The index of a choice is what its shader reads, so the order of each list is load-bearing.
 export const PEDALS = {
@@ -202,7 +195,7 @@ export type Pedal = {
     readonly sources: Readonly<Record<string, string | null>>;
 };
 
-export const paramsOf = (kind: PedalKind): readonly string[] => [
+const paramsOf = (kind: PedalKind): readonly string[] => [
     ...PEDALS[kind].inputs,
     ...PEDALS[kind].knobs.map(({ name }) => name),
 ];

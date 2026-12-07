@@ -383,7 +383,7 @@ export const loopsOf = (documents: Parameters<typeof linkedOf>[0]) =>
 const waitless = (before: Documents, after: Documents) => (circuitWaits(after) ? before : after);
 
 // The circuit table reads every non-gate source of a gate while it is being made, so none may lead back to a gate.
-export const circuitWaits = (documents: Documents): boolean => {
+const circuitWaits = (documents: Documents): boolean => {
     const isGate = (id: string) => {
         const owner = ownerOf(documents.registry, id);
 
@@ -671,7 +671,7 @@ const converted = (
     return opened === documents || reading === placed || fed === reading ? documents : fed;
 };
 
-export const reduceDocuments =
+const reduceDocuments =
     (inputsFor: InputsFor) =>
     (documents: Documents, action: DocumentAction, seq: number): Documents => {
         switch (action.kind) {
@@ -1273,7 +1273,7 @@ const TITLES: Readonly<Record<StoreDocument, string>> = {
 const storeName = ({ stores }: Pick<Registry, 'stores'>, id: StoreId) =>
     stores.find(store => store.id === id)?.name ?? (isProgramId(id) ? 'Main' : id);
 
-export const labelOfDocument = (action: DocumentAction, before: Documents): string => {
+const labelOfDocument = (action: DocumentAction, before: Documents): string => {
     switch (action.kind) {
         case 'workspace':
             return workspaceLabel(action.action, workspaceOf(before));
@@ -1355,7 +1355,7 @@ const restamped = <K, V>(
         ]),
     );
 
-export const keptDocuments = (restored: Documents, current: Documents): Documents => ({
+const keptDocuments = (restored: Documents, current: Documents): Documents => ({
     ...restored,
     workspace: keepingView(restored.workspace, current.workspace),
     formulas: restamped(restored.formulas, current.formulas),

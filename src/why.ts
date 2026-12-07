@@ -1,6 +1,6 @@
 import { reachedFrom, type Linked } from './shared/signal.ts';
 
-export type Why = { readonly window: string; readonly store: string; readonly input: string };
+type Why = { readonly window: string; readonly store: string; readonly input: string };
 
 export type WhyAction = { readonly kind: 'why'; readonly why: Why } | { readonly kind: 'clear' };
 

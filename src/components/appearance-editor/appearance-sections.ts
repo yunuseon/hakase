@@ -1,6 +1,6 @@
 import { section, type Option, type Section } from '../../shared/properties.ts';
 
-export type AppearanceInput = {
+type AppearanceInput = {
     readonly look: string;
     readonly looks: readonly Option[];
     readonly wires: string;

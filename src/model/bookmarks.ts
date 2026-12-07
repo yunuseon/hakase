@@ -1,11 +1,11 @@
 import type { Logged } from '../shared/logged.ts';
-export type Bookmark = {
+type Bookmark = {
     readonly id: string;
     readonly name: string;
     readonly url: string;
 };
 
-export type Group = {
+type Group = {
     readonly id: string;
     readonly name: string;
     readonly open: boolean;
@@ -18,7 +18,7 @@ export type Bookmarks = {
 };
 
 export const STEPS = ['up', 'down'] as const;
-export type Step = (typeof STEPS)[number];
+type Step = (typeof STEPS)[number];
 
 export type BookmarkCommand =
     | {
@@ -114,7 +114,7 @@ const withGroup = (
     groups: bookmarks.groups.map(group => (group.id === id ? change(group) : group)),
 });
 
-export const placeOf = (
+const placeOf = (
     bookmarks: Bookmarks,
     id: string,
 ): { readonly group: number; readonly index: number } | null => {
@@ -124,7 +124,7 @@ export const placeOf = (
     return group < 0 || index < 0 ? null : { group, index };
 };
 
-export const stepped = (bookmarks: Bookmarks, id: string, step: Step): BookmarkCommand | null => {
+const stepped = (bookmarks: Bookmarks, id: string, step: Step): BookmarkCommand | null => {
     const place = placeOf(bookmarks, id);
     const home = place === null ? undefined : bookmarks.groups[place.group];
 

@@ -5,34 +5,34 @@ type Frame = {
     readonly height: number;
 };
 
-export type Placeable = {
+type Placeable = {
     readonly id: string;
     readonly name: string;
     readonly size: { readonly width: number; readonly height: number };
     readonly windows: readonly { readonly frame: Frame }[];
 };
 
-export const STARTER_KINDS = ['daily', 'create', 'learn'] as const;
-export type StarterKind = (typeof STARTER_KINDS)[number];
+const STARTER_KINDS = ['daily', 'create', 'learn'] as const;
+type StarterKind = (typeof STARTER_KINDS)[number];
 
-export const MEDIA = ['sound', 'picture', 'motion'] as const;
-export type Medium = (typeof MEDIA)[number];
+const MEDIA = ['sound', 'picture', 'motion'] as const;
+type Medium = (typeof MEDIA)[number];
 
-export const GALLERY_TABS = [...STARTER_KINDS, 'mine'] as const;
-export type GalleryTab = (typeof GALLERY_TABS)[number];
+const GALLERY_TABS = [...STARTER_KINDS, 'mine'] as const;
+type GalleryTab = (typeof GALLERY_TABS)[number];
 export const isGalleryTab = (value: string): value is GalleryTab =>
     GALLERY_TABS.some(tab => tab === value);
 export const isMedium = (value: string): value is Medium => MEDIA.some(each => each === value);
 
-export const TAB_TITLES: Readonly<Record<GalleryTab, string>> = {
+const TAB_TITLES: Readonly<Record<GalleryTab, string>> = {
     daily: 'Daily',
     create: 'Create',
     learn: 'Learn',
     mine: 'Mine',
 };
 
-export const SIZES = ['small', 'medium', 'large'] as const;
-export type SizeClass = (typeof SIZES)[number];
+const SIZES = ['small', 'medium', 'large'] as const;
+type SizeClass = (typeof SIZES)[number];
 
 export const sizeClassOf = (windows: number): SizeClass =>
     windows <= 4 ? 'small' : windows <= 9 ? 'medium' : 'large';
@@ -43,7 +43,7 @@ export type Shelved = Placeable & {
     readonly medium: Medium | null;
 };
 
-export type GalleryState = { readonly tab: GalleryTab; readonly medium: Medium | null };
+type GalleryState = { readonly tab: GalleryTab; readonly medium: Medium | null };
 
 export const startGallery: GalleryState = { tab: 'create', medium: null };
 
@@ -63,7 +63,7 @@ export const reduceGallery = (state: GalleryState, event: GalleryEvent): Gallery
               : { ...state, medium: event.medium }
           : state;
 
-export type GalleryCard = {
+type GalleryCard = {
     readonly id: string;
     readonly name: string;
     readonly summary: string;

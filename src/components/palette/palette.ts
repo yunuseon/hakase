@@ -8,7 +8,7 @@ export type Command = {
     readonly icon: string | null;
 };
 
-export type Entry =
+type Entry =
     | { readonly kind: 'heading'; readonly title: string }
     | { readonly kind: 'row'; readonly match: Match; readonly index: number };
 
@@ -25,7 +25,7 @@ export type Match = { readonly command: Command; readonly text: string | null };
 
 const normalised = (text: string): string => text.toLowerCase().replace(/\s+/g, ' ').trim();
 
-export const matches = (commands: readonly Command[], query: string): readonly Command[] => {
+const matches = (commands: readonly Command[], query: string): readonly Command[] => {
     const words = normalised(query)
         .split(' ')
         .filter(word => word !== '');

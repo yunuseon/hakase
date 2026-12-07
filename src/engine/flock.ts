@@ -448,7 +448,7 @@ const handedOver = (flight: Flight, target: number): void => {
     }
 };
 
-export type Flying = {
+type Flying = {
     readonly image: FlockImage;
     readonly t: number;
     readonly seconds: number;

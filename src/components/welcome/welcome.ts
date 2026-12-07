@@ -1,6 +1,6 @@
 import type { FootprintView } from '../../shared/ui/icon.component.ts';
 
-export type WelcomeCard = FootprintView & {
+type WelcomeCard = FootprintView & {
     readonly id: string;
     readonly name: string;
     readonly summary: string;

@@ -192,9 +192,9 @@ export type AppInput =
           readonly message: string | null;
       };
 
-export type TaskCommand = 'reveal' | 'close';
+type TaskCommand = 'reveal' | 'close';
 
-export type StripCommand =
+type StripCommand =
     | { readonly kind: 'volume'; readonly volume: number }
     | { readonly kind: 'mute'; readonly muted: boolean };
 

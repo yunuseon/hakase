@@ -14,7 +14,7 @@ export const isPriority = (value: string): value is Priority =>
 export const STEPS = ['up', 'down', 'left', 'right'] as const;
 export type Step = (typeof STEPS)[number];
 
-export const VIEWS = ['list', 'board'] as const;
+const VIEWS = ['list', 'board'] as const;
 export type View = (typeof VIEWS)[number];
 
 export const isView = (value: string): value is View => VIEWS.some(view => view === value);
@@ -30,7 +30,7 @@ export type Ticket = {
     readonly blockedBy: readonly string[];
 };
 
-export type Status = {
+type Status = {
     readonly id: string;
     readonly title: string;
     readonly stage: Stage;
@@ -75,7 +75,7 @@ export type TicketCommand =
     | { readonly kind: 'remove-status'; readonly id: string }
     | { readonly kind: 'move-status'; readonly id: string; readonly to: number };
 
-export const UNTITLED = 'Untitled';
+const UNTITLED = 'Untitled';
 
 export const defaultTickets: Tickets = {
     statuses: [
@@ -116,7 +116,7 @@ export type TicketView = {
     readonly query: string;
 };
 
-export const matchesTicket = (ticket: Ticket, query: string): boolean =>
+const matchesTicket = (ticket: Ticket, query: string): boolean =>
     query
         .trim()
         .toLowerCase()
@@ -201,8 +201,7 @@ const ticketOf = (tickets: Tickets, id: string): Ticket | undefined =>
 export const statusOf = (tickets: Tickets, id: string): Status | undefined =>
     tickets.statuses.find(status => status.tickets.some(ticket => ticket.id === id));
 
-export const isDone = (tickets: Tickets, id: string): boolean =>
-    statusOf(tickets, id)?.stage === 'done';
+const isDone = (tickets: Tickets, id: string): boolean => statusOf(tickets, id)?.stage === 'done';
 
 const inserted = <T>(items: readonly T[], item: T, to: number): readonly T[] => {
     const at = Math.min(Math.max(Math.round(to), 0), items.length);
@@ -519,12 +518,12 @@ export const reduceTickets = (
     return sameTickets(tickets, after) ? tickets : after;
 };
 
-export type Where = {
+type Where = {
     readonly status: number;
     readonly index: number;
 };
 
-export const placeOf = (tickets: Tickets, id: string): Where | null => {
+const placeOf = (tickets: Tickets, id: string): Where | null => {
     const status = tickets.statuses.findIndex(each =>
         each.tickets.some(ticket => ticket.id === id),
     );
@@ -533,7 +532,7 @@ export const placeOf = (tickets: Tickets, id: string): Where | null => {
     return status < 0 || index < 0 ? null : { status, index };
 };
 
-export const stepped = (tickets: Tickets, id: string, step: Step): TicketCommand | null => {
+const stepped = (tickets: Tickets, id: string, step: Step): TicketCommand | null => {
     const place = placeOf(tickets, id);
 
     if (place === null) {
@@ -566,7 +565,7 @@ export type Lane = {
     readonly middles: readonly number[];
 };
 
-export type Target = {
+type Target = {
     readonly status: string;
     readonly to: number;
 };

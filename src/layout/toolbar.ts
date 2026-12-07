@@ -1,4 +1,4 @@
-export const EDGES = ['top', 'bottom', 'left', 'right'] as const;
+const EDGES = ['top', 'bottom', 'left', 'right'] as const;
 
 export type Edge = (typeof EDGES)[number];
 

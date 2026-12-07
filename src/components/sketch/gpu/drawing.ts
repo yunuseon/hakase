@@ -416,7 +416,7 @@ const vertexCount = (mode: DrawMode, side: number, wrap: boolean): number => {
 // Must match the axes in sketch.wgsl: 7 lines of 48 pieces of two vertices, then 12 ticks of two.
 const AXIS_VERTICES = 7 * 48 * 2 + 12 * 2;
 
-export type Frame = {
+type Frame = {
     readonly colour: GPUTextureView;
     readonly resolve: GPUTextureView;
     readonly depth: GPUTextureView;

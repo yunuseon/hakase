@@ -12,7 +12,7 @@ export const isCustomId = (value: string): value is CustomId => CUSTOM.test(valu
 export const isFormulaId = (value: string): value is FormulaId =>
     isFormulaName(value) || isCustomId(value);
 
-export type CustomFormula = {
+type CustomFormula = {
     readonly id: CustomId;
     readonly label: string;
     readonly source: string;
@@ -74,7 +74,7 @@ export const reduceLibrary = (library: Library, command: LibraryCommand): Librar
     }
 };
 
-export type FormulaOption = {
+type FormulaOption = {
     readonly value: string;
     readonly label: string;
 };

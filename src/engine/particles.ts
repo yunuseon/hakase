@@ -197,7 +197,7 @@ const curvesOf = ({ drivers, particles }: ParticlesImage): Float32Array =>
         ...curveOf(drivers.n, particles.n, value => fittedParticle('n', value)),
     ]);
 
-export type Swarming = {
+type Swarming = {
     readonly image: ParticlesImage;
     readonly swarm: GPUBuffer;
     readonly into: { readonly view: GPUTextureView; readonly format: GPUTextureFormat };

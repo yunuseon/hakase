@@ -10,7 +10,7 @@ export const defaultClocks: Clocks = {
     zones: ['America/New_York', 'Europe/London', 'Asia/Tokyo'],
 };
 
-export const isTimeZone = (zone: string): boolean => {
+const isTimeZone = (zone: string): boolean => {
     try {
         new Intl.DateTimeFormat(undefined, { timeZone: zone });
 
@@ -21,7 +21,7 @@ export const isTimeZone = (zone: string): boolean => {
 };
 
 // From the list, not resolvedOptions(): that answers Asia/Kolkata with the legacy Asia/Calcutta.
-export const canonicalZone = (zone: string): string | null => {
+const canonicalZone = (zone: string): string | null => {
     const wanted = zone.trim().toLowerCase();
     const listed = Intl.supportedValuesOf('timeZone').find(name => name.toLowerCase() === wanted);
 

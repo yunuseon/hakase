@@ -29,7 +29,7 @@ export type Treated = {
     readonly drivers: Readonly<Record<string, Driver | null>>;
 };
 
-export type Played =
+type Played =
     | { readonly kind: 'voice'; readonly heard: Heard; readonly curve: Curve }
     | {
           readonly kind: 'drums';

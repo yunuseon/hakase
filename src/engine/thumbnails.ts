@@ -47,7 +47,7 @@ const replays = (image: Image): boolean =>
             (stage.kind === 'points' && evolves(stage.source)),
     );
 
-export type Framing = { readonly frame: Size | null; readonly shape: Size };
+type Framing = { readonly frame: Size | null; readonly shape: Size };
 
 type Scene = {
     readonly image: Image;

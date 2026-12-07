@@ -20,7 +20,7 @@ export type BlueprintEvent =
 
 export type Arming = { readonly kind: 'click'; readonly id: string } | { readonly kind: 'expire' };
 
-export type Armed = { readonly armed: string | null; readonly fired: string | null };
+type Armed = { readonly armed: string | null; readonly fired: string | null };
 
 export const reduceArmed = ({ armed }: Armed, event: Arming): Armed =>
     event.kind === 'expire'

@@ -14,10 +14,10 @@ export type Multisampled = Target & {
     readonly depthView: GPUTextureView;
 };
 
-export const SAMPLES = 4;
+const SAMPLES = 4;
 export const FORMAT: GPUTextureFormat = 'rgba8unorm';
-export const DEPTH: GPUTextureFormat = 'depth24plus';
-export const FLOAT: GPUTextureFormat = 'rgba32float';
+const DEPTH: GPUTextureFormat = 'depth24plus';
+const FLOAT: GPUTextureFormat = 'rgba32float';
 
 export const createTarget = (device: GPUDevice, width: number, height: number): Target => {
     const texture = device.createTexture({

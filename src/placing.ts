@@ -6,7 +6,7 @@ import type { Blueprint } from './blueprints.ts';
 import { worldAt, type Camera, type Point, type Rect } from './shared/camera.ts';
 
 // Dropped is a state, not a separate event: the drop reads its blueprint from the very fold that ends the mode.
-export type Placing =
+type Placing =
     | { readonly mode: 'idle' }
     | {
           readonly mode: 'placing';

@@ -1,9 +1,9 @@
 export const SIZE_CLASSES = ['glance', 'compact', 'regular', 'wide'] as const;
 export type SizeClass = (typeof SIZE_CLASSES)[number];
 
-export const BREAKPOINTS = { glanceWidth: 13, glanceHeight: 9, compact: 22, wide: 40 } as const;
+const BREAKPOINTS = { glanceWidth: 13, glanceHeight: 9, compact: 22, wide: 40 } as const;
 
-export const WINDOW_CHROME = { strip: 2.25, padding: 0.5 } as const;
+const WINDOW_CHROME = { strip: 2.25, padding: 0.5 } as const;
 
 type Extent = { readonly width: number; readonly height: number };
 

@@ -3,7 +3,7 @@ import { shareReplay, switchMap } from 'rxjs/operators';
 import { roomImpulse } from './room.ts';
 
 // One context for every voice and drum machine: a browser allows only a few, and it is closed when the last voice stops listening.
-export const context$ = new Observable<AudioContext>(subscriber => {
+const context$ = new Observable<AudioContext>(subscriber => {
     const context = new AudioContext();
 
     void context.resume();

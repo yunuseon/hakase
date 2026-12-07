@@ -7,7 +7,7 @@ export type Shape = (typeof SHAPES)[number];
 export const isShape = (value: string): value is Shape => SHAPES.some(shape => shape === value);
 
 export const MATERIALS = ['matte', 'gloss', 'metal', 'glass', 'light'] as const;
-export type Material = (typeof MATERIALS)[number];
+type Material = (typeof MATERIALS)[number];
 export const isMaterial = (value: string): value is Material =>
     MATERIALS.some(material => material === value);
 
@@ -33,7 +33,7 @@ export const OBJECT_FIELDS = {
     glow: range(0, 20, 0.1),
 } as const satisfies Record<string, Range>;
 export type ObjectField = keyof typeof OBJECT_FIELDS;
-export const OBJECT_FIELD_NAMES = [
+const OBJECT_FIELD_NAMES = [
     'x',
     'y',
     'z',
@@ -59,7 +59,7 @@ export const SCENE_FIELDS = {
     fov: range(15, 100, 1),
 } as const satisfies Record<string, Range>;
 export type SceneField = keyof typeof SCENE_FIELDS;
-export const SCENE_FIELD_NAMES = [
+const SCENE_FIELD_NAMES = [
     'sun',
     'height',
     'light',
@@ -423,7 +423,7 @@ export const lightsOf = ({ objects, code }: Pick<Scene, 'objects' | 'code'>): re
 // Appended after the code, never before it, or every reported line number would shift.
 export const sceneAdapter = (code: string, shapes: readonly Shape[] = []): string =>
     [
-        DEFINES_CUSTOM.test(code)
+        definesCustom(code)
             ? 'fn customHit(p: vec3f, t: f32) -> Hit { return custom(p, t); }'
             : 'fn customHit(p: vec3f, t: f32) -> Hit { return hit(sdSphere(p, 1.0), MATTE, 0.6, 0.5); }',
         SCRIPTS_CAMERA.test(code)

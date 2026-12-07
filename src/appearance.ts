@@ -20,7 +20,7 @@ export const TOKENS = [
     'code-number',
 ] as const;
 
-export type Token = (typeof TOKENS)[number];
+type Token = (typeof TOKENS)[number];
 
 // Opaque #rrggbb only, so every token can sit in an <input type="color">.
 export type Appearance = Readonly<Record<Token, string>>;

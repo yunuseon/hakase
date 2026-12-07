@@ -29,7 +29,7 @@ export const boundsOf = (rects: Area): Rect => {
     };
 };
 
-export const subtractRect = (a: Rect, b: Rect): Area => {
+const subtractRect = (a: Rect, b: Rect): Area => {
     if (!overlaps(a, b)) return [a];
     const x = Math.max(a.x, b.x),
         y = Math.max(a.y, b.y);

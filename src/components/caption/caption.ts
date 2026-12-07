@@ -25,7 +25,7 @@ export type Box = {
 
 export type Hole = Box & { readonly radius: number };
 
-export type Size = { readonly width: number; readonly height: number };
+type Size = { readonly width: number; readonly height: number };
 
 export const PAD = 6;
 export const GAP = 14;

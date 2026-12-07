@@ -28,10 +28,10 @@ export type Measured = {
     readonly scrollers: readonly Scroller[];
 };
 
-export const FAILING = ['clipped', 'field', 'sideways', 'scrolls'] as const;
+const FAILING = ['clipped', 'field', 'sideways', 'scrolls'] as const;
 export const KINDS = [...FAILING, 'cut'] as const;
 export type Kind = (typeof KINDS)[number];
-export type Finding = { readonly kind: Kind; readonly label: string; readonly by: number };
+type Finding = { readonly kind: Kind; readonly label: string; readonly by: number };
 
 const SLACK = 1;
 
@@ -66,8 +66,8 @@ export const findingsOf = ({ overflow, probes, fields, scrollers }: Measured): F
     ),
 ];
 
-export const SIZES = ['minimum', 'compact', 'regular'] as const;
-export type SizeName = (typeof SIZES)[number];
+const SIZES = ['minimum', 'compact', 'regular'] as const;
+type SizeName = (typeof SIZES)[number];
 export type Extent = { readonly width: number; readonly height: number };
 
 export type Job = {
@@ -78,7 +78,7 @@ export type Job = {
     readonly sizeClass: SizeClass;
 };
 
-export const COMPACT_WIDTH = 240;
+const COMPACT_WIDTH = 240;
 
 export const jobsOf = (
     programs: readonly {

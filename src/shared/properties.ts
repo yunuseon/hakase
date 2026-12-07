@@ -4,7 +4,7 @@ type Named = { readonly id: string; readonly label: string; readonly hint?: stri
 
 export type Driven = { readonly why: string; readonly chain: string; readonly text?: string };
 
-export type Aside = {
+type Aside = {
     readonly id: string;
     readonly label: string;
     readonly value: string;
@@ -12,7 +12,7 @@ export type Aside = {
     readonly hint?: string;
 };
 
-export type SectionAction = {
+type SectionAction = {
     readonly id: string;
     readonly label: string;
     readonly glyph: string;
@@ -65,8 +65,6 @@ export type Property =
           readonly glyph?: string;
           readonly disabled?: boolean;
       });
-
-export type PropertyKind = Property['kind'];
 
 export type Section = {
     readonly id: string;

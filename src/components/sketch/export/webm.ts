@@ -7,7 +7,7 @@ export type VideoChunk = {
     readonly key: boolean;
 };
 
-export type WebMVideo = {
+type WebMVideo = {
     readonly codec: 'V_VP9' | 'V_VP8';
     readonly width: number;
     readonly height: number;

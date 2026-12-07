@@ -3,7 +3,7 @@ export type StoryArgs = {
     readonly value: number;
     readonly disabled: boolean;
 };
-export type StoryVariant = { readonly id: string; readonly title: string };
+type StoryVariant = { readonly id: string; readonly title: string };
 export type StoryInfo = {
     readonly id: string;
     readonly title: string;
@@ -17,7 +17,7 @@ export type StoryInfo = {
     readonly code: string;
     readonly action: string | null;
 };
-export type BookState = {
+type BookState = {
     readonly selected: string;
     readonly query: string;
     readonly variant: string;
@@ -36,7 +36,7 @@ export type BookChange =
     | { readonly kind: 'reset' | 'action' | 'clear' };
 export type StoryEvent = { readonly name: string; readonly detail: string };
 export type EventEntry = StoryEvent & { readonly seq: number };
-export type EventLog = { readonly next: number; readonly entries: readonly EventEntry[] };
+type EventLog = { readonly next: number; readonly entries: readonly EventEntry[] };
 export type LogChange =
     { readonly kind: 'reset' } | { readonly kind: 'event'; readonly event: StoryEvent };
 export type BookView = {

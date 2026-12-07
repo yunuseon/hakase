@@ -1,7 +1,7 @@
 import type { Logged } from '../shared/logged.ts';
 import { isDay, shiftDay, type Day } from '../lib/day.ts';
 
-export type Habit = {
+type Habit = {
     readonly id: string;
     readonly name: string;
     readonly done: readonly Day[];
@@ -122,16 +122,16 @@ export const parseHabits = (value: unknown): Habits => {
     return { items: kept, made: Math.max(made, 0, ...kept.map(({ id }) => numberOf(id))) };
 };
 
-export const WINDOW_DAYS = 21;
+const WINDOW_DAYS = 21;
 
-export type HabitColumn = {
+type HabitColumn = {
     readonly day: Day;
     readonly weekday: string;
     readonly date: string;
     readonly today: boolean;
 };
 
-export type HabitRow = {
+type HabitRow = {
     readonly id: string;
     readonly name: string;
     readonly cells: readonly boolean[];

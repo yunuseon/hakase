@@ -6,7 +6,7 @@ export const MINIMAP: Extent = { width: 328, height: 180 };
 const PADDING = 0.08;
 
 // Pixel rects inside MINIMAP, in the order given: the last one is the frontmost window.
-export type Landmark = {
+type Landmark = {
     readonly id: string;
     readonly name: string;
     readonly rects: Area;

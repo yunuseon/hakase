@@ -8,7 +8,7 @@ import { isProgramId, type ProgramId } from './protocol.ts';
 import { withMain, type StoreEntry, type StoreId } from './stores.ts';
 import type { Section, Workspace, WorkspaceAction } from './workspace.ts';
 
-export type Direction = 'next' | 'previous';
+type Direction = 'next' | 'previous';
 
 export const CAPTURES = [
     { target: 'ticket', program: 'tickets', label: 'Add ticket to' },
@@ -16,7 +16,7 @@ export const CAPTURES = [
     { target: 'note', program: 'note', label: 'Jot a note in' },
 ] as const;
 
-export type CaptureTarget = (typeof CAPTURES)[number]['target'];
+type CaptureTarget = (typeof CAPTURES)[number]['target'];
 
 const isCaptureTarget = (value: string): value is CaptureTarget =>
     CAPTURES.some(({ target }) => target === value);

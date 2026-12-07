@@ -56,17 +56,17 @@ const highlight = (source: string): string => Prism.highlight(`${source}\n`, gra
 const lineNumbers = (source: string): string =>
     Array.from({ length: source.split('\n').length }, (_, index) => String(index + 1)).join('\n');
 
-export type GuideEntry = {
+type GuideEntry = {
     readonly term: string;
     readonly text: string;
 };
 
-export type PresetOption = {
+type PresetOption = {
     readonly value: string;
     readonly label: string;
 };
 
-export type FormulaEditorView = {
+type FormulaEditorView = {
     readonly options$: Observable<readonly PresetOption[]>;
     readonly selected$: Observable<string>;
     readonly preset$: Observable<string>;

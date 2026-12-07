@@ -3,9 +3,9 @@ import { section, type Section } from '../../shared/properties.ts';
 export const WIDTH = 200;
 export const HEIGHT = 80;
 
-export type Choice = { readonly id: string; readonly title: string };
+type Choice = { readonly id: string; readonly title: string };
 
-export type Shape = {
+type Shape = {
     readonly low: number;
     readonly high: number;
     readonly fit: boolean;
@@ -16,14 +16,14 @@ export type Shape = {
     readonly grid: number;
 };
 
-export type Bits = {
+type Bits = {
     readonly invert: boolean;
     readonly hold: number;
     readonly threshold: number;
     readonly band: number;
 };
 
-export type ConverterInput = {
+type ConverterInput = {
     readonly summary: string;
     readonly samples: ArrayLike<number> | null;
     readonly value: number | null;

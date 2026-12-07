@@ -14,11 +14,6 @@ export type Evolution = {
     readonly end: Evolved;
 };
 
-export type Clock = {
-    readonly t: number;
-    readonly seconds: number;
-};
-
 export const stepAt = (t: number, seconds: number, steps: number): number =>
     Math.max(0, Math.floor(t * seconds * steps + 1e-6));
 

@@ -6,7 +6,7 @@ export type Global = (typeof GLOBALS)[number];
 
 const isGlobal = (value: string): value is Global => GLOBALS.some(name => name === value);
 
-export type Target =
+type Target =
     | { readonly kind: 'store'; readonly program: ProgramId; readonly store: StoreId }
     | { readonly kind: 'global'; readonly name: Global };
 

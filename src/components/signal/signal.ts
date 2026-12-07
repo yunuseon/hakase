@@ -4,7 +4,7 @@ export const WIDTH = 200;
 export const HEIGHT = 80;
 const SAMPLES = 240;
 
-export type Plot = {
+type Plot = {
     readonly path: string;
     readonly min: number;
     readonly max: number;

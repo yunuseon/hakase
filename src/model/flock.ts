@@ -1,8 +1,8 @@
-import { clamp, wrap01 } from '../lib/math.ts';
+import { clamp } from '../lib/math.ts';
 import { isThemeName, type ThemeName } from './sketch/themes/registry.ts';
 
 export const FLOCK_COLOURINGS = ['heading', 'speed'] as const;
-export type FlockColouring = (typeof FLOCK_COLOURINGS)[number];
+type FlockColouring = (typeof FLOCK_COLOURINGS)[number];
 
 type Range = { readonly min: number; readonly max: number; readonly step: number };
 
@@ -26,7 +26,7 @@ export const FLOCK_FIELDS = {
     opacity: range(0.05, 1, 0.01),
 } as const satisfies Record<string, Range>;
 export type FlockField = keyof typeof FLOCK_FIELDS;
-export const FLOCK_FIELD_NAMES = [
+const FLOCK_FIELD_NAMES = [
     'count',
     'radius',
     'separation',
@@ -56,12 +56,12 @@ export const FLOCK_STEERING = [
     'wander',
     'radius',
 ] as const;
-export const FLOCK_LOOKS = ['size', 'opacity', 'streak'] as const;
+const FLOCK_LOOKS = ['size', 'opacity', 'streak'] as const;
 export const FLOCK_DRIVES = [...FLOCK_STEERING, ...FLOCK_LOOKS] as const;
 export type FlockDrive = (typeof FLOCK_DRIVES)[number];
 
-export const FLOCK_SOURCES = ['in', ...FLOCK_DRIVES] as const;
-export type FlockSource = (typeof FLOCK_SOURCES)[number];
+const FLOCK_SOURCES = ['in', ...FLOCK_DRIVES] as const;
+type FlockSource = (typeof FLOCK_SOURCES)[number];
 export const isFlockSource = (value: string): value is FlockSource =>
     FLOCK_SOURCES.some(name => name === value);
 
@@ -107,7 +107,7 @@ export const defaultFlock: Flock = {
     sources: NO_SOURCES,
 };
 
-export type FlockExample = {
+type FlockExample = {
     readonly id: string;
     readonly label: string;
     readonly summary: string;
@@ -256,7 +256,7 @@ export const parseFlock = (value: unknown): Flock => {
     });
 };
 
-export type FlockMoment = {
+type FlockMoment = {
     readonly step: number;
     readonly ghost: number | null;
     readonly weight: number;
@@ -285,17 +285,7 @@ export const flockMoment = (
     };
 };
 
-export const momentOfStep = (
-    step: number,
-    seconds: number,
-    { rate, warm }: Pick<Flock, 'rate' | 'warm'>,
-): number => {
-    const perLoop = stepsPerLoop(seconds, rate);
-
-    return wrap01(step / perLoop - Math.round(warm * perLoop) / perLoop);
-};
-
-export type FlightStart =
+type FlightStart =
     | { readonly kind: 'seed' }
     | { readonly kind: 'own'; readonly step: number }
     | { readonly kind: 'saved'; readonly step: number };

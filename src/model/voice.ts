@@ -16,8 +16,8 @@ import {
 } from './instruments.ts';
 import { driverAt, sameDriver, type Signal, waveOf } from '../shared/signal.ts';
 
-export const VOICE_PARAMS = ['pitch', 'volume', 'filter', 'pan'] as const;
-export type VoiceParam = (typeof VOICE_PARAMS)[number];
+const VOICE_PARAMS = ['pitch', 'volume', 'filter', 'pan'] as const;
+type VoiceParam = (typeof VOICE_PARAMS)[number];
 export const isVoiceParam = (value: string): value is VoiceParam =>
     VOICE_PARAMS.some(param => param === value);
 
@@ -26,33 +26,29 @@ export type Shape = (typeof SHAPES)[number];
 export const isShape = (value: string): value is Shape => SHAPES.some(shape => shape === value);
 
 export const SCALES = ['pentatonic', 'major', 'minor', 'chromatic', 'free'] as const;
-export type Scale = (typeof SCALES)[number];
+type Scale = (typeof SCALES)[number];
 export const isScale = (value: string): value is Scale => SCALES.some(scale => scale === value);
 
 export const ARTICULATIONS = ['pluck', 'drone'] as const;
-export type Articulation = (typeof ARTICULATIONS)[number];
+type Articulation = (typeof ARTICULATIONS)[number];
 export const isArticulation = (value: string): value is Articulation =>
     ARTICULATIONS.some(articulation => articulation === value);
 
 export const VOICE_INSTRUMENTS = ['synth', ...INSTRUMENT_NAMES] as const;
-export type VoiceInstrument = 'synth' | InstrumentName;
+type VoiceInstrument = 'synth' | InstrumentName;
 export const isVoiceInstrument = (value: string): value is VoiceInstrument =>
     value === 'synth' || isInstrumentName(value);
 
 export const ROOTS = { low: 24, high: 84 } as const;
 export const DECAY = { low: 0.05, high: 2 } as const;
 export const GLIDE = { low: 0, high: 0.5 } as const;
-export const TOUCH = {
+const TOUCH = {
     dynamics: { low: 0, high: 1 },
     humanise: { low: 0, high: 2 },
     send: { low: 0, high: 1 },
 } as const;
 export type TouchField = keyof typeof TOUCH;
-export const TOUCH_FIELDS = [
-    'dynamics',
-    'humanise',
-    'send',
-] as const satisfies readonly TouchField[];
+const TOUCH_FIELDS = ['dynamics', 'humanise', 'send'] as const satisfies readonly TouchField[];
 export const isTouchField = (value: string): value is TouchField =>
     TOUCH_FIELDS.some(field => field === value);
 
@@ -155,7 +151,7 @@ export const reduceVoice = (voice: Voice, command: VoiceCommand): Voice => {
     }
 };
 
-export type VoiceWaves = Readonly<Record<VoiceParam, Driver | null>>;
+type VoiceWaves = Readonly<Record<VoiceParam, Driver | null>>;
 
 export type Sounding = { readonly voice: Voice; readonly waves: VoiceWaves };
 
@@ -222,7 +218,7 @@ export const noteName = (note: number) => {
     return `${NAMES[((nearest % 12) + 12) % 12] ?? 'C'}${Math.floor(nearest / 12) - 1}`;
 };
 
-export const NOTE_SAMPLES = 960;
+const NOTE_SAMPLES = 960;
 
 // carried: the note sounding at the loop's start began before its end, so it is not struck again there.
 export type Note = {
@@ -303,7 +299,7 @@ export const onsetAt = (notes: readonly Note[], t: number) => {
           : current.from;
 };
 
-export type Level = {
+type Level = {
     readonly frequency: number;
     readonly gain: number;
     readonly cutoff: number;
@@ -372,7 +368,7 @@ const heldAt = (notes: readonly Note[], t: number) => {
             : current.to - current.from;
 };
 
-export const heardAt = (sounding: Sounding, notes: readonly Note[], t: number, seconds: number) => {
+const heardAt = (sounding: Sounding, notes: readonly Note[], t: number, seconds: number) => {
     const { voice } = sounding;
 
     return voice.instrument === 'synth'
@@ -419,7 +415,7 @@ export const playedAt = (
     };
 };
 
-export type Planned = Strike<Note> & {
+type Planned = Strike<Note> & {
     readonly instrument: Instrument;
     readonly frequency: number;
 };

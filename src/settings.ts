@@ -60,27 +60,27 @@ export type SketchSettings = {
     readonly export: ExportSettings;
 };
 
-export type FormulaEditorSettings = {
+type FormulaEditorSettings = {
     readonly kind: 'formula';
     readonly formula: FormulaId;
 };
 
-export type ThemeEditorSettings = {
+type ThemeEditorSettings = {
     readonly kind: 'theme';
     readonly theme: ThemeName;
 };
 
-export type NoteSettings = {
+type NoteSettings = {
     readonly kind: 'note';
     readonly note: string | null;
 };
 
-export type AgendaSettings = {
+type AgendaSettings = {
     readonly kind: 'agenda';
     readonly day: string | null;
 };
 
-export type Spot = { readonly x: number; readonly y: number };
+type Spot = { readonly x: number; readonly y: number };
 
 export type PaintSettings = {
     readonly kind: 'paint';
@@ -107,17 +107,17 @@ export const defaultPaint: PaintSettings = {
 export const asPaint = (settings: Settings | undefined): PaintSettings =>
     settings?.kind === 'paint' ? settings : defaultPaint;
 
-export type TicketsSettings = {
+type TicketsSettings = {
     readonly kind: 'tickets';
     readonly view: View;
 };
 
-export const defaultTicketsView: TicketsSettings = { kind: 'tickets', view: 'list' };
+const defaultTicketsView: TicketsSettings = { kind: 'tickets', view: 'list' };
 
 export const asTickets = (settings: Settings | undefined): TicketsSettings =>
     settings?.kind === 'tickets' ? settings : defaultTicketsView;
 
-export type PlotSettings = {
+type PlotSettings = {
     readonly kind: 'plot';
     readonly layout: Layout;
 };
@@ -127,13 +127,13 @@ export const defaultPlot: PlotSettings = { kind: 'plot', layout: 'overlay' };
 export const asPlot = (settings: Settings | undefined): PlotSettings =>
     settings?.kind === 'plot' ? settings : defaultPlot;
 
-export type OutputSettings = {
+type OutputSettings = {
     readonly kind: 'output';
     readonly export: ExportSettings;
     readonly stripLevel: number;
 };
 
-export const defaultOutput: OutputSettings = {
+const defaultOutput: OutputSettings = {
     kind: 'output',
     export: defaultExport,
     stripLevel: 2,
@@ -142,7 +142,7 @@ export const defaultOutput: OutputSettings = {
 export const asOutput = (settings: Settings | undefined): OutputSettings =>
     settings?.kind === 'output' ? settings : defaultOutput;
 
-export type StateMapSettings = {
+type StateMapSettings = {
     readonly kind: 'state-map';
     readonly positions: Readonly<Record<string, Spot>>;
     readonly camera: { readonly x: number; readonly y: number; readonly zoom: number };
@@ -211,7 +211,7 @@ export const viewOnly = (stored: Settings | undefined, after: Settings) => {
 
 export const defaultFormulaEditor: FormulaEditorSettings = { kind: 'formula', formula: 'ripple' };
 
-export const defaultThemeEditor: ThemeEditorSettings = { kind: 'theme', theme: 'paper' };
+const defaultThemeEditor: ThemeEditorSettings = { kind: 'theme', theme: 'paper' };
 
 export const asSketch = (settings: Settings | undefined): SketchSettings =>
     settings?.kind === 'sketch' ? settings : defaultSketch;
@@ -219,7 +219,7 @@ export const asSketch = (settings: Settings | undefined): SketchSettings =>
 export const asFormulaEditor = (settings: Settings | undefined): FormulaEditorSettings =>
     settings?.kind === 'formula' ? settings : defaultFormulaEditor;
 
-export const defaultNote: NoteSettings = { kind: 'note', note: null };
+const defaultNote: NoteSettings = { kind: 'note', note: null };
 
 export const asNote = (settings: Settings | undefined): NoteSettings =>
     settings?.kind === 'note' ? settings : defaultNote;

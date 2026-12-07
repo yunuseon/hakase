@@ -42,7 +42,7 @@ const TEMPLATE = () =>
         <slot name="controls" data-detail></slot>
     </div>`;
 
-export type VoiceEvent =
+type VoiceEvent =
     { readonly kind: 'command'; readonly command: VoiceCommand } | { readonly kind: 'listen' };
 
 const rollRange = (notes: readonly Note[]) => {

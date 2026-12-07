@@ -75,7 +75,7 @@ const TEMPLATE = (matches: readonly Match[]) =>
             </footer>
         </div>`;
 
-export type Pick = { readonly id: string; readonly text: string | null };
+type Pick = { readonly id: string; readonly text: string | null };
 
 export class HksPalette extends HTMLElement {
     readonly opens$: Observable<void>;

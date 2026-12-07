@@ -131,7 +131,7 @@ export type AppState = {
     readonly appearance$: (name: AppearanceName) => Observable<Written<Appearance>>;
 };
 
-export type FollowedLevel = {
+type FollowedLevel = {
     readonly id: string;
     readonly name: string;
     readonly colour: string;
@@ -179,7 +179,7 @@ export type Self = {
 
 export type Surfaced = { readonly kind: 'surface'; readonly sections: readonly Section[] };
 
-export type ProcessView = {
+type ProcessView = {
     readonly element: HTMLElement;
     readonly actions?: HTMLElement;
     readonly run$: (state: AppState, self: Self) => Observable<AppInput | Surfaced>;

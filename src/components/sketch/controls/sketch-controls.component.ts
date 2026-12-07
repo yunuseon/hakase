@@ -60,7 +60,7 @@ const TEMPLATE = () =>
             </div>
         </div>`;
 
-export type PresetOption = {
+type PresetOption = {
     readonly value: string;
     readonly label: string;
 };

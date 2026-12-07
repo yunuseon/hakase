@@ -7,7 +7,7 @@ export type Received =
     | { readonly kind: 'document'; readonly action: DocumentAction }
     | { readonly kind: 'workspace'; readonly action: WorkspaceAction };
 
-export type Heard = { readonly at: number; readonly received: readonly Received[] };
+type Heard = { readonly at: number; readonly received: readonly Received[] };
 
 export type Recording = {
     readonly start: unknown;

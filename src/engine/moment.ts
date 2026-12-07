@@ -19,7 +19,7 @@ const PREVIEW_TRACE_SIDE = 384;
 const scaleOf = ({ width, height }: Size, ratio: number): number =>
     Math.min(ratio, MAX_SIDE / Math.max(width, height, 1));
 
-export const pixelsOf = ({ width, height }: Size, ratio: number): Size => {
+const pixelsOf = ({ width, height }: Size, ratio: number): Size => {
     const scale = scaleOf({ width, height }, ratio);
 
     return {

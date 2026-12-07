@@ -12,7 +12,7 @@ import type { Size } from '../layout/frame.ts';
 import { hasHistory, samplesWanted, type Image } from '../image.ts';
 import { cook, createEngine, presented, readyFor, releaseEngine, type Engine } from './engine.ts';
 
-export type ImageExport = {
+type ImageExport = {
     readonly image: Image;
     readonly seconds: number;
     readonly size: Size;

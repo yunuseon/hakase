@@ -14,7 +14,7 @@ export type Trace = {
     readonly driver: Driver;
 };
 
-export type Lane = {
+type Lane = {
     readonly key: string;
     readonly colour: string;
     readonly label: string;
@@ -26,7 +26,7 @@ export type Lane = {
     readonly zero: number | null;
 };
 
-export type Scale = {
+type Scale = {
     readonly top: number;
     readonly height: number;
     readonly min: number;

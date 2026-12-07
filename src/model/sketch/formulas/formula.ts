@@ -4,7 +4,7 @@ export type Formula = {
     readonly source: string;
 };
 
-export type GuideEntry = {
+type GuideEntry = {
     readonly term: string;
     readonly text: string;
 };

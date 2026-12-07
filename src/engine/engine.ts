@@ -149,7 +149,7 @@ type Cooked = {
     readonly dotScale: number;
 };
 
-export type Picture = {
+type Picture = {
     readonly texture: GPUTexture;
     readonly view: GPUTextureView;
     readonly width: number;
@@ -200,7 +200,7 @@ type Entry = {
 
 type PassKind = PicturePedalKind | 'present' | 'sheet' | 'downsample' | 'fill';
 
-export type Into = { readonly view: GPUTextureView; readonly format: GPUTextureFormat };
+type Into = { readonly view: GPUTextureView; readonly format: GPUTextureFormat };
 
 export const into = (target: Target): Into => ({ view: target.view, format: FORMAT });
 
@@ -253,7 +253,7 @@ const KNOB_SLOTS = 8;
 const FORGET_MS = 3000;
 const PASS_BYTES = 80;
 
-export const SHEET_SIDE = 768;
+const SHEET_SIDE = 768;
 
 const FRAGMENTS: Readonly<Record<PassKind, string>> = {
     colourmap,
@@ -1259,7 +1259,7 @@ const forget = (engine: Engine, now: number): void => {
 const sameFrame = (a: Size | null, b: Size | null): boolean =>
     a === null || b === null ? a === b : a.width === b.width && a.height === b.height;
 
-export type Why =
+type Why =
     | 'new'
     | 'recipe'
     | 'moment'
@@ -1271,7 +1271,7 @@ export type Why =
     | 'input'
     | 'catching';
 
-export const whyCooked = (
+const whyCooked = (
     cooked: Cooked | null,
     stage: Stage,
     moment: Moment,
@@ -1303,7 +1303,7 @@ export const behindIn = (engine: Engine, image: Image, lane: string): boolean =>
 
 export const COOKED = 'hakase:cooked';
 
-export type Drawn = {
+type Drawn = {
     readonly entry: string;
     readonly lane: string;
     readonly kind: Stage['kind'];

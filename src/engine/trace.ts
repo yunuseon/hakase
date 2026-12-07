@@ -73,7 +73,7 @@ export const releaseTracing = ({ settings, objects }: Tracing): void => {
 
 export type Tracer = { readonly pipeline: GPUComputePipeline };
 
-export type TracerResult =
+type TracerResult =
     | { readonly ok: true; readonly tracer: Tracer }
     | { readonly ok: false; readonly message: string };
 

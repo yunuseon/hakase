@@ -30,12 +30,12 @@ const TEMPLATE = () =>
         </div>
         <footer class="foot" data-detail><span class="count"></span></footer>`;
 
-export type NoteOption = {
+type NoteOption = {
     readonly value: string;
     readonly label: string;
 };
 
-export type NoteView = {
+type NoteView = {
     readonly options$: Observable<readonly NoteOption[]>;
     readonly selected$: Observable<string | null>;
     readonly text$: Observable<string>;

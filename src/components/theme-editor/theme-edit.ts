@@ -14,7 +14,7 @@ type Gap = {
 };
 
 // Splits the widest gap, so repeated adds spread out instead of piling up at an end.
-export const withExtraStop = ({ stops, blend }: Theme): Theme => {
+const withExtraStop = ({ stops, blend }: Theme): Theme => {
     const sorted = ordered(stops);
     const first = sorted[0];
 
@@ -45,7 +45,7 @@ export const withExtraStop = ({ stops, blend }: Theme): Theme => {
 };
 
 // A theme with no stops has no colour at all, so the last one never leaves.
-export const withoutStop = ({ stops, blend }: Theme, index: number): Theme =>
+const withoutStop = ({ stops, blend }: Theme, index: number): Theme =>
     stops.length < 2 ? { stops, blend } : { blend, stops: stops.filter((_, at) => at !== index) };
 
 export const editedTheme = (theme: Theme, edit: ThemeEdit): Theme => {

@@ -72,10 +72,9 @@ export const adapterFor = (formula: string): string =>
             : 'fn seeded(x: f32, y: f32) -> vec4f { return vec4f(0.0); }',
     ].join('\n');
 
-export const moduleFor = (formula: string): string =>
-    `${PRELUDE}\n${formula}\n${adapterFor(formula)}`;
+const moduleFor = (formula: string): string => `${PRELUDE}\n${formula}\n${adapterFor(formula)}`;
 
-export type Message = {
+type Message = {
     readonly type: string;
     readonly lineNum: number;
     readonly linePos: number;
@@ -93,9 +92,9 @@ export const readableMessages = (messages: readonly Message[], offset: number): 
         )
         .join('\n');
 
-export const COLOUR: GPUTextureFormat = 'rgba8unorm';
-export const DEPTH: GPUTextureFormat = 'depth24plus';
-export const SAMPLES = 4;
+const COLOUR: GPUTextureFormat = 'rgba8unorm';
+const DEPTH: GPUTextureFormat = 'depth24plus';
+const SAMPLES = 4;
 
 export type SketchLayouts = {
     readonly frame: GPUBindGroupLayout;
@@ -183,7 +182,7 @@ export const createSketchLayouts = (device: GPUDevice): SketchLayouts => {
     };
 };
 
-export type Draws = {
+type Draws = {
     readonly dots: GPURenderPipeline;
     readonly lines: GPURenderPipeline;
     readonly surface: GPURenderPipeline;
@@ -204,7 +203,7 @@ export type Sketch = {
     readonly knobs: readonly Knob[];
 };
 
-export type SketchResult =
+type SketchResult =
     | { readonly ok: true; readonly sketch: Sketch }
     | { readonly ok: false; readonly message: string };
 

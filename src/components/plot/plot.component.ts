@@ -122,7 +122,7 @@ const TEMPLATE = (view: PlotRender) =>
 
 const along = (y: number) => (y + PAD) / (HEIGHT + 2 * PAD);
 
-export type Scrub = { readonly phase: Phase; readonly at: number };
+type Scrub = { readonly phase: Phase; readonly at: number };
 
 export class HksPlot extends HTMLElement {
     readonly layouts$: Observable<Layout>;

@@ -1,6 +1,6 @@
 import { fromBase64Url, toBase64Url } from '../lib/base64url.ts';
 
-export const SCRIPT_MODES = ['commands', 'lua', 'fennel', 'javascript'] as const;
+const SCRIPT_MODES = ['commands', 'lua', 'fennel', 'javascript'] as const;
 
 export type ScriptMode = (typeof SCRIPT_MODES)[number];
 
@@ -66,9 +66,9 @@ export const linesOf = (text: string): readonly string[] =>
 
 const CUE_MARK = '@';
 
-export type CueTime = { readonly unit: 'seconds' | 'ticks'; readonly value: number };
+type CueTime = { readonly unit: 'seconds' | 'ticks'; readonly value: number };
 
-export type Cue = { readonly time: CueTime; readonly text: string };
+type Cue = { readonly time: CueTime; readonly text: string };
 
 const CUE = /^@(?:(\d+):(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)s?|(\d+)t)\s+(\S.*)$/i;
 
@@ -110,7 +110,7 @@ export const cueFraction = (
 export const crossed = (fraction: number, from: number, to: number): boolean =>
     to >= from ? from <= fraction && fraction < to : fraction >= from || fraction < to;
 
-export const MAX_WAIT = 60;
+const MAX_WAIT = 60;
 
 export const waitOf = (line: string): number | null => {
     const match = /^wait\s+(\d+(?:\.\d+)?)\s*s?$/i.exec(line.trim());
@@ -121,7 +121,7 @@ export const waitOf = (line: string): number | null => {
 
 export type Run = { readonly kind: 'run' | 'step' | 'next' | 'stop' };
 
-export type Ran =
+type Ran =
     | { readonly kind: 'lines'; readonly lines: readonly string[]; readonly done: boolean }
     | { readonly kind: 'stop' };
 

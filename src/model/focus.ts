@@ -11,15 +11,15 @@ import {
 } from 'rxjs/operators';
 
 export const PHASES = ['work', 'short', 'long'] as const;
-export type FocusPhase = (typeof PHASES)[number];
+type FocusPhase = (typeof PHASES)[number];
 
 export const isFocusPhase = (value: string): value is FocusPhase =>
     PHASES.some(phase => phase === value);
 
-export type Lengths = Readonly<Record<FocusPhase, number>>;
+type Lengths = Readonly<Record<FocusPhase, number>>;
 
 export const ROUNDS = 4;
-export const MAX_MINUTES = 180;
+const MAX_MINUTES = 180;
 const MINUTE = 60_000;
 const TICK_MS = 200;
 
@@ -44,7 +44,7 @@ type FocusAction =
     | { readonly kind: 'command'; readonly command: FocusCommand }
     | { readonly kind: 'tick'; readonly ms: number };
 
-export const defaultLengths: Lengths = { work: 25, short: 5, long: 15 };
+const defaultLengths: Lengths = { work: 25, short: 5, long: 15 };
 
 const lengthOf = (lengths: Lengths, phase: FocusPhase): number => lengths[phase] * MINUTE;
 
@@ -65,7 +65,7 @@ const advanced = (focus: Focus): Focus => {
     return { ...focus, phase, round, remaining: lengthOf(focus.lengths, phase), running: false };
 };
 
-export const clampMinutes = (minutes: number): number =>
+const clampMinutes = (minutes: number): number =>
     Math.min(Math.max(Math.round(minutes), 1), MAX_MINUTES);
 
 export const reduceFocus = (focus: Focus, action: FocusAction): Focus => {
@@ -124,7 +124,7 @@ type TimersEvent =
     | { readonly kind: 'copy'; readonly from: string; readonly to: string }
     | { readonly kind: 'keep'; readonly stores: ReadonlySet<string> };
 
-export const reduceTimers = (timers: Timers, action: TimersAction): Timers => {
+const reduceTimers = (timers: Timers, action: TimersAction): Timers => {
     switch (action.kind) {
         case 'command':
             return new Map(timers).set(
@@ -239,7 +239,7 @@ export const startedPlans = (
 
 export type FocusLink = { readonly sources: { readonly agenda: string | null } };
 
-export const unlinked: FocusLink = { sources: { agenda: null } };
+const unlinked: FocusLink = { sources: { agenda: null } };
 
 export const parseFocusLink = (value: unknown): FocusLink => {
     const sources =

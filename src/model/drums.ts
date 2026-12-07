@@ -17,12 +17,12 @@ export const DRUM_LABELS: Readonly<Record<Drum, string>> = {
 };
 
 export const STEP_COUNTS = [8, 12, 16, 24, 32] as const;
-export type StepCount = (typeof STEP_COUNTS)[number];
+type StepCount = (typeof STEP_COUNTS)[number];
 export const isStepCount = (value: number): value is StepCount =>
     STEP_COUNTS.some(count => count === value);
 
 export const REPEATS = [1, 2, 4] as const;
-export type Repeat = (typeof REPEATS)[number];
+type Repeat = (typeof REPEATS)[number];
 export const isRepeat = (value: number): value is Repeat =>
     REPEATS.some(repeat => repeat === value);
 
@@ -30,7 +30,7 @@ export const NORMAL = 0.6;
 export const ACCENT = 1;
 export const MAX_SWING = 0.5;
 
-export type Pattern = Readonly<Record<Drum, readonly number[]>>;
+type Pattern = Readonly<Record<Drum, readonly number[]>>;
 
 export type Drums = {
     readonly steps: StepCount;
@@ -87,7 +87,7 @@ export const PRESETS = {
     },
 } as const satisfies Readonly<Record<string, Pattern>>;
 
-export type PresetName = keyof typeof PRESETS;
+type PresetName = keyof typeof PRESETS;
 export const PRESET_NAMES = Object.keys(PRESETS).filter(isPresetName);
 
 export function isPresetName(value: string): value is PresetName {
