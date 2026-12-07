@@ -2395,6 +2395,27 @@ gain from its bus into the wet input (a voice 0.55, a kit 0.3 by default), so
 the drums can stay drier than a pad. Measured offline through the real `strike`: where a dry note is silent,
 the room leaves a tail 25 to 29 dB down, 0.3 to 0.6 s after it ends.
 
+**The room ends in a master stage**: glue, a gentle bus compressor whose
+threshold falls and ratio rises with one knob, its makeup worked out from
+both (`glueOf`); **drive**, a tanh saturator that is the identity at 0
+(`masterCurve`: its push starts at 0.01, so no quiet part is lifted); and a
+brick-wall limiter at -1.5 dB, so a stack of fat basses never clips the
+output. Glue and drive are fields of the room document, set in the Mixer's
+Master section, and applied together once a drag settles (60 ms), since a
+new curve per frame clicks.
+
+**Basses are presets, and a preset may drive and resonate.** An
+`Instrument` may name a `drive` (a 4x-oversampled tanh shaper after its
+tone, `driven`) and a `q` for its lowpass. Its gain is applied **after** the
+drive, on the tremolo node: before it, calibrating a preset's loudness
+changed how hard it distorted. The bass house presets are built from the
+same parts: **reese** (four saws detuned ±5 and ±14 cents over a sine,
+driven), **growl** (an FM pair under two detuned saws through a resonant
+lowpass whose sweep falls fast, driven hard), **organ bass** (sine drawbars,
+deep house) and **stab** (a minor chord of detuned saw pairs, plucked
+through a closing filter). Their gains were measured to the other presets'
+RMS through the real `strike`.
+
 **A note is struck with a touch** (`touchOf` in `model/instruments.ts`): its
 **velocity** is the volume at its onset (`Note.velocity`, kept from 0 to 1),
 and it shapes the sound, not its loudness, which the volume already sets on
@@ -2419,13 +2440,13 @@ real is judged by ear; these are only the measurements.
 
 ## Drums
 
-`drums` is a drum machine: seven drums (kick, snare, clap, closed and open
-hat, tom, cowbell) by 8 to 32 steps, each cell off, a hit or an accent, the
+`drums` is a drum machine: nine drums (kick, snare, clap, rim, closed and
+open hat, shaker, tom, cowbell) by 8 to 32 steps, each cell off, a hit or an accent, the
 pattern played 1, 2 or 4 times per loop, with swing holding back every second
 step by up to half a step. It is a document like a voice's, its `volume` a
 store input a signal can swell, and it plays on its window's clock through the
 same anchored scheduler (`hitsOf` turns the pattern into spans), each hit
-synthesised the TR-808 way in `audio/hit.ts`: a sine falling from 160 Hz with a
+synthesised in `audio/hit.ts`, the classic kit the TR-808 way: a sine falling from 160 Hz with a
 click for the kick, high-passed noise over two triangle tones for the snare,
 three quick bursts of band-passed noise for the clap, six detuned squares
 through a high and a band pass for the hats, a falling sine for the tom, two
@@ -2435,6 +2456,19 @@ drum machine's balance rather than one loudness: the kick leads, snare, clap
 and tom sit a step under, hats and cowbell light. An Envelope reads a kit's
 loudness (`kitCurve`): each drum's hit decaying by its own time, weighted so the
 kick leads and the hats only shimmer.
+
+**A drum machine picks its kit**: `classic`, the 808 sounds above, or
+`house`, the default (`KITS`; a saved drum machine with no kit is classic, so
+an old patch sounds as it did). Two more drums joined the nine rows, a rim
+and a shaker. The house kick is a sine swept from six times its root down to
+it in 80 ms, held, then let go over its **length**, saturated and topped
+with a short highpassed click; its root is **tune** semitones from 55 Hz
+(`kickHertz`), and `decayOf` reads the length so its loudness curve
+matches. Its snare is two tuned sines under bright noise, its clap four
+bursts and a tail through a 1.3 kHz band, its hats noise and metal squares
+above 7 kHz. Measured, the house kick's RMS is 0.63 against the classic's
+0.34, and the clap sits about 12 dB under it. `bass house` and `deep house`
+are patterns among the presets.
 
 **A stroke paints, and is one step.** A press cycles its cell (off, hit,
 accent); dragging gives every cell it crosses that first cell's new value, as
@@ -2521,8 +2555,8 @@ belong to a store input are moved onto the store's link when read
 
 ## Sound pedals
 
-**Effects are pedals for sound**: filter, echo, chorus, drive, crush and
-tremolo are rows of the same `PEDALS` table with `medium: 'sound'`
+**Effects are pedals for sound**: filter, echo, chorus, drive, crush,
+tremolo and pump are rows of the same `PEDALS` table with `medium: 'sound'`
 (`SOUND_PEDAL_KINDS`, `isSoundPedal`; the image pedals are
 `PICTURE_PEDAL_KINDS`), so their documents are `Pedal`s, saved, forked,
 pruned, undone, copied by blueprints and checked for loops like every link.
@@ -2561,6 +2595,18 @@ repeats from before it: sound is heard, not drawn, and that is the price.
 
 **Noise song** is the worked example: its marimba runs through a lowpass a slow
 sine sweeps and a ping-pong echo three ticks late.
+
+**The pump is a sidechain that is scheduled, not detected.** A compressor
+keyed to a kick would have to hear the kick first and duck late; the pump
+already knows when every kick lands. Its `key` is a second sound input (a
+drum machine's kicks, `keyBeats` over `hitsOf`, or a voice's notes), or none,
+when it ducks on every tick of its clock, which is a beat (see "The timeline transport"); only
+`in` routes audio (`routesOf` reads nothing else). The beats (`beatsIn` in
+the mix graph) go through the same anchored `scheduled` the drums use, and
+each one is a `duck` on the pump's gain, exactly on the audio clock: down to
+`1 - depth × velocity` in a few milliseconds, held 30 ms through the kick's
+body, and back over the release (`duckOf`, pure). Measured offline at depth
+0.75: 0.25 within 20 ms, back to 0.97 by 200 ms.
 
 ## Image cables
 
@@ -3510,7 +3556,7 @@ more key (`--launcher-keys`).
   starters and a component may not be reached from the core; it takes blueprints
   by their shape (`Placeable`), so it imports neither.
 
-**Some blueprints come with the app**, 26 of them, chosen so each shows
+**Some blueprints come with the app**, 27 of them, chosen so each shows
 something the others do not. `STARTERS` in `src/starters.ts` gathers them in
 the gallery's order from three files: the original showcases there, the newer
 patches in `src/patches.ts` and the recipes in `src/recipes.ts`, all built from
@@ -3525,7 +3571,10 @@ and a medium.
   board and a list, with tags, sub-tickets and blockers, and progress counted
   by stage) and **World desk** (world clocks, and a lamp lit while the Tokyo
   office is open: a `zones → bit` converter read on a day clock).
-- **Create**: **Groovebox** (drums, a bass line struck by a pattern gate
+- **Create**: **Bass house** (four bars at 126 bpm: the house kit, a
+  growl bass on a syncopated riff of strengths through a lowpass a sine
+  wobbles twice a bar, pumped by the kick, a stab on the offbeat and the
+  mixer), **Groovebox** (drums, a bass line struck by a pattern gate
   through a filter a sine sweeps, the mixer), Canon in D, Noise song and Light
   band for sound; **Reaction** (Coral through a colour map into an Output,
   its feed on a sine), **Pen plotter** (two sines draw a Lissajous figure a
@@ -5237,6 +5286,14 @@ back to the offset it started from. That is what `pairwise()` is doing there.
 `duration: 0` no longer means paused — the button does that now — so
 `defaultDuration` seeds at 8 seconds and `parseDuration` rejects anything not above 0. The reducer still guards against 0,
 which now means only "a loop of no length cannot advance".
+
+**Tempo: a tick is a beat.** A clock has no tempo of its own; its bpm is
+`ticks × 60 / loop` (`bpmOf`), shown beside the loop length and settable
+there or as `set "timeline 1".bpm 126`, which sets the loop
+(`secondsAtBpm`). The defaults, 16 ticks over 8 s, read 120 bpm and four
+bars, and a pattern gate or a pump on such a clock steps on its beats. A
+bar count or a tempo field stored beside the loop was weighed and dropped:
+either could disagree with the loop it describes.
 
 ## The day as a clock
 

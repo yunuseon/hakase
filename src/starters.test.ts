@@ -346,6 +346,42 @@ describe('starter blueprints', () => {
         expect(row).toEqual([1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1]);
     });
 
+    it('growls the bass house riff on its sixteenths, over C, C, Ab and Bb', () => {
+        const { held } = starter('starter-bass-house');
+        const bass = new Map(held.voices).get('bass');
+        const signals = new Map(held.signals);
+        if (bass === undefined) {
+            throw new Error('Bass house is missing its bass');
+        }
+        const notes = notesOf({
+            voice: bass,
+            waves: {
+                pitch: waveOf(signals, 'roots'),
+                volume: waveOf(signals, 'riff'),
+                filter: null,
+                pan: null,
+            },
+        });
+        const bar = notes
+            .filter(({ from, carried, velocity }) => from < 0.25 && !carried && velocity > 0)
+            .map(({ from }) => from * 64);
+        const roots = [0, 0.25, 0.5, 0.75].map(
+            start => notes.find(({ from }) => from >= start)?.semitones,
+        );
+
+        expect(bar.map(step => Math.round(step))).toEqual([2, 5, 7, 10, 12, 14]);
+        expect(roots).toEqual([0, 0, -4, -2]);
+    });
+
+    it('pumps the filtered bass on the kit and plays four bars at 126 bpm', () => {
+        const blueprint = starter('starter-bass-house');
+        const duck = new Map(blueprint.held.pedals).get('duck');
+        const clock = blueprint.stores.find(({ id }) => id === 'drop')?.clock;
+
+        expect(duck?.sources).toMatchObject({ in: 'tone', key: 'kit' });
+        expect(clock !== null && clock !== undefined ? (16 * 60) / clock.duration : 0).toBe(126);
+    });
+
     it('sorts every starter into the gallery', () => {
         expect(new Set(STARTERS.map(({ id }) => id)).size).toBe(STARTERS.length);
         expect(

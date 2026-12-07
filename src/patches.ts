@@ -75,6 +75,11 @@ const PROJECT: Tickets = {
 const create = (medium: 'sound' | 'picture') => ({ kind: 'create', medium }) as const;
 
 const GROOVE = playing('groove');
+const DROP = playing('drop');
+
+export const BASS_RIFF = [0, 0, 1, 0, 0, 0.7, 0, 1, 0, 0, 1, 0, 0.8, 0, 1, 0] as const;
+const STAB_HITS = [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0] as const;
+
 const INK = playing('ink');
 const GROW = playing('grow');
 
@@ -170,6 +175,124 @@ export const PATCHES = {
         },
     ],
     sound: [
+        {
+            ...create('sound'),
+            id: 'starter-bass-house',
+            name: 'Bass house',
+            summary:
+                'Four bars at 126 bpm: a house kit on four to the floor, a growling bass on a syncopated riff, wobbled by a filter and pumped by the kick, a stab on the offbeat, and the mixer.',
+            size: { width: 1356, height: 1060 },
+            windows: [
+                opened('drop', 'timeline', 'drop', { x: 24, y: 48, width: 360, height: 120 }),
+                opened('kit', 'drums', 'kit', { x: 24, y: 300, width: 560, height: 400 }, DROP),
+                opened('riff', 'signal', 'riff', { x: 400, y: 48, width: 300, height: 236 }, DROP),
+                opened(
+                    'roots',
+                    'signal',
+                    'roots',
+                    { x: 716, y: 48, width: 300, height: 236 },
+                    DROP,
+                ),
+                opened('bass', 'voice', 'bass', { x: 600, y: 300, width: 400, height: 360 }, DROP),
+                opened(
+                    'wobble',
+                    'signal',
+                    'wobble',
+                    { x: 1032, y: 48, width: 300, height: 236 },
+                    DROP,
+                ),
+                opened(
+                    'tone',
+                    'filter',
+                    'tone',
+                    { x: 1016, y: 300, width: 300, height: 340 },
+                    DROP,
+                ),
+                opened('duck', 'pump', 'duck', { x: 1016, y: 656, width: 300, height: 260 }, DROP),
+                opened('stab', 'voice', 'stab', { x: 600, y: 676, width: 400, height: 360 }, DROP),
+                opened('mix', 'mixer', 'mix', { x: 24, y: 716, width: 560, height: 320 }),
+            ],
+            stores: [
+                {
+                    ...own('drop', 'timeline', 'Drop'),
+                    clock: { duration: (16 * 60) / 126, looping: true, ticks: 16 },
+                },
+                own('kit', 'drums', 'Kit'),
+                own('riff', 'signal', 'Riff'),
+                own('roots', 'signal', 'Roots'),
+                own('bass', 'voice', 'Growl'),
+                own('wobble', 'signal', 'Wobble'),
+                own('tone', 'filter', 'Tone'),
+                own('duck', 'pump', 'Pump'),
+                own('stab', 'voice', 'Stab'),
+                own('hits', 'signal', 'Stab hits'),
+                own('chords', 'signal', 'Chords'),
+            ],
+            held: {
+                ...held,
+                signals: [
+                    ['riff', { ...defaultSignal, shape: 'steps', rate: 4, steps: BASS_RIFF }],
+                    ['roots', tune([0, 0, 0, 12, 0, 0, 0, 7, -4, -4, -4, 8, -2, -2, -2, 10], 1)],
+                    ['wobble', { ...defaultSignal, rate: 8, offset: 0.5, depth: 0.22 }],
+                    ['hits', { ...defaultSignal, shape: 'steps', rate: 4, steps: STAB_HITS }],
+                    ['chords', tune([0, 0, -4, -2], 1)],
+                ],
+                voices: [
+                    [
+                        'bass',
+                        voice({
+                            instrument: 'growl',
+                            scale: 'minor',
+                            root: 36,
+                            volume: 0.8,
+                            send: 0.15,
+                            sources: sources({ pitch: 'roots', volume: 'riff' }),
+                        }),
+                    ],
+                    [
+                        'stab',
+                        voice({
+                            instrument: 'stab',
+                            scale: 'minor',
+                            root: 60,
+                            volume: 0.45,
+                            send: 0.6,
+                            sources: sources({ pitch: 'chords', volume: 'hits' }),
+                        }),
+                    ],
+                ],
+                pedals: [
+                    [
+                        'tone',
+                        pedal(
+                            'filter',
+                            { resonance: 0.55, mix: 1 },
+                            { in: 'bass', cutoff: 'wobble' },
+                            'lowpass',
+                        ),
+                    ],
+                    [
+                        'duck',
+                        pedal('pump', { depth: 0.7, release: 0.2 }, { in: 'tone', key: 'kit' }),
+                    ],
+                ],
+                drums: [
+                    [
+                        'kit',
+                        {
+                            ...defaultDrums,
+                            tune: -1,
+                            length: 0.6,
+                            repeat: 4,
+                            volume: 0.85,
+                            pattern: PRESETS['bass house'],
+                        },
+                    ],
+                ],
+            },
+            formulas: [],
+            links: [],
+        },
         {
             ...create('sound'),
             id: 'starter-groovebox',
