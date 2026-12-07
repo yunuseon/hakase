@@ -46,7 +46,7 @@ export const echoSecondsOf = (ticks: number, seconds: number, perLoop: number): 
 
 const CURVE = 2048;
 
-const curved = (shape: (x: number) => number) =>
+export const curved = (shape: (x: number) => number) =>
     Float32Array.from({ length: CURVE }, (_, index) => shape((index / (CURVE - 1)) * 2 - 1));
 
 export const driveCurve = (choice: string, amount: number): Float32Array<ArrayBuffer> => {

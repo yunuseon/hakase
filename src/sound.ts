@@ -46,7 +46,7 @@ import { driverAt } from './shared/signal.ts';
 import { secondsOf } from './shared/playhead.ts';
 import type { Projections } from './graph/projections.graph.ts';
 import type { Room } from './model/room.ts';
-import { applyAmount, applyImpulse, hall$, type Hall } from './shared/audio.ts';
+import { applyAmount, applyImpulse, applyMaster, hall$, type Hall } from './shared/audio.ts';
 import { audible, sameStrip, type EffectStrip, type Strip } from './mix.ts';
 import { DRUMS, swellOf, type Hit, type Kit } from './model/drums.ts';
 import { seedOf, touchOf } from './model/instruments.ts';
@@ -270,6 +270,13 @@ const roomed$ = (room$: Observable<Room>) =>
                     distinctUntilChanged(),
                     tap(amount => {
                         applyAmount(hall, amount);
+                    }),
+                ),
+                room$.pipe(
+                    distinctUntilChanged((a, b) => a.glue === b.glue && a.drive === b.drive),
+                    debounceTime(60),
+                    tap(({ glue, drive }) => {
+                        applyMaster(hall, glue, drive);
                     }),
                 ),
                 room$.pipe(
