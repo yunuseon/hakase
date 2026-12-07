@@ -32,6 +32,23 @@ const faded = (context: BaseAudioContext, level: number, start: number, fade: nu
     return gain;
 };
 
+const driven = (context: BaseAudioContext, drive: number): readonly WaveShaperNode[] => {
+    if (drive <= 0) {
+        return [];
+    }
+    const push = 1 + 8 * drive;
+    const shaper = context.createWaveShaper();
+
+    shaper.curve = Float32Array.from({ length: 1024 }, (_, index) => {
+        const x = (index / 1023) * 2 - 1;
+
+        return Math.tanh(x * push) / Math.tanh(push);
+    });
+    shaper.oversample = '4x';
+
+    return [shaper];
+};
+
 type Sounded = {
     readonly sources: readonly AudioScheduledSourceNode[];
     readonly tuned: readonly OscillatorNode[];
@@ -126,7 +143,7 @@ export const strike = (
     const { sustain, release } = instrument.amp;
     const attack = instrument.amp.attack * touch.attack;
     const decay = instrument.amp.decay * touch.decay;
-    const peak = instrument.gain * touch.level;
+    const peak = touch.level;
     // At least its attack: a release that began before the rise ended would fight it.
     const holding = Math.max(held, attack);
     const length = ringOf(instrument, holding);
@@ -157,11 +174,14 @@ export const strike = (
         return peak;
     });
     const trembling = context.createGain();
+    const shaper = driven(context, instrument.drive ?? 0);
+
+    trembling.gain.value = instrument.gain;
 
     tone.type = 'lowpass';
     tone.Q.value = 0.5;
     tone.frequency.value = Math.min(18000, frequency * touch.tone);
-    [...body, trembling].reduce<AudioNode>((from, to) => from.connect(to), tone);
+    [...shaper, ...body, trembling].reduce<AudioNode>((from, to) => from.connect(to), tone);
     trembling.connect(bus);
 
     if (instrument.filter === null) {
@@ -171,6 +191,7 @@ export const strike = (
         const cutoff = Math.min(18000, frequency * instrument.filter.cutoff);
 
         lowpass.type = 'lowpass';
+        lowpass.Q.value = instrument.filter.q ?? 0.7;
         lowpass.frequency.setValueAtTime(
             Math.min(18000, cutoff * 2 ** instrument.filter.sweep),
             start,
@@ -189,9 +210,9 @@ export const strike = (
         const depth = context.createGain();
         const { rate, depth: swing } = instrument.tremolo;
 
-        trembling.gain.value = 1 - swing / 2;
+        trembling.gain.value = instrument.gain * (1 - swing / 2);
         lfo.frequency.value = rate * touch.vibrato;
-        depth.gain.value = swing / 2;
+        depth.gain.value = (instrument.gain * swing) / 2;
         lfo.connect(depth).connect(trembling.gain);
         lfo.start(start);
         lfo.stop(end);
@@ -228,7 +249,7 @@ export const strike = (
         first.onended = () => {
             envelope.disconnect();
             tone.disconnect();
-            body.forEach(peak => {
+            [...shaper, ...body].forEach(peak => {
                 peak.disconnect();
             });
             trembling.disconnect();

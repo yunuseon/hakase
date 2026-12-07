@@ -47,7 +47,9 @@ export type Instrument = {
         readonly cutoff: number;
         readonly sweep: number;
         readonly fade: number;
+        readonly q?: number;
     } | null;
+    readonly drive?: number;
     readonly vibrato: {
         readonly rate: number;
         readonly cents: number;
@@ -257,6 +259,81 @@ export const INSTRUMENTS = {
         ],
         amp: { attack: 0.004, decay: 0.35, sustain: 0.6, release: 0.08 },
         filter: { cutoff: 1.5, sweep: 3, fade: 0.25 },
+        vibrato: null,
+        tremolo: null,
+        body: [],
+    },
+    reese: {
+        label: 'reese',
+        gain: 0.36,
+        sources: [
+            {
+                kind: 'partials',
+                partials: [
+                    ...[-14, -5, 5, 14].map(cents => partial(1, 0.3, 'sawtooth', null, cents)),
+                    partial(1, 0.6),
+                ],
+            },
+        ],
+        amp: { attack: 0.005, decay: 0.3, sustain: 0.9, release: 0.1 },
+        filter: { cutoff: 4, sweep: 1, fade: 0.4, q: 2 },
+        drive: 0.5,
+        vibrato: null,
+        tremolo: null,
+        body: [],
+    },
+    growl: {
+        label: 'growl',
+        gain: 0.355,
+        sources: [
+            { kind: 'fm', ratio: 1, index: 3, fade: 0.25, level: 0.5 },
+            {
+                kind: 'partials',
+                partials: [
+                    partial(1, 0.35, 'sawtooth', null, -8),
+                    partial(1, 0.35, 'sawtooth', null, 8),
+                    partial(1, 0.5),
+                ],
+            },
+        ],
+        amp: { attack: 0.003, decay: 0.2, sustain: 0.75, release: 0.06 },
+        filter: { cutoff: 2, sweep: 4, fade: 0.15, q: 7 },
+        drive: 0.85,
+        vibrato: null,
+        tremolo: null,
+        body: [],
+    },
+    'organ bass': {
+        label: 'organ bass',
+        gain: 0.47,
+        sources: [
+            {
+                kind: 'partials',
+                partials: [partial(1, 0.8), partial(2, 0.45), partial(3, 0.25), partial(4, 0.12)],
+            },
+        ],
+        amp: { attack: 0.002, decay: 0.25, sustain: 0.35, release: 0.05 },
+        filter: null,
+        drive: 0.3,
+        vibrato: null,
+        tremolo: null,
+        body: [],
+    },
+    stab: {
+        label: 'stab',
+        gain: 0.76,
+        sources: [
+            {
+                kind: 'partials',
+                partials: [1, 1.1892, 1.4983, 2].flatMap(ratio => [
+                    partial(ratio, 0.22, 'sawtooth', null, -6),
+                    partial(ratio, 0.22, 'sawtooth', null, 6),
+                ]),
+            },
+        ],
+        amp: { attack: 0.002, decay: 0.18, sustain: 0.15, release: 0.08 },
+        filter: { cutoff: 3, sweep: 3, fade: 0.12, q: 4 },
+        drive: 0.25,
         vibrato: null,
         tremolo: null,
         body: [],
