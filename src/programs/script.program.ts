@@ -1,18 +1,33 @@
 import { declarations } from '../declarations.ts';
-import { merge } from 'rxjs';
-import { distinctUntilChanged, ignoreElements, map } from 'rxjs/operators';
+import { concat, merge, of, timer } from 'rxjs';
+import {
+    distinctUntilChanged,
+    filter,
+    ignoreElements,
+    map,
+    startWith,
+    switchMap,
+    tap,
+    withLatestFrom,
+} from 'rxjs/operators';
+import { scriptMenu } from '../components/script/script-menu.ts';
+import { scriptUrl } from '../share.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
+
+const COPIED_MS = 1600;
 
 export const scriptProgram = {
     ...declarations.script,
     size: { width: 440, height: 520 },
     minimum: { width: 208, height: 144 },
     launch: async () => {
-        const [{ HksScript }, { HksTerminal }] = await Promise.all([
+        const [{ HksScript }, { HksTerminal }, { HksMenu }] = await Promise.all([
             import('../components/script/script.component.ts'),
             import('../components/terminal/terminal.component.ts'),
+            import('../shared/ui/menu.component.ts'),
         ]);
+        const menu = new HksMenu();
         const script = new HksScript();
         const session = new HksTerminal(true);
         session.slot = 'session';
@@ -20,8 +35,28 @@ export const scriptProgram = {
 
         return {
             element: script,
+            actions: menu,
             run$: ({ script$, terminal$ }, { id }) =>
                 merge(
+                    menu
+                        .connect$(
+                            menu.picks$.pipe(
+                                filter(({ id: picked }) => picked === 'share'),
+                                withLatestFrom(script$),
+                                tap(([, shared]) => {
+                                    void navigator.clipboard
+                                        ?.writeText(scriptUrl(shared))
+                                        .catch(() => undefined);
+                                }),
+                                switchMap(() =>
+                                    concat(of(true), timer(COPIED_MS).pipe(map(() => false))),
+                                ),
+                                startWith(false),
+                                map(scriptMenu),
+                            ),
+                            'script actions',
+                        )
+                        .pipe(ignoreElements()),
                     script
                         .connect$(
                             script$.pipe(

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { emptyScript, linesOf, parseScript, ran, reduceScript, waitOf } from './script.ts';
+import {
+    emptyScript,
+    linesOf,
+    MAX_SHARED,
+    parseScript,
+    parseScriptHash,
+    ran,
+    reduceScript,
+    scriptHash,
+    waitOf,
+} from './script.ts';
 
 describe('a script', () => {
     it('is its lines, without blanks or # comments', () => {
@@ -56,5 +66,16 @@ describe('a script', () => {
             lines: [],
             done: true,
         });
+    });
+});
+
+describe('a shared script', () => {
+    it('travels in a link and comes back as written, and nothing else reads as one', () => {
+        const script = { text: 'open voice as "Bass — line"\nset Bass.volume 0.5\n# ünïcode' };
+
+        expect(parseScriptHash(scriptHash(script))).toEqual(script);
+        expect(parseScriptHash('#formula=abc')).toBeNull();
+        expect(parseScriptHash('#script=%%%')).toBeNull();
+        expect(parseScriptHash(scriptHash({ text: 'x'.repeat(MAX_SHARED + 1) }))).toBeNull();
     });
 });

@@ -109,6 +109,8 @@ export const terminalOf = ({
             new Map<ProcessId, readonly Section[]>(),
         ),
         startWith(new Map<ProcessId, readonly Section[]>()),
+        // Not refCounted: a reader that came late would start from no surfaces at all.
+        shareReplay({ bufferSize: 1, refCount: false }),
     );
     const world$: Observable<World> = combineLatest([
         workspace$,
@@ -416,6 +418,7 @@ export const terminalOf = ({
             ),
         ),
         terminalOpens$: opens$,
+        surfaces$: latest$,
         terminalRuns$: requests$.pipe(
             mergeMap(request =>
                 request.kind === 'run' ? [{ id: request.id, text: request.text }] : [],

@@ -65,6 +65,7 @@ export type SignalCommand =
     | { readonly kind: 'nudge'; readonly param: Field; readonly by: number }
     | { readonly kind: 'drag-wave'; readonly dx: number; readonly dy: number }
     | { readonly kind: 'step-count'; readonly count: StepCount }
+    | { readonly kind: 'table'; readonly steps: readonly number[] }
     | { readonly kind: 'draw'; readonly from: Point; readonly to: Point }
     | { readonly kind: 'source'; readonly param: SourceParam; readonly source: string | null };
 
@@ -126,6 +127,20 @@ export const reduceSignal = (signal: Signal, command: SignalCommand): Signal => 
             );
         case 'step-count':
             return { ...signal, steps: resampled(signal.steps, command.count) };
+        case 'table': {
+            const steps = command.steps.map(step => clamp(step, 0, 1));
+
+            return isStepCount(steps.length) &&
+                steps.every(step => Number.isFinite(step)) &&
+                !(
+                    steps.length === signal.steps.length &&
+                    steps.every(
+                        (step, index) => Math.abs(step - (signal.steps[index] ?? -1)) < 1e-9,
+                    )
+                )
+                ? { ...signal, steps }
+                : signal;
+        }
         case 'draw':
             return { ...signal, steps: drawn(signal.steps, command.from, command.to) };
         case 'source':

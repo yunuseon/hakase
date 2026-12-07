@@ -55,6 +55,15 @@ export const valueText = (field: Field, value: number) => {
     }
 };
 
+export const typedText = (field: Field, value: number) =>
+    String(
+        Number(
+            (field === 'phase' ? value * 360 : field === 'glide' ? value * 100 : value).toPrecision(
+                12,
+            ),
+        ),
+    );
+
 export const typedValue = (field: Field, text: string): number | null => {
     const value = Number.parseFloat(text.replace(/[°%]/, '').replace(',', '.').trim());
 

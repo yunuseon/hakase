@@ -3,6 +3,7 @@ import { share } from 'rxjs/operators';
 import './styles.css';
 import { browserPorts } from './browser-ports.ts';
 import { chime$ } from './chime.ts';
+import { copied$ } from './clipboard.ts';
 import { console$, consoleRuns$, consoleSays$ } from './console-client.ts';
 import { door$, doorSays$ } from './door-client.ts';
 import { coreOf } from './core.ts';
@@ -64,6 +65,7 @@ const bootstrap = () => {
         signals$,
         inputs$,
         terminalPlaces$: terminal.terminalPlaces$,
+        surfaces$: terminal.surfaces$,
     });
     const navigation = navigationOf({ ...chrome, ...intents, ...core, ...selection, inputs$ });
     const stateMode = stateModeOf({ ...chrome, ...core, signals$ });
@@ -116,6 +118,7 @@ const bootstrap = () => {
 
     return merge(
         chime$(core.timers$, core.plans$),
+        copied$(selection.scripts$),
         sound$(core, sound.listening$, sound.soloed$),
         core.persisted$,
         import.meta.env.DEV ? console$(diagnostics, core, terminal.terminalView$) : EMPTY,

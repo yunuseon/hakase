@@ -1,10 +1,10 @@
 import { gateDeclaration } from '../declarations.ts';
 import { combineLatest, merge } from 'rxjs';
-import { distinctUntilChanged, ignoreElements, map } from 'rxjs/operators';
+import { distinctUntilChanged, ignoreElements, map, mergeMap } from 'rxjs/operators';
 import { tickAt } from '../circuit.ts';
-import { gateView } from '../components/gate/gate.ts';
+import { gateCommandOf, gateSections, gateView } from '../components/gate/gate.ts';
 import { GATES, type GateKind } from '../gates.ts';
-import type { Program } from '../program.ts';
+import type { Program, Surfaced } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 
 export const gateProgram = <K extends GateKind>(kind: K) => {
@@ -20,7 +20,7 @@ export const gateProgram = <K extends GateKind>(kind: K) => {
 
             return {
                 element: gate,
-                run$: ({ gate$, bits$, playhead$ }) => {
+                run$: ({ gate$, bits$, playhead$ }, { told$ }) => {
                     const tick$ = combineLatest([playhead$, bits$]).pipe(
                         map(([t, bits]) => tickAt(t, bits.length)),
                         distinctUntilChanged(),
@@ -31,7 +31,15 @@ export const gateProgram = <K extends GateKind>(kind: K) => {
 
                     return merge(
                         gate.connect$(view$).pipe(ignoreElements()),
-                        gate.changes$.pipe(map((command): AppInput => ({ kind: 'gate', command }))),
+                        merge(gate.changes$, told$.pipe(mergeMap(gateCommandOf))).pipe(
+                            map((command): AppInput => ({ kind: 'gate', command })),
+                        ),
+                        gate$.pipe(
+                            map((document): Surfaced => ({
+                                kind: 'surface',
+                                sections: gateSections(kind, document),
+                            })),
+                        ),
                     );
                 },
             };

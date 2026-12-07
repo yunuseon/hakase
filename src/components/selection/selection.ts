@@ -5,6 +5,7 @@ export type SelectionView = {
 };
 export const SELECTION_COMMANDS = [
     'copy',
+    'commands',
     'paste',
     'save',
     'component',

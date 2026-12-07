@@ -82,6 +82,22 @@ describe("a window's surface", () => {
         });
     });
 
+    it('takes a dragged value back as show prints it, unit and all', () => {
+        const phase: readonly Section[] = [
+            section(
+                'wave',
+                null,
+                [{ kind: 'drag', id: 'phase', label: 'phase', text: '90°', step: 1, fine: 0.1 }],
+                false,
+            ),
+        ];
+        const told = toldOf(phase, 'phase', '90°');
+
+        expect(told.ok && told.change).toEqual({ id: 'phase', value: '90' });
+        expect(toldOf(phase, 'phase', '25 %').ok).toBe(true);
+        expect(toldOf(phase, 'phase', 'ninety').ok).toBe(false);
+    });
+
     it('refuses an unknown name, a value of the wrong kind and a setting another state plays', () => {
         expect(toldOf(sections, 'wobble', '1')).toMatchObject({ ok: false });
         expect(toldOf(sections, 'instrument', 'kazoo')).toEqual({

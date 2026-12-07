@@ -3,7 +3,9 @@ import { filter, map, mergeMap, withLatestFrom } from 'rxjs/operators';
 import { capturedActions } from '../capture.ts';
 import type { DocumentAction } from '../documents.ts';
 import { droppedView } from '../placing.ts';
-import { sharedFormulas$ } from '../share.ts';
+import { sharedFormulas$, sharedScripts$ } from '../share.ts';
+import { visibleViewport$ } from '../lib/rx.ts';
+import { scriptProgram } from '../programs/script.program.ts';
 import { blueprintIn } from '../starters.ts';
 import type { Intents } from './intents.graph.ts';
 import type { Projections } from './projections.graph.ts';
@@ -72,6 +74,19 @@ export const documentActions$ = ({
                     ? [{ kind: 'blueprints', command: { kind: 'add', blueprint } }]
                     : [],
             ),
+        ),
+        sharedScripts$.pipe(
+            withLatestFrom(visibleViewport$),
+            map(([{ text }, { left, top, width, height }]): DocumentAction => ({
+                kind: 'shared-script',
+                launch: {
+                    kind: 'launch',
+                    program: 'script',
+                    size: scriptProgram.size,
+                    viewport: { left, top, width, height },
+                },
+                text,
+            })),
         ),
         sharedFormulas$.pipe(
             map((shared): DocumentAction => ({

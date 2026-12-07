@@ -54,6 +54,7 @@ export type Property =
     | (Named & {
           readonly kind: 'drag';
           readonly text: string;
+          readonly typed?: string;
           readonly step: number;
           readonly fine: number;
           readonly driven?: Driven;

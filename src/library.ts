@@ -1,3 +1,4 @@
+import { fromBase64Url, toBase64Url } from './lib/base64url.ts';
 import { formulas, isFormulaName, type FormulaName } from './model/sketch/formulas/registry.ts';
 
 export type CustomId = `custom-${number}`;
@@ -135,22 +136,6 @@ export const parseLibrary = (value: unknown): Library => {
 };
 
 const SHARE_KEY = 'formula=';
-
-const toBase64Url = (text: string): string =>
-    btoa(String.fromCharCode(...new TextEncoder().encode(text)))
-        .replaceAll('+', '-')
-        .replaceAll('/', '_')
-        .replace(/=+$/, '');
-
-const fromBase64Url = (text: string): string | null => {
-    try {
-        const binary = atob(text.replaceAll('-', '+').replaceAll('_', '/'));
-
-        return new TextDecoder().decode(Uint8Array.from(binary, char => char.charCodeAt(0)));
-    } catch {
-        return null;
-    }
-};
 
 export const shareHash = ({ label, source }: Shared): string =>
     `#${SHARE_KEY}${toBase64Url(JSON.stringify({ label, source }))}`;

@@ -225,6 +225,11 @@ export type DocumentAction =
       }[StoreDocument]
     | { readonly kind: 'box'; readonly ids: readonly ProcessId[] }
     | { readonly kind: 'unbox'; readonly id: ProcessId }
+    | {
+          readonly kind: 'shared-script';
+          readonly launch: Extract<WorkspaceAction, { readonly kind: 'launch' }>;
+          readonly text: string;
+      }
     | { readonly kind: 'library'; readonly command: LibraryCommand }
     | { readonly kind: 'blueprints'; readonly command: BlueprintCommand }
     | { readonly kind: 'place'; readonly blueprint: string; readonly view: Rect }
@@ -993,6 +998,28 @@ export const reduceDocuments =
                               seq,
                           ),
                       };
+            case 'shared-script': {
+                const opened = reduceDocuments(inputsFor)(
+                    documents,
+                    { kind: 'workspace', action: { ...action.launch, program: 'script' } },
+                    seq,
+                );
+                const script = opened.workspace.processes.at(-1);
+
+                return opened === documents || script?.program !== 'script'
+                    ? documents
+                    : {
+                          ...opened,
+                          scripts: commanded(
+                              opened.scripts,
+                              script.store,
+                              emptyScript,
+                              reduceScript,
+                              { kind: 'edit', text: action.text },
+                              seq,
+                          ),
+                      };
+            }
             case 'box':
             case 'unbox': {
                 const whole = { ...documents, workspace: workspaceOf(documents) };
@@ -1168,6 +1195,7 @@ export const stepOfDocument = (action: DocumentAction, before: Documents): StepK
         case 'place':
         case 'box':
         case 'unbox':
+        case 'shared-script':
             return { key: action.kind, joins: false };
         case 'blueprints':
             return action.command.kind === 'rename'
@@ -1288,6 +1316,8 @@ export const labelOfDocument = (action: DocumentAction, before: Documents): stri
         }
         case 'box':
             return `Made a component of ${action.ids.length} programs`;
+        case 'shared-script':
+            return 'Opened a shared script';
         case 'unbox':
             return `Opened ${storeName(before.registry, before.workspace.processes.find(({ id }) => id === action.id)?.store ?? '')}`;
         case 'paste':
@@ -1333,12 +1363,19 @@ export const keptDocuments = (restored: Documents, current: Documents): Document
     looks: restamped(restored.looks, current.looks),
 });
 
+const sharedSettled = (
+    action: Extract<DocumentAction, { readonly kind: 'shared-script' }>,
+    launch: WorkspaceAction,
+): DocumentAction => (launch.kind === 'launch' ? { ...action, launch } : action);
+
 export const documentsKit = (inputsFor: InputsFor): Kit<Documents, DocumentAction> => ({
     reduce: reduceDocuments(inputsFor),
     settled: (action, before) =>
         action.kind === 'workspace'
             ? { kind: 'workspace', action: settledAction(before.workspace, action.action) }
-            : action,
+            : action.kind === 'shared-script'
+              ? sharedSettled(action, settledAction(before.workspace, action.launch))
+              : action,
     stepOf: stepOfDocument,
     labelOf: labelOfDocument,
     kept: keptDocuments,

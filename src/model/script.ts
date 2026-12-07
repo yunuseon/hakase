@@ -1,3 +1,5 @@
+import { fromBase64Url, toBase64Url } from '../lib/base64url.ts';
+
 export type Script = { readonly text: string };
 
 export type ScriptCommand = { readonly kind: 'edit'; readonly text: string };
@@ -11,6 +13,20 @@ export const parseScript = (value: unknown): Script =>
     typeof value === 'object' && value !== null && 'text' in value && typeof value.text === 'string'
         ? { text: value.text }
         : emptyScript;
+
+const SHARE_KEY = 'script=';
+
+export const MAX_SHARED = 64_000;
+
+export const scriptHash = ({ text }: Script): string => `#${SHARE_KEY}${toBase64Url(text)}`;
+
+export const parseScriptHash = (hash: string): Script | null => {
+    const text = hash.startsWith(`#${SHARE_KEY}`)
+        ? fromBase64Url(hash.slice(SHARE_KEY.length + 1))
+        : null;
+
+    return text === null || text.length > MAX_SHARED ? null : { text };
+};
 
 export const linesOf = (text: string): readonly string[] =>
     text

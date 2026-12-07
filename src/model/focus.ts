@@ -209,7 +209,6 @@ export const restedTimers = (kept: Timers, now: Timers): Timers => {
         : next;
 };
 
-// A block of the agenda the timer follows, which stands in for the timer while it runs.
 export type Plan = {
     readonly id: string;
     readonly title: string;

@@ -1,7 +1,11 @@
 import { declarations } from '../declarations.ts';
 import { combineLatest, merge } from 'rxjs';
 import { distinctUntilChanged, ignoreElements, map, mergeMap } from 'rxjs/operators';
-import { signalCommandOf, signalSections } from '../components/signal/signal-controls.ts';
+import {
+    signalCommandOf,
+    signalSections,
+    signalShapeSection,
+} from '../components/signal/signal-controls.ts';
 import { PARAMS, type Wave } from '../shared/signal.ts';
 import { surfacing$ } from '../surfacing.ts';
 import type { Program } from '../program.ts';
@@ -51,6 +55,7 @@ export const signalProgram = {
                         ]).pipe(
                             map(([document, mods, lines]) => signalSections(document, mods, lines)),
                         ),
+                        signal$.pipe(map(document => [signalShapeSection(document)])),
                     ),
                     merge(
                         signal.commands$,

@@ -785,3 +785,27 @@ describe('a window opened under a name', () => {
         expect(history.present.terminals.get('terminal')?.names).toEqual({ bass: store?.id });
     });
 });
+
+describe('a shared script', () => {
+    it('opens in a script window of its own with its text, as one step', () => {
+        const history = run(fresh(), [
+            {
+                kind: 'shared-script',
+                launch: {
+                    kind: 'launch',
+                    program: 'script',
+                    size: { width: 440, height: 520 },
+                    viewport,
+                },
+                text: 'open voice as Bass',
+            },
+        ]);
+        const opened = history.present.workspace.processes.at(-1);
+
+        expect(opened?.program).toBe('script');
+        expect(history.present.scripts.get(opened?.store ?? '')).toEqual({
+            text: 'open voice as Bass',
+        });
+        expect(labels(history).at(-1)).toBe('Opened a shared script');
+    });
+});

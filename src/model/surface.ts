@@ -176,8 +176,11 @@ const valueFor = (setting: Setting, text: string): PropertyChange['value'] | nul
             return ON.has(text.toLowerCase()) ? true : OFF.has(text.toLowerCase()) ? false : null;
         case 'colour':
             return /^#[0-9a-f]{6}$/i.test(text) ? text.toLowerCase() : null;
-        case 'drag':
-            return numeric(text) === null ? null : text;
+        case 'drag': {
+            const bare = text.trim().replace(/\s*[°%]$/, '');
+
+            return numeric(bare) === null ? null : bare;
+        }
         case 'text':
             return text;
         case 'action':

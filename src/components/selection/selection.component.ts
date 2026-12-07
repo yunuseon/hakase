@@ -36,6 +36,14 @@ export class HksSelection extends HTMLElement {
                     </button>
                     <button
                         class="ui-button"
+                        data-command="commands"
+                        ?disabled=${view.count === 0}
+                        title="Copy the commands that build these programs again, for a script"
+                    >
+                        Copy as commands
+                    </button>
+                    <button
+                        class="ui-button"
                         data-command="paste"
                         ?disabled=${!view.copied}
                         title="Place a copy (⌘V)"

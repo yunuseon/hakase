@@ -146,8 +146,10 @@ export const sourceOfGate = (gate: Gate, param: string): string | null => {
 
 export type GateCommand =
     | { readonly kind: 'toggle' }
+    | { readonly kind: 'value'; readonly value: Bit }
     | { readonly kind: 'step'; readonly index: number; readonly value: Bit }
     | { readonly kind: 'steps'; readonly count: number }
+    | { readonly kind: 'pattern'; readonly steps: readonly Bit[] }
     | { readonly kind: 'threshold'; readonly threshold: number }
     | { readonly kind: 'rename'; readonly name: string }
     | { readonly kind: 'source'; readonly param: string; readonly source: string | null };
@@ -158,6 +160,16 @@ export const reduceGate = (gate: Gate, command: GateCommand): Gate => {
     switch (command.kind) {
         case 'toggle':
             return gate.kind === 'switch' ? { ...gate, value: gate.value === 1 ? 0 : 1 } : gate;
+        case 'value':
+            return gate.kind === 'switch' && gate.value !== command.value
+                ? { ...gate, value: command.value }
+                : gate;
+        case 'pattern':
+            return command.steps.length < MIN_STEPS ||
+                command.steps.length > MAX_STEPS ||
+                command.steps.join('') === gate.steps.join('')
+                ? gate
+                : { ...gate, steps: command.steps };
         case 'step':
             return command.index < 0 ||
                 command.index >= gate.steps.length ||

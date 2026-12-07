@@ -1,7 +1,8 @@
 import { declarations } from '../declarations.ts';
 import { combineLatest, merge } from 'rxjs';
-import { ignoreElements, map } from 'rxjs/operators';
-import type { Program } from '../program.ts';
+import { ignoreElements, map, mergeMap, withLatestFrom } from 'rxjs/operators';
+import { clockChangeOf, clockSections } from '../components/transport/clock-surface.ts';
+import type { Program, Surfaced } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { elapsedLabel, timeOfDayLabel } from '../shared/playhead.ts';
 
@@ -21,7 +22,10 @@ export const timelineProgram = {
 
         return {
             element: slider,
-            run$: ({ playhead$, playing$, looping$, duration$, ticks$, clock$: now$ }) => {
+            run$: (
+                { playhead$, playing$, looping$, duration$, ticks$, clock$: now$ },
+                { told$ },
+            ) => {
                 const day$ = now$.pipe(map(({ day }) => day));
                 const clock$ = combineLatest([playhead$, duration$, day$]).pipe(
                     map(([at, duration, day]) =>
@@ -29,7 +33,29 @@ export const timelineProgram = {
                     ),
                 );
 
+                const shown$ = combineLatest({
+                    duration: duration$,
+                    ticks: ticks$,
+                    looping: looping$,
+                    day: day$,
+                });
+
                 return merge(
+                    shown$.pipe(
+                        map((shown): Surfaced => ({
+                            kind: 'surface',
+                            sections: clockSections(shown),
+                        })),
+                    ),
+                    told$.pipe(
+                        withLatestFrom(shown$),
+                        mergeMap(([change, shown]) => clockChangeOf(change, shown)),
+                        map((change): AppInput =>
+                            change.kind === 'loop'
+                                ? { kind: 'transport', command: 'loop' }
+                                : change,
+                        ),
+                    ),
                     slider.connect$(playhead$).pipe(ignoreElements()),
                     transport
                         .connect$(playing$, looping$, clock$, duration$, ticks$, day$)

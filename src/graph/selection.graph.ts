@@ -10,6 +10,9 @@ import {
     withLatestFrom,
 } from 'rxjs/operators';
 import { blueprintOf, type Blueprint } from '../blueprints.ts';
+import { scriptOf } from '../copy-script.ts';
+import { linkedOf } from '../documents.ts';
+import type { Section } from '../shared/properties.ts';
 import { worldRectangle } from '../components/section-drawing/section-drawing.ts';
 import { freeView, idle, reducePlacing, type PlacingAction } from '../placing.ts';
 import type { ProcessSignal } from '../process.ts';
@@ -29,6 +32,7 @@ type Reads = Pick<Chrome, 'canvas' | 'placement' | 'welcome' | 'gallery' | 'fram
     Pick<Timekeeping, 'playbacks$'> & {
         readonly signals$: Observable<ProcessSignal>;
         readonly inputs$: Observable<AppSignal>;
+        readonly surfaces$: Observable<ReadonlyMap<ProcessId, readonly Section[]>>;
         readonly terminalPlaces$: Observable<string>;
     };
 
@@ -50,6 +54,7 @@ export const selectionOf = ({
     signals$,
     inputs$,
     terminalPlaces$,
+    surfaces$,
 }: Reads) => {
     const selectedIds$ = merge(
         drawing$.pipe(
@@ -91,6 +96,21 @@ export const selectionOf = ({
             blueprint: blueprintOf(documents, clocks, ids, `Selection (${ids.length} programs)`),
         })),
         share(),
+    );
+    const scripts$ = selectionCommands$.pipe(
+        filter(command => command === 'commands'),
+        withLatestFrom(selectedIds$, workspace$, documents$, surfaces$),
+        mergeMap(([, ids, workspace, documents, surfaces]) =>
+            ids.length === 0
+                ? []
+                : [
+                      scriptOf(
+                          { workspace, surfaces, linked: linkedOf(documents) },
+                          ids,
+                          `Selection (${String(ids.length)} programs)`,
+                      ),
+                  ],
+        ),
     );
     const clipboard$ = captures$.pipe(
         filter(capture => capture.command === 'copy'),
@@ -178,7 +198,7 @@ export const selectionOf = ({
         shareReplay({ bufferSize: 1, refCount: true }),
     );
 
-    return { selectedIds$, captures$, clipboard$, placing$ };
+    return { selectedIds$, captures$, clipboard$, placing$, scripts$ };
 };
 
 export type Selection = ReturnType<typeof selectionOf>;

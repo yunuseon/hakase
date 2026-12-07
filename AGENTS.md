@@ -1221,7 +1221,7 @@ no menu can break them:
   handle, so its press stops there and raises the window, like the chip's;
   without that the drag captures the pointer and the click lands on the title.
 
-The formula editor, the note, the state map (Fit, Tidy, Prune), paint (a
+The formula editor, a script (its share link), the note, the state map (Fit, Tidy, Prune), paint (a
 frame's clear, invert, soften and noise) and tickets (clear done, offered only
 while nothing filters the list, or it would delete tickets the list is not
 showing) use it. An action on one item (a bookmark group's ×, a ticket's
@@ -1473,8 +1473,9 @@ program removes its highlight. Dragging a selected window's title bar raises and
 the selection together, including each member's attached windows; all members
 share one snap offset. The selected ids travel with the move action so undo
 replay does not depend on the current selection. Dragging an unselected window
-still moves only its attached group. The selection bar offers Copy, Paste, Save as
-blueprint, Delete and Clear. Delete closes just the selected programs in one undo
+still moves only its attached group. The selection bar offers Copy, Copy as
+commands (see "Copy as commands, and share links"), Paste, Save as blueprint,
+Delete and Clear. Delete closes just the selected programs in one undo
 step, keeping their stores like a normal window close. Cmd/Ctrl+C copies;
 Cmd/Ctrl+V enters placement, both left to
 native controls while editing. Copying nothing leaves the previous copy intact.
@@ -4059,7 +4060,18 @@ specs, so `help`, Tab and the parser cannot disagree.
   the name of a window on it, then by its own name. Blueprints copy state
   names, so `tone` may name four states: the reply lists each with its id and
   the windows on it, and a window's name settles it (`link "filter 2.cutoff"
-none`). Quotes keep a name with spaces as one word.
+none`). Quotes keep a name with spaces as one word. A state's name also
+  stands for its window when one window shows it, so `set Bass.volume 0.5`
+  needs no window number.
+- **A session remembers the names it gave.** `open voice as Bass` opens a
+  window on a new state named Bass, even for a program whose windows share
+  Main, and the launch carries `as` (the name and the session that asked) so
+  the documents reducer records the name in that session (`Session.names`) in
+  the same step the window opens. The new window's id comes from the log's
+  sequence, which the language cannot know when it parses, which is why the
+  name is bound where the launch lands. A name the session gave comes first
+  when it resolves a state or a window, so a script run twice, or beside a
+  placed blueprint with the same names, still reaches the states it made.
 - **A link names its state and input** as `<state>.<input>`, checked against
   the state's program's store inputs (`storeInputOf`), and a wrong input name
   lists the right ones. `none` lets go.
@@ -4101,7 +4113,14 @@ the head, Parameters and Scene sections, without the live readouts, which
 change every frame a setting is driven. A view that is not a panel adds what it
 holds as sections only its surface carries: the drum machine's **Pattern**, a
 text row per drum (`X` accent, `x` hit, `.` rest), set by the `row` command in
-one step. **Each set first raises its window**, as pressing its control would:
+one step. A signal says its shape, rate and step table (**Form**), a gate
+what its kind holds (a switch's bit, a pattern's steps as `1011…`, a compare's
+threshold, a pin's name) and a timeline its loop, ticks, looping and day, each
+set by a command that takes the whole value (`table`, `pattern`, `value`), so
+a said table is one step, not a stroke per bar. `set` takes a dragged value as
+`show` prints it, unit and all (`90°`), and a drag property may carry `typed`,
+the text that types its exact value back, since what it shows is rounded.
+**Each set first raises its window**, as pressing its control would:
 a raise ends the step before, so two sets on one window are two undos, where
 two edits of its settings would otherwise join. A pedal with no window is still
 set by its state (`set tone.cutoff 0.3`), and a quoted name may sit inside a
@@ -4214,6 +4233,26 @@ scripts like any document (`Held.scripts`), and **LFO on a knob ships a tour**:
 it plays the clock, flies to the sketch, the signal and back, explains that the
 sketch's k1 follows the sine, sets the signal's depth to 0.15 (an ordinary
 undo step) and ends.
+
+**Copy as commands, and share links.** The selection bar's **Copy as
+commands** puts on the clipboard the script that builds the selected windows
+again (`scriptOf`, `src/copy-script.ts`, pure): an `open … as` per window under
+its state's name (a main store under its program's title, two states of one
+name told apart), a `wait 1` so the windows have mounted and published their
+surfaces, a `set` for every setting each surface says, at full precision, then
+a `link` for every store input and a `follow` for every window input that
+leaves the main clock. It reads only surfaces and links, so whatever a window
+cannot say (a painting's pixels) is not copied; a setting equal to what a new
+window has is said anyway and makes no step. A script's ⋯ has **Copy share
+link**, `#script=` and the text as base64url (`scriptHash`, the helpers in
+`lib/base64url.ts`, which chunk their bytes: spreading a long script into one
+call overflowed). Opening one is **one step, never a run**: `sharedScripts$`
+(the generic hash reader in `share.ts`, which formula links use too) becomes a
+`shared-script` document action that launches a script window and fills it,
+settled like a launch so a replay lands it in the same place, and the script
+waits for Run like any other. Groovebox, copied, linked, and run in an empty
+profile, came back with every document equal to the original to a billionth
+and no line refused, in 56 steps, each one undo.
 
 **The door from outside.** In development the language reaches the live
 session from a shell: `npm run say -- place groovebox`, or lines on stdin
