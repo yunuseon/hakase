@@ -8,10 +8,12 @@ next. An idea that is not decided yet belongs in a conversation, not here.
 ## Scripts, and what they make possible
 
 Decided after the terminal sessions: the command language becomes something
-you can keep, share and run, in this order. Scripts, tours, copying as commands,
-share links, live coding and Lua are built (see "A script is commands kept as
-text", "A tour is a script that talks and waits", "Copy as commands, and share
-links", "Live coding" and "A script can be written in Lua" in AGENTS.md); what they make possible follows. Every step dispatches through the
+you can keep, share and run, in this order. Scripts, tours and their spots,
+copying as commands, share links, live coding, and scripts in Lua, Fennel and
+JavaScript are built (see "A script is commands kept as text", "A tour is a
+script that talks and waits", "A tour can point", "Copy as commands, and share
+links", "Live coding" and "A script can be written in Lua, Fennel or
+JavaScript" in AGENTS.md); what they make possible follows. Every step dispatches through the
 same path as a typed line, so the reducers, refusals, step labels and undo
 apply unchanged; a script never touches the app itself.
 

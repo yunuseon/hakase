@@ -78,9 +78,9 @@ y scaled alike whatever the aspect, so it fills the canvas squashed, like the
 flat sketch used to). `FITS` is a closed list, so a new mode is one entry and a
 case in `scales`. It is purely a projection setting — formulas, the axes and the
 pointer ray all follow it unchanged, because `aim()` reads the scale back out of
-`uProjection`. TypeScript only supplies `uProjection` (the pure
-`projection(aspect)` in `model/sketch/space.ts`, 25° field of view, set in
-`prepare` because it changes only with size) and `uOrbit`. A camera that a
+the frame's `projection`. TypeScript only supplies `frame.projection` (the
+pure `projection(aspect)` in `model/sketch/space.ts`, 25° field of view,
+computed in `prepare` because it changes only with size) and `frame.orbit`. A camera that a
 formula scripts loops with the playhead like everything else, so a shot loops
 seamlessly; the old turntable switch is just one such camera and is gone.
 
@@ -220,7 +220,7 @@ besides `x`, `y` and `t`, and all three cost a formula nothing unless it reads t
     motion disabled but kept for when it is let go.
 
 - **The pointer, in world space.** TypeScript sends only the mouse's clip-space
-  position (`uPointer`, from `pointerAt`) and whether it is pressed; the vertex
+  position (`frame.pointer`, from `pointerAt`) and whether it is pressed; the vertex
   shader turns that into what a formula reads, because only the shader knows the
   camera a formula may script. `aim()` inverts the projection for that one
   screen point to get a ray (`pointerOrigin`, `pointerDirection`) and intersects
@@ -441,8 +441,8 @@ that the first two never learn about each other:
    process is a live subscription. `liveProcess$` is the whole of it: subscribing
    opens a window, calls `program.launch()`, mounts the result when it arrives
    and starts it;
-   unsubscribing closes the window and takes every listener, rAF loop and GL
-   context with it.
+   unsubscribing closes the window and takes every listener, rAF loop and GPU
+   resource it held with it.
 
 **A program may have many processes at once**, so nothing about a program can be a
 singleton:
@@ -750,7 +750,7 @@ still ends the app, which is right, since those are the app.
 
 Do not "improve" this by mounting eagerly and hiding closed windows with CSS.
 The point is that a closed window holds no subscriptions at all — no `rAF` loop,
-no listeners, no GL draws — which a `display: none` window would.
+no listeners, no GPU draws — which a `display: none` window would.
 
 **The graph has a cycle and it is closed by ordering, not a `Subject`.** Windows
 emit the workspace actions that produce their own frames: `signals$` carries
@@ -1015,7 +1015,7 @@ in the way each layout allows:
   already includes it. The node CSS therefore stays px: it is in map units.
 - **The state-mode sockets take it as a `unit`.** They sit in world space beside
   frames that do not scale, so the board trick is not available: `wiringOf`
-  multiplies every offset (`rowHeight`, `SOCKET_WIDTH`, `INDENT`, the title
+  multiplies every offset (`rowHeight`, `TAB_WIDTH`, `INDENT`, the title
   clearance, the menu clamps) by the unit, `anchorOf` and the group rail do the
   same for the jack centres, the view carries `unit` so `sameWiring` sees it
   change, and `state-wiring.css` is on the tokens, so the jacks the CSS draws
@@ -1991,7 +1991,7 @@ value **as it is, in its own unit**: a knob gets the raw value (a hand-set knob
 stays 0 to 1, a signal can push it anywhere); `turn` and `pitch` are in turns,
 added to the viewer's own drag; `distance` replaces the dolly; `focus`, `dot
 size`, `depth` and `trails` are the setting itself; and `colour` is an offset
-along the theme ramp (`uColourShift`, added to the tint before the lookup).
+along the theme ramp (`frame.look.x`, added to the tint before the lookup).
 Rescaling per input, as they first did, only made sense while signals were stuck
 between 0 and 1. A value is clamped only where the picture would break: focus to
 0.1 to 10 so the lattice cannot collapse, pitch and distance to the orbit's own
@@ -2013,8 +2013,9 @@ as a rule that is not there.
 
 They are optional inputs like the knobs (`sceneInputs`) and travel in the same
 `PanelParams.signals`, keyed by `DRIVES`. All of them are read every frame —
-`setMoment` sets the orbit, focus, colour and dot uniforms, which `prepare` no
-longer touches, and `drawFrame` reads `trailsAt` — because they change with the
+`frameData` writes the orbit, focus, colour and dot fields of the frame for
+each moment, which `prepare` no longer touches, and `drawFrame` reads
+`trailsAt` — because they change with the
 playhead; both are shared by the live sketch, the thumbnails and an export, so
 all three see the same frame. A driven slider (focus, dot size, depth, trails)
 keeps its value for when it is let go, disabled, with the readout saying
@@ -2132,11 +2133,10 @@ skin are the window's own settings, view-only, so not steps; `painting.ts`
 turns what the window saw into commands with them (`paintInputsOf`), and the
 component never learns the settings exist beyond showing them.
 
-**A sketch reads it through its `paint` input**, a new source kind. Each
-surface keeps the picture as a `TEXTURE_2D_ARRAY` of R8 layers on its own unit
-(`PAINT_UNIT`, 2: the palette is on 0 and a formula's state on 1), uploaded in
-`prepare`, so thumbnails and exports get it too; `setMoment` sets which frame
-the playhead is at. A formula reads `paint(x, y)`, 0 to 1 and bilinear, with
+**A sketch reads it through its `paint` input**, a new source kind. Its
+resources keep the picture as a 2D-array texture of `r8unorm` layers
+(`paintOf`, bound as `paintLayers`), uploaded in `prepare`, so thumbnails and
+exports get it too; `frameData` writes which frame the playhead is at. A formula reads `paint(x, y)`, 0 to 1 and bilinear, with
 -1..1 covering the picture and its top row at y = 1; unplugged it reads 0.
 **Relief**, **Stencil** and **Drift** are the worked examples: height, a
 mask, and motion along the contour lines.
@@ -2179,13 +2179,10 @@ line. Two readers share the pass, which is why it lives in
 `shared/gpu/`:
 
 - **A sketch** draws the stroke into layer 0 of its paint texture (RGBA8,
-  `INK_SIDE` = 512, through its own framebuffer) in `setMoment`, so the live
-  sketch, the thumbnails, an export and every simulation step all see the line
-  at their own moment. `setMoment` therefore takes the `Surface`, and so do
-  `drawFrame` and `evolve`. The pass puts back every piece of GL state it
-  touches — framebuffer, viewport, scissor, depth, blend, clear colour, program —
-  because a simulation step or a strip tile may be mid-way through its own. The
-  formula still reads `paint(x, y)`; it never learns which kind fed it.
+  `INK_SIDE` = 512) at the start of `drawFrame`'s own command encoder, so the
+  live sketch, the thumbnails and an export all see the line at their own
+  moment, and nothing else's pass is interrupted by it. The formula still reads
+  `paint(x, y)`; it never learns which kind fed it.
 - **The window** shows a sheet the engine draws (`sheetOf`, `sheet$`): the
   whole figure into a transparent layer once per stroke, the part drawn so far
   into another on every count, both laid onto the paper by `sheet.wgsl`, because
@@ -2516,10 +2513,9 @@ target kept per store and size, and skips a stage whose recipe, `t`, `pass` and
 pointer are unchanged, so two windows showing one chain draw it once per frame.
 A points stage runs the sketch's own `prepare`, `evolve` and `drawFrame` with
 its own `SketchResources` into a multisampled target with depth, resolved to a
-texture; `prepare` runs only when the stage's settings change. That
-is why `prepare` restores whatever framebuffer was bound rather than binding the
-canvas, and why the engine rebinds its target after `evolve`, which does not.
-Targets unused for three seconds are released. `view$` hands windows bitmaps at
+texture; `prepare` runs only when the stage's settings change, and each draw
+records into its own command encoder against the target it is handed, so no
+pass leaves state behind for the next. Targets unused for three seconds are released. `view$` hands windows bitmaps at
 most once a frame, in order (`concatMap`), and turns a failure into a message
 rather than an error. The cache is a GPU resource inside the one effect, not
 app state.
@@ -2671,8 +2667,9 @@ match the editor. The prelude gives the code `hit`, `glowing`, `smin` and the
 
 **A moment says how many samples it wants.** `Moment.samples` is the samples
 per pixel a traced stage must have reached; `cook` adds to a stage's running
-mean (`Accumulation`, an `RGBA32F` pair ping-ponged, `NEAREST` because a
-linearly filtered float texture reads back black without an extension) when
+mean (`Accumulation`, an `rgba32float` pair ping-ponged, written as storage
+textures and read with `textureLoad`, since a float texture need not be
+filterable) when
 its recipe, `t` and size are unchanged, and starts again otherwise. Each batch
 is seeded by pixel, sample index and `t`, so sample n of a moment is always
 the same: a picture at a count is the same however its batches fell. A tone
@@ -2735,10 +2732,10 @@ the traced size and is drawn up with a linear filter by the present pass.
 glowing code object about half the total, since it is evaluated at every
 march step and adds a shadow ray per bounce. Two rules came out of it:
 
-- **The first frame after any change is traced at 256** (`MOVING_TRACE_SIDE`
-  in `refined$`): a playing clock throws every frame away for the next, so
-  playback costs half, and a picture that holds still goes back to 384 from
-  its next frame.
+- **The first frame after any change is traced small** (`movingSide`, the
+  ladder under "A playing picture picks its own size"): a playing clock throws
+  every frame away for the next, so playback costs half, and a picture that
+  holds still goes back to 384 from its next frame.
 - **A strip tile is traced at its own size** (`traceSide` in `filmstrip$`),
   never at the 8x the strip supersamples for a sketch's small dots: a tile
   took 177 ms that way, and the Output's strip redraws whenever it pages with
@@ -4343,7 +4340,7 @@ reading what is there.
 - **Lua only asks; the stream answers.** Run starts the script as a
   coroutine in a wasmoon VM (`scripting/lua.ts`, the prelude in
   `scripting/prelude.lua`), and every call into hakase **yields** one request
-  (`LuaAsk`) and resumes with its answer: `cmd(line)` is said through
+  (`ScriptAsk`) and resumes with its answer: `cmd(line)` is said through
   `heardOf`, the very function that handles a typed line, so it is the same
   step, label, refusal and undo, and it resumes a frame later with the reply
   (the text, or `nil` and the refusal); `print` writes to the log; `wait` and
@@ -4354,7 +4351,7 @@ reading what is there.
   a new Run (`switchMap`), like the GPU engine, and the time between two acts
   belongs to the stream, so a `while true do sync("0:00") … end` loop is a
   live-coding loop that holds nothing between bars.
-- **Every command is a function**, generated from `COMMANDS` (`LUA_COMMANDS`):
+- **Every command is a function**, generated from `COMMANDS` (`SCRIPT_COMMANDS`):
   `play()`, `say("…")`, `close("sketch 2")`, each argument quoted as a word
   when it needs it and `true`/`false` said as `on`/`off`. Four are written by
   hand because their words join: `set(target, setting, value)` and
@@ -4592,7 +4589,8 @@ are traps:
   but it made every dense lattice a solid blob the sketch never shows.
 - **Do not raster at tile size.** A dot under a couple of pixels loses most of
   its coverage and the miniature reads pale. Tiles render supersampled —
-  `supersampleFor`, up to 8x, lowered to fit `MAX_VIEWPORT_DIMS` because a wide
+  `supersampleFor`, up to 8x, lowered to fit the device's texture limit
+  (`textureLimit`) because a wide
   strip at 8x would not fit one target — and `filmed` averages them down, a true
   area average; CSS scaling of a canvas is bilinear and skips most of the
   pixels. 4x still read pale on dense spikes; 8x matched a
@@ -4600,7 +4598,7 @@ are traps:
 
 The fragment shader's two size rules — the anti-aliasing band and `SMALL_DOT`,
 below which a dot keeps its soft edge — are in the **live sketch's** pixels:
-`uDotScale`, the moment's `dotScale`, is target pixels per on-screen pixel, 1
+`frame.view.z`, the moment's `dotScale`, is target pixels per on-screen pixel, 1
 for the sketch and `(picture px / sketch CSS px) / devicePixelRatio` for a
 thumbnail. Measured in the
 thumbnail's own pixels, the same dot would be "small" there and crisp in the
@@ -4656,7 +4654,7 @@ reaches for a browser:
 - **`documentActions$` and `workspaceActions$`**, what the client asks beyond its
   processes' inputs: a palette capture, a placed blueprint, a window dragged.
 - **`pictureFrames$`**, the engine's picture reader, passed in so the core never
-  touches GL; without a GPU it is `() => of(null)`.
+  touches the GPU; without one it is `() => of(null)`.
 - **`ports`** (`src/ports.ts`): `frames$`, a timestamp per frame, subscribed only
   while a clock plays; `wall$`, epoch milliseconds at least once a second;
   `storage`, read and write by key; and `now`, a clock for the diagnostics.
@@ -4786,14 +4784,14 @@ belongs to is read from its name instead of its path:
   pens, voices, kits, the circuit table, the converters and the picture
   recipes, kept in one module because they read each other recursively; the
   engine's `pictureFrames$` comes in as a parameter, so no graph module
-  touches GL), `previews` (the sparklines of the tab list that is open, which
+  touches the GPU), `previews` (the sparklines of the tab list that is open, which
   reads the levels and so comes after them), `app-state` (`scopedOf`, the `AppState` each
   window gets, which takes the levels as a parameter), `windows` (one `liveProcess$`
   per process), the two action streams, and `persistence`. A module's parameter
   type is a `Pick` of the records it reads (`Pick<Projections, 'workspace$'>`),
   so its imports say what it depends on and `main.ts` can pass whole records by
   spreading them. Its return type is inferred, and `X = ReturnType<typeof xOf>`
-  names it. No `tap` and no GL in any of them; the DOM appears only in
+  names it. No `tap` and no GPU in any of them; the DOM appears only in
   `mountChrome`. When this file says something is "folded in `main.ts`", it
   means one of these modules.
 
@@ -4804,7 +4802,7 @@ The program layer sits at the `src/` root, above the components it composes:
 toolbar, and their reducer), `settings.ts` (what each window remembers),
 `state-store.ts` (the one snapshot), `process.ts` (`liveProcess$`),
 `appearance.ts`, `appearances.ts`, `image.ts` and `pedals.ts` (the cable
-recipe and the pedal table), `engine/` (the one GL effect that cooks recipes),
+recipe and the pedal table), `engine/` (the one GPU effect that cooks recipes),
 `main.ts` and the `graph/` it composes.
 
 ## The prime directive
@@ -4832,7 +4830,7 @@ variables. Concretely, everywhere in `src/`:
 
 ### Where this does not apply
 
-The lattice loop now lives in the vertex shader, not in TypeScript, so the old
+The lattice loop now lives in a compute shader (`evaluate`), not in TypeScript, so the old
 carve-out for it is gone. If a tight numeric loop ever comes back, local `let`
 counters inside a pure function are fine — the rule is about orchestration, not
 about banning loops.
@@ -5331,7 +5329,7 @@ to the preview stage; they never change the app's selected look.
 - **Tests are Vitest, beside the module they cover** (`shared/tickets.ts` → `shared/tickets.test.ts`),
   and only for pure code: folds, geometry, the muxers. That is the payoff of the
   layering — anything worth testing is a function of its arguments, so a test
-  is a call and an assertion, with no DOM, no GL and no mocks. A business-logic test that wants
+  is a call and an assertion, with no DOM, no GPU and no mocks. A business-logic test that wants
   the DOM is a sign the logic it checks sits in a component instead of a pure
   sibling. Byte formats are tested by parsing what they write (the WebM test
   walks the EBML tree; the zip test reads the directory back), not by comparing
@@ -5488,7 +5486,7 @@ announces what it drew as one `hakase:cooked` event on the window, with the
 stage's cache entry, its lane and the animation frame's own time
 (`document.timeline.currentTime`). It announces rather than returns because
 the inspector must not hold the engine open: subscribing `engine$` would keep
-a GL context alive with no picture window. `draws$` and `redraws$`
+a GPU device alive with no picture window. `draws$` and `redraws$`
 (`engine/draws.ts`) adapt the event; `reduceDraws` groups by **frame, not
 turn**, since the windows of one frame can draw in separate callbacks, and
 names an entry drawn again in the same frame with why each time. Only the
