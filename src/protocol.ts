@@ -175,6 +175,10 @@ export type AppInput =
     | { readonly kind: 'converter'; readonly command: ConverterCommand }
     | { readonly kind: 'box'; readonly command: BoxCommand }
     | { readonly kind: 'unbox' }
+    | {
+          readonly kind: 'as-shader';
+          readonly minimum: { readonly width: number; readonly height: number };
+      }
     | { readonly kind: 'why'; readonly input: string }
     | {
           readonly kind: 'modulate';

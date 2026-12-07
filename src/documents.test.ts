@@ -376,6 +376,51 @@ describe('reading a source of another type', () => {
     });
 });
 
+describe('editing an effect as a shader', () => {
+    const launch = (program: 'kaleido' | 'colourmap' | 'signal') =>
+        act({ kind: 'launch', program, size: { width: 300, height: 300 }, viewport });
+    const before = run(fresh(), [launch('kaleido'), launch('colourmap'), launch('signal')]);
+    const storeOf = (program: string) =>
+        before.present.workspace.processes.find(process => process.program === program)?.store ??
+        '';
+    const sketch = storeOf('sketch');
+    const kaleido = storeOf('kaleido');
+    const wired = run(before, [
+        { kind: 'link', store: kaleido, param: 'in', source: sketch },
+        { kind: 'link', store: kaleido, param: 'rotate', source: 'signal' },
+        { kind: 'link', store: storeOf('colourmap'), param: 'in', source: kaleido },
+    ]);
+    const window =
+        wired.present.workspace.processes.find(({ program }) => program === 'kaleido')?.id ?? '';
+    const history = run(wired, [
+        { kind: 'as-shader', id: window, minimum: { width: 200, height: 280 } },
+    ]);
+    const shader = history.present.workspace.processes.find(({ program }) => program === 'shader');
+    const written = history.present.pedals.get(shader?.store ?? '');
+
+    it('turns the window into a Shader holding the effect, wired as it was, in one step', () => {
+        expect(history.present.workspace.processes.some(({ id }) => id === window)).toBe(false);
+        expect(shader?.frame).toMatchObject({ width: 300, height: 300 });
+        expect(written?.kind === 'shader' && written.code).toContain('fn kaleido(');
+        expect(written?.sources['a']).toBe(sketch);
+        expect(written?.sources['k2']).toBe('signal');
+        expect(history.present.pedals.get(storeOf('colourmap'))?.sources['in']).toBe(shader?.store);
+        expect(history.steps).toHaveLength(wired.steps.length + 1);
+        expect(labels(history).at(-1)).toBe('Rewrote kaleido 5 as a shader');
+        expect(run(history, [{ kind: 'undo' }]).present).toEqual(wired.present);
+    });
+
+    it('leaves a window that is no picture effect alone', () => {
+        const signal =
+            wired.present.workspace.processes.find(({ program }) => program === 'signal')?.id ?? '';
+
+        expect(
+            run(wired, [{ kind: 'as-shader', id: signal, minimum: { width: 1, height: 1 } }])
+                .present,
+        ).toBe(wired.present);
+    });
+});
+
 describe('links', () => {
     const launched = (
         program:

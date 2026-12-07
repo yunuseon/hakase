@@ -55,6 +55,8 @@ export const documentActionsOf = ({
             return [{ kind: 'boxes', store, command: input.command }];
         case 'unbox':
             return [{ kind: 'unbox', id }];
+        case 'as-shader':
+            return [{ kind: 'as-shader', id, minimum: input.minimum }];
         case 'pedal':
             return [{ kind: 'pedals', store, command: input.command }];
         case 'drums':

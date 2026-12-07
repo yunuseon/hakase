@@ -1,4 +1,5 @@
 import { fitted } from '../components/sketch/animation.ts';
+import { builtinCode } from '../pedal-code.ts';
 import { evolutionTo, stepAt, type Evolved } from '../components/sketch/evolution.ts';
 import {
     createSketchResources,
@@ -49,16 +50,10 @@ import {
 } from '../shared/gpu/ink.ts';
 import { dabCount, type Stroke } from '../shared/stroke.ts';
 import type { Shape } from '../model/scene.ts';
-import blur from './shaders/blur.wgsl?raw';
-import noise from './shaders/noise.wgsl?raw';
-import colourmap from './shaders/colourmap.wgsl?raw';
 import downsample from './shaders/downsample.wgsl?raw';
-import feedback from './shaders/feedback.wgsl?raw';
 import fill from './shaders/fill.wgsl?raw';
-import kaleido from './shaders/kaleido.wgsl?raw';
-import mix from './shaders/mix.wgsl?raw';
 import header from './shaders/pass.wgsl?raw';
-import { createShaderPass } from './shader-pass.ts';
+import { createShaderPass, pictured } from './shader-pass.ts';
 import present from './shaders/present.wgsl?raw';
 import sheet from './shaders/sheet.wgsl?raw';
 import tonemap from './shaders/tonemap.wgsl?raw';
@@ -278,12 +273,12 @@ const PASS_BYTES = 80;
 const SHEET_SIDE = 768;
 
 const FRAGMENTS: Readonly<Record<PassKind, string>> = {
-    colourmap,
-    kaleido,
-    feedback,
-    mix,
-    blur,
-    noise,
+    colourmap: pictured(builtinCode('colourmap')),
+    kaleido: pictured(builtinCode('kaleido')),
+    feedback: pictured(builtinCode('feedback')),
+    mix: pictured(builtinCode('mix')),
+    blur: pictured(builtinCode('blur')),
+    noise: pictured(builtinCode('noise')),
     present,
     sheet,
     downsample,

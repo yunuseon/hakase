@@ -18,18 +18,29 @@ import { knobLabelsOf } from '../components/sketch/gpu/sketch-program.ts';
 import { shaderChecked$ } from '../engine/view.ts';
 import { shaderExampleOf, shaderMenu } from '../shader-examples.ts';
 import { surfacing$ } from '../surfacing.ts';
+import { isEffectKind } from '../pedal-code.ts';
+import type { MenuGroup } from '../shared/menu.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { chainLine } from '../why.ts';
 import { shownOf } from './output.program.ts';
+
+const SHADER_SIZE = { width: 380, height: 640 };
+const MINIMUM = { width: 200, height: 280 };
+const AS_SHADER = 'as-shader';
+
+const asShaderMenu: MenuGroup = {
+    id: AS_SHADER,
+    items: [{ id: AS_SHADER, label: 'Edit as shader', glyph: PEDALS.shader.icon }],
+};
 
 export const pedalProgram = <K extends PedalKind>(kind: K) => {
     const spec = PEDALS[kind];
 
     return {
         ...pedalDeclaration(kind),
-        size: kind === 'shader' ? { width: 380, height: 640 } : { width: 300, height: 380 },
-        minimum: { width: 200, height: 280 },
+        size: kind === 'shader' ? SHADER_SIZE : { width: 300, height: 380 },
+        minimum: MINIMUM,
         launch: async () => {
             const [{ HksImageView }, { HksPedal }, { HksProperties }, { HksMenu }] =
                 await Promise.all([
@@ -144,7 +155,9 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                                 of(
                                     writes
                                         ? [...shaderMenu(spec.icon), presentMenu]
-                                        : [presentMenu],
+                                        : isEffectKind(kind)
+                                          ? [asShaderMenu, presentMenu]
+                                          : [presentMenu],
                                 ),
                                 'picture actions',
                             )
@@ -168,6 +181,10 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                         merge(properties.changes$, told$).pipe(
                             mergeMap(pedalChangeOf),
                             map((command): AppInput => ({ kind: 'pedal', command })),
+                        ),
+                        menu.picks$.pipe(
+                            filter(({ id }) => id === AS_SHADER),
+                            map((): AppInput => ({ kind: 'as-shader', minimum: MINIMUM })),
                         ),
                         pedal.whys$.pipe(map((input): AppInput => ({ kind: 'why', input }))),
                     );

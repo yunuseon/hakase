@@ -1,4 +1,3 @@
-// scale, octaves, roughness, fold, warp, speed, seed; choice: perlin, simplex, value, worley
 const PERLIN = 0;
 const SIMPLEX = 1;
 const VALUE = 2;
@@ -162,8 +161,8 @@ fn simplex(v: vec4f) -> f32 {
             dot(m1 * m1, vec2f(dot(p3, x3), dot(p4, x4))));
 }
 
-fn base(p: vec4f) -> f32 {
-    switch settings.choice {
+fn base(p: vec4f, kind: i32) -> f32 {
+    switch kind {
         case PERLIN: {
             return gradient(p);
         }
@@ -180,8 +179,7 @@ fn base(p: vec4f) -> f32 {
 }
 
 // Plain at 0, turbulence (folded at zero) at a half, ridges (the fold turned over) at 1.
-fn folded(n: f32) -> f32 {
-    let fold = knob(3);
+fn folded(n: f32, fold: f32) -> f32 {
     let turbulent = abs(n) * 2.0 - 1.0;
     let ridged = (1.0 - abs(n)) * (1.0 - abs(n)) * 2.0 - 1.0;
 
@@ -189,18 +187,17 @@ fn folded(n: f32) -> f32 {
 }
 
 // The time goes round a circle in the third and fourth dimensions, so a loop's last frame flows into its first.
-fn layered(p: vec2f, circle: vec2f) -> f32 {
-    let octaves = i32(clamp(floor(knob(1)), 1.0, f32(MAX_OCTAVES)));
-    let roughness = knob(2);
+fn layered(p: vec2f, circle: vec2f, octaves: f32, roughness: f32, fold: f32, kind: i32) -> f32 {
+    let count = i32(clamp(floor(octaves), 1.0, f32(MAX_OCTAVES)));
     var sum = 0.0;
     var total = 0.0;
     var amplitude = 1.0;
     var frequency = 1.0;
     for (var octave = 0; octave < MAX_OCTAVES; octave++) {
-        if octave >= octaves {
+        if octave >= count {
             break;
         }
-        sum += amplitude * folded(base(vec4f(p * frequency, circle * frequency) + f32(octave) * 17.17));
+        sum += amplitude * folded(base(vec4f(p * frequency, circle * frequency) + f32(octave) * 17.17, kind), fold);
         total += amplitude;
         amplitude *= roughness;
         frequency *= 2.0;
@@ -210,20 +207,29 @@ fn layered(p: vec2f, circle: vec2f) -> f32 {
     return sum / total * 1.5;
 }
 
-@fragment
-fn main(v: Varying) -> @location(0) vec4f {
-    let aspect = settings.resolution.x / settings.resolution.y;
-    let seed = floor(knob(6));
-    let p = (v.uv - 0.5) * vec2f(max(aspect, 1.0), max(1.0 / aspect, 1.0)) * knob(0) + seed * vec2f(37.13, 11.71);
-    let angle = TAU * floor(knob(5)) * settings.time;
+fn noise(
+    uv: vec2f,
+    scale: f32,
+    octaves: f32,
+    roughness: f32,
+    fold: f32,
+    warp: f32,
+    speed: f32,
+    seed: f32,
+    kind: i32,
+) -> vec3f {
+    let wide = aspect();
+    let p = (uv - 0.5) * vec2f(max(wide, 1.0), max(1.0 / wide, 1.0)) * scale + floor(seed) * vec2f(37.13, 11.71);
+    let angle = TAU * floor(speed) * t;
     let circle = 0.7 * vec2f(cos(angle), sin(angle));
-    let warp = knob(4);
     var bent = p;
     // An if, never select: select computes both of its arms, so a warp of 0 cost two whole noise fields more.
     if warp > 0.0 {
-        bent += warp * vec2f(layered(p + vec2f(5.2, 1.3), circle), layered(p + vec2f(1.7, 9.2), circle));
+        bent += warp * vec2f(
+            layered(p + vec2f(5.2, 1.3), circle, octaves, roughness, fold, kind),
+            layered(p + vec2f(1.7, 9.2), circle, octaves, roughness, fold, kind),
+        );
     }
-    let height = clamp(0.5 + 0.5 * layered(bent, circle), 0.0, 1.0);
 
-    return vec4f(vec3f(height), 1.0);
+    return vec3f(clamp(0.5 + 0.5 * layered(bent, circle, octaves, roughness, fold, kind), 0.0, 1.0));
 }

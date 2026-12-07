@@ -61,6 +61,8 @@ import {
 import { defaultDrums, reduceDrums, type Drums, type DrumsCommand } from './model/drums.ts';
 import type { FocusLink } from './model/focus.ts';
 import { defaultPedal, isPedalKind, reducePedal, type Pedal, type PedalCommand } from './pedals.ts';
+import { shaderOf } from './pedal-code.ts';
+import type { Size } from './layout/frame.ts';
 import {
     GATE_DEFAULTS,
     GATES,
@@ -116,7 +118,13 @@ import {
     type Tickets,
 } from './shared/tickets.ts';
 import { emptyAgenda } from './model/agenda.ts';
-import { playbackBinding, storeInputOf, type InputsFor } from './inputs.ts';
+import {
+    playbackBinding,
+    storeInputOf,
+    type Bindings,
+    type Follow,
+    type InputsFor,
+} from './inputs.ts';
 import { attached } from './attach.ts';
 import { reduceLibrary, type FormulaId, type Library, type LibraryCommand } from './library.ts';
 import type { ProcessId, Written } from './protocol.ts';
@@ -242,6 +250,7 @@ export type DocumentAction =
       }[StoreDocument]
     | { readonly kind: 'box'; readonly ids: readonly ProcessId[] }
     | { readonly kind: 'unbox'; readonly id: ProcessId }
+    | { readonly kind: 'as-shader'; readonly id: ProcessId; readonly minimum: Size }
     | {
           readonly kind: 'shared-script';
           readonly launch: Extract<WorkspaceAction, { readonly kind: 'launch' }>;
@@ -716,6 +725,96 @@ const converted = (
     return opened === documents || reading === placed || fed === reading ? documents : fed;
 };
 
+const bindingsOf = (follows: Bindings): [string, Follow][] => Object.entries(follows);
+
+const asShader = (
+    inputsFor: InputsFor,
+    documents: Documents,
+    id: ProcessId,
+    minimum: Size,
+    seq: number,
+): Documents => {
+    const index = documents.workspace.processes.findIndex(process => process.id === id);
+    const process = documents.workspace.processes[index];
+    const owner = process === undefined ? null : ownerOf(documents.registry, process.store);
+    const before = process === undefined ? undefined : documents.pedals.get(process.store);
+    const shader =
+        owner === null || !isPedalKind(owner) ? null : shaderOf(before ?? defaultPedal(owner));
+
+    if (process === undefined || shader === null) {
+        return documents;
+    }
+
+    const reduce = reduceDocuments(inputsFor);
+    const replaced = reduce(
+        documents,
+        {
+            kind: 'workspace',
+            action: { kind: 'replace', id, program: 'shader', store: null, minimum },
+        },
+        seq,
+    );
+    const replacement = replaced.workspace.processes[index];
+
+    if (replaced === documents || replacement === undefined) {
+        return documents;
+    }
+
+    const old = process.store;
+    const store = replacement.store;
+    const written: Documents = {
+        ...replaced,
+        pedals: new Map(replaced.pedals).set(store, shader),
+    };
+    const clocked = bindingsOf(process.follows).reduce(
+        (done, [input, binding]) =>
+            reduce(
+                done,
+                {
+                    kind: 'workspace',
+                    action: {
+                        kind: 'follow',
+                        id: replacement.id,
+                        input,
+                        source: binding.kind,
+                        store: binding.store,
+                    },
+                },
+                seq,
+            ),
+        written,
+    );
+    const linked = [...linkedOf(clocked)].flatMap(([reader, { sources }]) =>
+        Object.entries(sources).flatMap(([param, source]) =>
+            source === old ? [{ reader, param }] : [],
+        ),
+    );
+    const relinked = linked.reduce(
+        (done, { reader, param }) =>
+            reduce(done, { kind: 'link', store: reader, param, source: store }, seq),
+        clocked,
+    );
+
+    return relinked.workspace.processes
+        .flatMap(reader =>
+            bindingsOf(reader.follows).flatMap(([input, binding]) =>
+                binding.store === old ? [{ reader: reader.id, input }] : [],
+            ),
+        )
+        .reduce(
+            (done, { reader, input }) =>
+                reduce(
+                    done,
+                    {
+                        kind: 'workspace',
+                        action: { kind: 'follow', id: reader, input, source: 'shader', store },
+                    },
+                    seq,
+                ),
+            relinked,
+        );
+};
+
 const reduceDocuments =
     (inputsFor: InputsFor) =>
     (documents: Documents, action: DocumentAction, seq: number): Documents => {
@@ -1131,6 +1230,8 @@ const reduceDocuments =
             }
             case 'convert':
                 return converted(inputsFor, documents, action, seq);
+            case 'as-shader':
+                return asShader(inputsFor, documents, action.id, action.minimum, seq);
             case 'library': {
                 const library = reduceLibrary(documents.library, action.command);
 
@@ -1281,6 +1382,7 @@ export const stepOfDocument = (action: DocumentAction, before: Documents): StepK
         case 'place':
         case 'box':
         case 'unbox':
+        case 'as-shader':
         case 'shared-script':
             return { key: action.kind, joins: false };
         case 'blueprints':
@@ -1409,6 +1511,8 @@ const labelOfDocument = (action: DocumentAction, before: Documents): string => {
             return `Made a component of ${action.ids.length} programs`;
         case 'shared-script':
             return 'Opened a shared script';
+        case 'as-shader':
+            return `Rewrote ${storeName(before.registry, before.workspace.processes.find(({ id }) => id === action.id)?.store ?? '')} as a shader`;
         case 'unbox':
             return `Opened ${storeName(before.registry, before.workspace.processes.find(({ id }) => id === action.id)?.store ?? '')}`;
         case 'paste':

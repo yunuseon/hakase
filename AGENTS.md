@@ -2682,10 +2682,9 @@ app state.
 **A pedal is a row of a table.** `PEDALS` in `src/pedals.ts` gives each kind
 its title, its image inputs, its knobs (range, step, initial) and its choices;
 `pedalProgram(kind)` makes the program, `pedalInputs(kind)` its store inputs,
-and `shaders/<kind>.wgsl` reads its knobs as `knob(i)` in table order and its
-choice as `settings.choice`, the choice's index, after the shared header
-`pass.wgsl`. A new pedal is one entry and one
-shader. **A generator is a pedal with no inputs**: Noise (`noise`, below) has
+and `pedal-effects/<kind>.wgsl` holds its effect as one function written
+against the Shader pedal's prelude (below). A new pedal is one entry and one
+effect. **A generator is a pedal with no inputs**: Noise (`noise`, below) has
 an empty `inputs` list, and twice that met `combineLatest` of nothing, which
 completes without ever emitting: the levels graph never made its recipe and the
 window never drew its panel. Both now hand an empty list straight over
@@ -2814,6 +2813,31 @@ blueprints are the pedals' own.
   six examples in its ⋯ (Swirl, Trails, Colour split, Wipe, Edges, Plasma),
   each `.wgsl` under `src/shader-examples/` and loaded as one `code` command,
   so one ⌘Z takes it back.
+
+**Every built-in picture effect is written as a Shader would write it.** Its
+`.wgsl` under `src/pedal-effects/` is one function over the prelude
+(`kaleido(uv, segments, rotate, x, y, mode)`, reading `a()`, `past()`,
+`ramp()`, `aspect()` and `t`), and `builtinCode` (`pedal-code.ts`) adds the
+`picture` that calls it with `knob(i)` in table order and `settings.choice`,
+so a built-in compiles through the same prelude and entry point as a Shader,
+once per kind, synchronously as before. They were moved without changing a
+pixel: Light show's five effects and a Noise, sampled before and after, read
+the same bytes. Blur still runs as two passes, its function taking the
+direction (`settings.direction`).
+
+**Edit as shader** in a picture effect's ⋯ turns its window into a Shader that
+holds that code, as one step (`as-shader`, labelled "Rewrote … as a shader"):
+the window is replaced in place on a new state (keeping its frame and its
+clock), and every link and follow that read the effect reads the Shader, so
+the chain keeps playing what it played. `shaderOf` writes the code: a knob
+whose range is 0 to 1 becomes a Shader knob as it is, and keeps its link;
+another range is spread over the Shader's 0 to 1 in the call
+(`round(mix(2.0, 12.0, k1))` for segments), so its link is let go, since a
+signal that set segments would now mean something else; knobs past the fourth
+and the choice become constants, since a Shader has four knobs and its choice
+is its theme (a colour map's theme carries over). A blur becomes one pass
+blurring both ways (`blurred`), 625 samples a pixel where the two passes take
+50, since a Shader has one pass.
 
 ## Path tracing
 

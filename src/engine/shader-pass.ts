@@ -5,6 +5,8 @@ import main from './shaders/shader-main.wgsl?raw';
 import { FORMAT } from './targets.ts';
 
 const PRELUDE = `${header.trimEnd()}\n${prelude.trimEnd()}`;
+export const pictured = (code: string): string => `${prelude}\n${code}\n${main}`;
+
 const PRELUDE_LINES = PRELUDE.split('\n').length;
 
 type ShaderResult =
