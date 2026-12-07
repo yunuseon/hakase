@@ -94,6 +94,8 @@
     position: static;
     inline-size: auto;
     block-size: 100%;
+    min-block-size: 0;
+    min-inline-size: 0;
     pointer-events: auto;
 }
 

@@ -5,7 +5,8 @@ import { merge, type Observable } from 'rxjs';
 import { distinctUntilChanged, filter, map, mergeMap, tap } from 'rxjs/operators';
 import { requireChild, requireElement, styleSheet } from '../../lib/dom.ts';
 import { fromElementEvent$ } from '../../lib/rx.ts';
-import { connectChoices$ } from '../../shared/ui/choices.component.ts';
+import { HksSelect, connectSelects$ } from '../../shared/select/select.component.ts';
+import { renderOptions, type SelectChoice } from '../../shared/select/options.component.ts';
 import {
     emptyScript,
     isScriptMode,
@@ -25,11 +26,11 @@ const PLACEHOLDERS: Readonly<Record<ScriptMode, string>> = {
     javascript: "JavaScript: windows('sketch').forEach(({ name }) => set(name, 'trails', 0.5))",
 };
 
-const MODES: readonly { readonly mode: ScriptMode; readonly label: string }[] = [
-    { mode: 'commands', label: 'Commands' },
-    { mode: 'lua', label: 'Lua' },
-    { mode: 'fennel', label: 'Fennel' },
-    { mode: 'javascript', label: 'JavaScript' },
+const MODES: readonly { readonly value: ScriptMode; readonly label: string }[] = [
+    { value: 'commands', label: 'Commands' },
+    { value: 'lua', label: 'Lua' },
+    { value: 'fennel', label: 'Fennel' },
+    { value: 'javascript', label: 'JavaScript' },
 ];
 
 const TEMPLATE = (mode: ScriptMode) =>
@@ -39,26 +40,16 @@ const TEMPLATE = (mode: ScriptMode) =>
                 class="ui-button step"
                 type="button"
                 title="Run the next line"
+                data-detail
                 ?disabled=${mode !== 'commands'}
             >
                 Step</button
             ><button class="ui-button stop" type="button" title="Stop a run">Stop</button>
-            <div class="ui-choices modes" role="radiogroup" aria-label="written in">
-                ${MODES.map(
-                    choice =>
-                        html`<label class="ui-segment"
-                            ><input
-                                type="radio"
-                                name="mode"
-                                value=${choice.mode}
-                                .checked=${choice.mode === mode}
-                            /><span>${choice.label}</span></label
-                        >`,
-                )}
-            </div>
+            <hks-select class="ui-field modes" aria-label="written in" data-detail></hks-select>
         </header>
         <textarea
             class="ui-field text"
+            data-scrolls
             placeholder=${PLACEHOLDERS[mode]}
             aria-label="script"
             spellcheck="false"
@@ -75,6 +66,8 @@ export class HksScript extends HTMLElement {
     private readonly shadow: ShadowRoot;
     private readonly text: HTMLTextAreaElement;
     private readonly rendering: RenderView<ScriptMode>;
+    private readonly picker: HksSelect;
+    private readonly options: RenderView<readonly SelectChoice[]>;
 
     constructor() {
         super();
@@ -87,12 +80,12 @@ export class HksScript extends HTMLElement {
         const text = requireElement(shadow, '.text', HTMLTextAreaElement);
         this.text = text;
         this.edits$ = fromElementEvent$(text, 'input').pipe(map(() => text.value));
-        this.modes$ = fromElementEvent$(requireChild(shadow, '.modes'), 'change').pipe(
-            mergeMap(({ target }) =>
-                target instanceof HTMLInputElement && isScriptMode(target.value)
-                    ? [target.value]
-                    : [],
-            ),
+        const picker = requireElement(shadow, '.modes', HksSelect);
+        this.picker = picker;
+        this.options = renderOptions(picker);
+        this.options.update(MODES);
+        this.modes$ = fromElementEvent$(picker, 'change').pipe(
+            mergeMap(() => (isScriptMode(picker.value) ? [picker.value] : [])),
         );
         this.runs$ = merge(
             fromElementEvent$(requireChild(shadow, '.run'), 'click').pipe(
@@ -117,12 +110,14 @@ export class HksScript extends HTMLElement {
     connect$(script$: Observable<Script>): Observable<void> {
         return merge(
             this.rendering.lifetime$,
-            connectChoices$(this.shadow),
+            this.options.lifetime$,
+            connectSelects$(this.shadow),
             script$.pipe(
                 map(({ mode }) => mode),
                 distinctUntilChanged(),
                 tap(mode => {
                     this.rendering.update(mode);
+                    this.picker.value = mode;
                 }),
                 map(() => undefined),
             ),

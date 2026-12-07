@@ -4128,8 +4128,10 @@ word (`"voice 1".instrument`).
 
 **A terminal is a program with a state of its own: a session.** `terminal`
 (System) is the same `hks-terminal`, made with `new HksTerminal(true)`:
-windowed, it fills its window, leaves the backquote and Escape to the drop-down
-and never takes focus by itself. Its state is a document like a note's
+windowed, it fills its window (and shrinks below its log and line, `min-*-size:
+0`, or a grid parent such as Storybook's grows to its input's width and its
+log's height), leaves the backquote and Escape to the drop-down and never
+takes focus by itself. Its state is a document like a note's
 (`Documents.terminals`, `Session = { at, history }`, `model/terminal.ts`): where
 it is and the commands typed, saved and parsed like every document. Two
 terminal windows on one state share one session; another state is another
@@ -4301,9 +4303,12 @@ terminal reads its own signals back through the same merged `inputs$` the
 core gets, a back edge `main.ts` already closes.
 
 **A script can be written in Lua, Fennel or JavaScript.** A script has a
-mode, `commands`, `lua`, `fennel` or `javascript` (`SCRIPT_MODES`, a segment
-in its bar, saved, forked and shared with it: `#lua=`, `#fennel=` and `#js=`
-beside `#script=`). The terminal stays the command language: a
+mode, `commands`, `lua`, `fennel` or `javascript` (`SCRIPT_MODES`, an
+`hks-select` at the end of its bar, saved, forked and shared with it: `#lua=`,
+`#fennel=` and `#js=` beside `#script=`). Four choices did not fit a 208-wide
+window as a segment, so it is a select, and Step, the select and the session
+are `data-detail`, so a glance is Run, Stop and the text; the text's own
+`min-block-size` is lifted there, after its rule, or the later rule wins. The terminal stays the command language: a
 line typed live, on a phone or in a drawer, is shorter as a command than as a
 call. Lua is for what a list of lines cannot say: loops, variables and
 reading what is there.

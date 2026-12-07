@@ -92,6 +92,31 @@ describe('a JavaScript script', () => {
         expect(broken.end.kind === 'error' && broken.end.message).toMatch(/SyntaxError/);
     });
 
+    it('lets go of a run stopped mid-call, and a new run starts clean', async () => {
+        const start = () =>
+            startJavaScript(
+                () => newQuickJSAsyncWASMModuleFromVariant(variant),
+                `play(); pause();`,
+                ['play', 'pause'],
+            );
+        const stopped = await start();
+
+        expect(await stopped.step(null)).toEqual({
+            kind: 'ask',
+            ask: { kind: 'say', line: 'cd ..' },
+        });
+        stopped.close();
+
+        const again = await start();
+        const first = await again.step(null);
+        const second = await again.step({ ok: true, text: '' });
+
+        expect([first, second]).toEqual([
+            { kind: 'ask', ask: { kind: 'say', line: 'cd ..' } },
+            { kind: 'ask', ask: { kind: 'say', line: 'play' } },
+        ]);
+    });
+
     it('reaches nothing outside and stops a loop that never asks', async () => {
         const reach = await played(`fetch('http://example.com')`);
         const loop = await played(`while (true) {}`);

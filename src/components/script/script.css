@@ -16,6 +16,8 @@
 }
 
 .modes {
+    flex: 0 1 8rem;
+    min-inline-size: 0;
     margin-inline-start: auto;
 }
 
@@ -28,6 +30,12 @@
     border-radius: var(--radius-xl);
     resize: none;
     white-space: pre;
+}
+
+@container window (width < 13rem) or (height < 9rem) {
+    .text {
+        min-block-size: 0;
+    }
 }
 
 slot[name='session'] {

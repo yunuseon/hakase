@@ -106,7 +106,7 @@ const specs: readonly Spec[] = [
         title: 'Script',
         elements: ['hks-script'],
         description:
-            'Commands kept as text and run in a session of their own: Run, Step and Stop above the lines, the replies in its terminal below.',
+            'Commands, Lua, Fennel or JavaScript kept as text and run in a session of their own: Run, Step, Stop and the language above the lines, the replies in its terminal below.',
         variants: normal,
     },
     {
