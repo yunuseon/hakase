@@ -122,6 +122,7 @@ const STABS = rolled(
 const INK = playing('ink');
 const GROW = playing('grow');
 const CREEP = playing('creep');
+const FLY = playing('fly');
 
 export const PATCHES = {
     daily: [
@@ -530,6 +531,148 @@ export const PATCHES = {
                     ],
                 ],
                 sketchLinks: [['relief', { sources: { ...unlinkedSketch.sources, paint: 'pen' } }]],
+            },
+            formulas: [],
+            links: [],
+        },
+        {
+            ...create('picture'),
+            id: 'starter-neon-tunnel',
+            name: 'Neon tunnel',
+            summary:
+                'A chain of four Shader pedals written for it: a spiral of dots wrapped round a tunnel flying past, its twist swung by a triangle, lit in a hue that goes round the colour wheel and leaves rings streaming outward, a bloom that breathes with a sine, and an old screen for a finish, into an Output.',
+            size: { width: 2384, height: 692 },
+            windows: [
+                opened('fly', 'timeline', 'fly', { x: 24, y: 48, width: 360, height: 120 }),
+                opened('swing', 'signal', 'swing', { x: 24, y: 184, width: 360, height: 236 }, FLY),
+                opened(
+                    'breathe',
+                    'signal',
+                    'breathe',
+                    { x: 24, y: 436, width: 360, height: 236 },
+                    FLY,
+                ),
+                opened(
+                    'lines',
+                    'sketch',
+                    'lines',
+                    { x: 400, y: 48, width: 340, height: 452 },
+                    FLY,
+                    {
+                        ...defaultSketch,
+                        formula: 'spiral',
+                        theme: 'dusk',
+                        panel: {
+                            ...defaultPanel,
+                            dimension: 16,
+                            baseSize: 9,
+                            fit: 'cover',
+                        },
+                    },
+                ),
+                opened(
+                    'tunnel',
+                    'shader',
+                    'tunnel',
+                    { x: 756, y: 48, width: 300, height: 600 },
+                    FLY,
+                ),
+                opened(
+                    'prism',
+                    'shader',
+                    'prism',
+                    { x: 1072, y: 48, width: 300, height: 600 },
+                    FLY,
+                ),
+                opened(
+                    'bloom',
+                    'shader',
+                    'bloom',
+                    { x: 1388, y: 48, width: 300, height: 600 },
+                    FLY,
+                ),
+                opened(
+                    'screen',
+                    'shader',
+                    'screen',
+                    { x: 1704, y: 48, width: 300, height: 600 },
+                    FLY,
+                ),
+                opened(
+                    'out',
+                    'output',
+                    'output',
+                    { x: 2020, y: 48, width: 340, height: 620 },
+                    { ...FLY, in: { kind: 'shader', store: 'screen' } },
+                ),
+            ],
+            stores: [
+                {
+                    ...own('fly', 'timeline', 'Neon tunnel'),
+                    clock: { duration: 16, looping: true },
+                },
+                own('swing', 'signal', 'Swing'),
+                own('breathe', 'signal', 'Breathe'),
+                own('lines', 'sketch', 'Lines'),
+                own('tunnel', 'shader', 'Tunnel'),
+                own('prism', 'shader', 'Prism'),
+                own('bloom', 'shader', 'Bloom'),
+                own('screen', 'shader', 'Screen'),
+            ],
+            held: {
+                ...held,
+                signals: [
+                    [
+                        'swing',
+                        { ...defaultSignal, shape: 'triangle', rate: 1, offset: 0.5, depth: 0.35 },
+                    ],
+                    [
+                        'breathe',
+                        { ...defaultSignal, shape: 'sine', rate: 4, offset: 0.6, depth: 0.3 },
+                    ],
+                ],
+                pedals: [
+                    [
+                        'tunnel',
+                        {
+                            ...pedal('shader', { k1: 0.25, k3: 0.45 }, { a: 'lines', k2: 'swing' }),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.tunnel.code,
+                        },
+                    ],
+                    [
+                        'prism',
+                        {
+                            ...pedal('shader', { k1: 0.75, k2: 0.5, k3: 0.35 }, { a: 'tunnel' }),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.prism.code,
+                        },
+                    ],
+                    [
+                        'bloom',
+                        {
+                            ...pedal(
+                                'shader',
+                                { k1: 0.35, k3: 0.6 },
+                                { a: 'prism', k2: 'breathe' },
+                            ),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.bloom.code,
+                        },
+                    ],
+                    [
+                        'screen',
+                        {
+                            ...pedal(
+                                'shader',
+                                { k1: 0.35, k2: 0.5, k3: 0.25, k4: 0.7 },
+                                { a: 'bloom' },
+                            ),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.crt.code,
+                        },
+                    ],
+                ],
             },
             formulas: [],
             links: [],

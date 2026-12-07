@@ -2810,7 +2810,8 @@ blueprints are the pedals' own.
   whenever the code wants it; a shader whose code calls `past(` has history
   (`hasHistory`), so an export warms its loop first.
 - Its window is the pedal window with a code area and the error under it, and
-  six examples in its ⋯ (Swirl, Trails, Colour split, Wipe, Edges, Plasma),
+  ten examples in its ⋯ (Swirl, Trails, Colour split, Wipe, Edges, Plasma,
+  Tunnel, Prism trails, Bloom and CRT),
   each `.wgsl` under `src/shader-examples/` and loaded as one `code` command,
   so one ⌘Z takes it back.
 
@@ -3692,7 +3693,7 @@ more key (`--launcher-keys`).
   starters and a component may not be reached from the core; it takes blueprints
   by their shape (`Placeable`), so it imports neither.
 
-**Some blueprints come with the app**, 28 of them, chosen so each shows
+**Some blueprints come with the app**, 29 of them, chosen so each shows
 something the others do not. `STARTERS` in `src/starters.ts` gathers them in
 the gallery's order from three files: the original showcases there, the newer
 patches in `src/patches.ts` and the recipes in `src/recipes.ts`, all built from
@@ -3714,7 +3715,10 @@ and a medium.
   through a filter a sine sweeps, the mixer), Canon in D, Noise song and Light
   band for sound; **Reaction** (Coral through a colour map into an Output,
   its feed on a sine), **Pen plotter** (two sines draw a Lissajous figure a
-  relief reads as paint), Still life, Pedalboard and Light show for pictures;
+  relief reads as paint), Still life, Pedalboard, Light show and **Neon tunnel**
+  (four Shader pedals in a row: a dotted spiral wrapped round a tunnel flying
+  past, lit in a hue that circles the wheel so rings of colour stream out of
+  it, a bloom a sine swells, and a curved, scanned old screen) for pictures;
   Particles, Murmuration and Slime mould for motion.
 - **Learn**, one idea each: **LFO on a knob**, **Strobe** (a pattern gate on a
   colour map's amount), **Picture to melody** (brightness gridded to sixteen

@@ -5,6 +5,10 @@ import plasma from './shader-examples/plasma.wgsl?raw';
 import split from './shader-examples/split.wgsl?raw';
 import trails from './shader-examples/trails.wgsl?raw';
 import wipe from './shader-examples/wipe.wgsl?raw';
+import tunnel from './shader-examples/tunnel.wgsl?raw';
+import prism from './shader-examples/prism.wgsl?raw';
+import bloom from './shader-examples/bloom.wgsl?raw';
+import crt from './shader-examples/crt.wgsl?raw';
 
 export const SHADER_EXAMPLES = {
     swirl: { label: 'Swirl', code: DEFAULT_PEDAL_CODE },
@@ -13,6 +17,10 @@ export const SHADER_EXAMPLES = {
     wipe: { label: 'Wipe', code: wipe },
     edges: { label: 'Edges', code: edges },
     plasma: { label: 'Plasma', code: plasma },
+    tunnel: { label: 'Tunnel', code: tunnel },
+    prism: { label: 'Prism trails', code: prism },
+    bloom: { label: 'Bloom', code: bloom },
+    crt: { label: 'CRT', code: crt },
 } as const;
 
 export type ShaderExample = keyof typeof SHADER_EXAMPLES;
@@ -24,6 +32,10 @@ export const SHADER_EXAMPLE_NAMES = [
     'wipe',
     'edges',
     'plasma',
+    'tunnel',
+    'prism',
+    'bloom',
+    'crt',
 ] as const satisfies readonly ShaderExample[];
 
 const EXAMPLE = 'example.';
