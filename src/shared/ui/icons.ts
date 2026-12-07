@@ -28,6 +28,7 @@ export const ICONS = {
     section: 'M4 6h16M4 12h10M4 18h6',
     blueprint: 'M4 5 H11 V12 H4 Z M13 5 H20 V9 H13 Z M13 11 H20 V19 H13 Z M4 14 H11 V19 H4 Z',
     terminal: 'M4 6 L9 11 L4 16 M11 17 H20',
+    edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4',
     script: 'M6 4 H15 L19 8 V20 H6 Z M9 10 H15 M9 13 H16 M9 16 H13',
     tidy: 'M4 4 H11 V11 H4 Z M13 13 H20 V20 H13 Z',
     present: 'M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15',

@@ -136,6 +136,7 @@ export type WorkspaceAction =
           readonly camera?: Camera;
           readonly at?: Point;
           readonly as?: { readonly name: string; readonly session: StoreId };
+          readonly store?: StoreId;
       }
     | { readonly kind: 'pan'; readonly dx: number; readonly dy: number }
     | { readonly kind: 'tidy' }
@@ -750,19 +751,32 @@ const step = (
             const frame = { ...launchFrame(workspace, action), z: 0 };
             const holds = HOLDING[action.program] !== null;
             const named = holds && action.as !== undefined;
+            const existing =
+                action.store === undefined
+                    ? undefined
+                    : (workspace.stores.find(
+                          ({ id, program }) => id === action.store && program === action.program,
+                      ) ?? (action.store === action.program ? mainStore(action.program) : null));
+
+            if (existing === null) {
+                return workspace;
+            }
+
             const store: StoreEntry =
-                named || HOLDING[action.program]?.sharing === 'private'
-                    ? {
-                          id: `${action.program}-${tag(launched)}`,
-                          program: action.program,
-                          name:
-                              action.as?.name ??
-                              `${isConverterKind(action.program) ? converterTitle(action.program) : action.program} ${launched}`,
-                          kept: named,
-                          copy: null,
-                          clock: null,
-                      }
-                    : mainStore(action.program);
+                existing !== undefined
+                    ? existing
+                    : named || HOLDING[action.program]?.sharing === 'private'
+                      ? {
+                            id: `${action.program}-${tag(launched)}`,
+                            program: action.program,
+                            name:
+                                action.as?.name ??
+                                `${isConverterKind(action.program) ? converterTitle(action.program) : action.program} ${launched}`,
+                            kept: named,
+                            copy: null,
+                            clock: null,
+                        }
+                      : mainStore(action.program);
             const process = {
                 id: `${action.program}-${tag(launched)}`,
                 program: action.program,
@@ -1814,4 +1828,22 @@ export const settledAction = (workspace: Layout, action: WorkspaceAction): Works
         default:
             return action;
     }
+};
+
+export type EditTarget =
+    | { readonly kind: 'window'; readonly id: ProcessId }
+    | { readonly kind: 'open'; readonly program: ProgramId; readonly store: StoreId };
+
+export const editTarget = (
+    { processes, stores }: Pick<Workspace, 'processes' | 'stores'>,
+    store: StoreId,
+): EditTarget | null => {
+    const shown = processes.filter(process => process.store === store).at(-1);
+    const entry = stores.find(({ id }) => id === store);
+
+    return shown !== undefined
+        ? { kind: 'window', id: shown.id }
+        : entry === undefined
+          ? null
+          : { kind: 'open', program: entry.program, store };
 };

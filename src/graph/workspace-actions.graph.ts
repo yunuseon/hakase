@@ -2,7 +2,8 @@ import { EMPTY, merge, of, type Observable } from 'rxjs';
 import { filter, map, mergeMap, withLatestFrom } from 'rxjs/operators';
 import { pickedAction } from '../commands.ts';
 import { worldRectangle } from '../components/section-drawing/section-drawing.ts';
-import { viewport$ } from '../lib/rx.ts';
+import { viewport$, visibleViewport$ } from '../lib/rx.ts';
+import { programOf } from '../programs.ts';
 import type { ProcessSignal } from '../process.ts';
 import type { AppSignal } from '../protocol.ts';
 import type { StateCommand } from '../shared/connections.ts';
@@ -18,7 +19,7 @@ type Reads = Pick<Chrome, 'canvas' | 'navigator' | 'seams' | 'sections' | 'frami
     Pick<Intents, 'picked$' | 'launches$' | 'zoomSteps$' | 'drawing$' | 'selectionCommands$'> &
     Pick<Projections, 'camera$'> &
     Pick<Selection, 'selectedIds$'> &
-    Pick<Navigation, 'located$' | 'flights$'> &
+    Pick<Navigation, 'located$' | 'opened$' | 'flights$'> &
     Pick<StateMode, 'wiringCommands$'> & {
         readonly signals$: Observable<ProcessSignal>;
         readonly inputs$: Observable<AppSignal>;
@@ -38,6 +39,7 @@ export const workspaceActions$ = ({
     camera$,
     selectedIds$,
     located$,
+    opened$,
     flights$,
     wiringCommands$,
     signals$,
@@ -76,6 +78,16 @@ export const workspaceActions$ = ({
         ),
         flights$,
         located$.pipe(map((id): WorkspaceAction => ({ kind: 'raise', id }))),
+        opened$.pipe(
+            withLatestFrom(visibleViewport$),
+            map(([{ program, store }, { left, top, width, height }]): WorkspaceAction => ({
+                kind: 'launch',
+                program,
+                size: programOf(program).size,
+                viewport: { left, top, width, height },
+                store,
+            })),
+        ),
     );
 
     return merge(

@@ -210,6 +210,7 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                             })),
                         ),
                         pedal.whys$.pipe(map((input): AppInput => ({ kind: 'why', input }))),
+                        pedal.edits$.pipe(map((store): AppInput => ({ kind: 'edit', store }))),
                     );
                 },
             };

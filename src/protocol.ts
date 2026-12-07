@@ -1,4 +1,5 @@
 import type { Sound } from './mix.ts';
+import type { StoreId } from './stores.ts';
 import type { WireStyle } from './shared/connections.ts';
 import type { Phase } from './shared/phase.ts';
 import type { Appearance } from './appearance.ts';
@@ -140,6 +141,7 @@ export type AppInput =
     | { readonly kind: 'room'; readonly field: RoomField; readonly value: number }
     | { readonly kind: 'task'; readonly command: TaskCommand; readonly id: ProcessId }
     | { readonly kind: 'locate'; readonly id: ProcessId }
+    | { readonly kind: 'edit'; readonly store: StoreId }
     | { readonly kind: 'close-others' }
     | { readonly kind: 'prune' }
     | { readonly kind: 'travel'; readonly offset: number }

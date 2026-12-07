@@ -1,3 +1,5 @@
+import { Icon } from '../../shared/ui/icon.component.ts';
+import { ICONS } from '../../shared/ui/icons.ts';
 import { html } from 'lit-html';
 import { merge, type Observable } from 'rxjs';
 import { debounceTime, map, mergeMap, tap } from 'rxjs/operators';
@@ -50,7 +52,14 @@ const TEMPLATE = (view: PedalView) =>
                           >
                       </label>
                       <p class="follows" ?hidden=${view.code.from.follows === null} data-detail>
-                          Follows the script ${view.code.from.follows}: edit it in its own window.
+                          Follows the script ${view.code.from.follows}.
+                          <button
+                              type="button"
+                              class="ui-button"
+                              data-edit=${view.code.from.current}
+                          >
+                              ${Icon(ICONS.edit)} Edit
+                          </button>
                       </p>
                       <textarea
                           class="ui-field source"
@@ -75,6 +84,7 @@ export class HksPedal extends HTMLElement {
     readonly whys$: Observable<string> = whys$(this);
     readonly codes$: Observable<string>;
     readonly sources$: Observable<string>;
+    readonly edits$: Observable<string>;
 
     private readonly rendering: RenderView<PedalView>;
     private readonly shadow: ShadowRoot;
@@ -91,6 +101,14 @@ export class HksPedal extends HTMLElement {
         this.shadow = shadow;
         this.sources$ = fromElementEvent$(root, 'change').pipe(
             mergeMap(({ target }) => (target instanceof HksSelect ? [target.value] : [])),
+        );
+        this.edits$ = fromElementEvent$(root, 'click').pipe(
+            mergeMap(({ target }) => {
+                const button = target instanceof Element ? target.closest('[data-edit]') : null;
+                const store = button?.getAttribute('data-edit');
+
+                return store === null || store === undefined ? [] : [store];
+            }),
         );
         this.codes$ = fromElementEvent$(root, 'input').pipe(
             mergeMap(({ target }) => (target instanceof HTMLTextAreaElement ? [target.value] : [])),

@@ -12,7 +12,7 @@ import {
 import { steppedSection } from '../commands.ts';
 import type { AppSignal } from '../protocol.ts';
 import { centredOn, closeUp, fitted, flight, IDENTITY, type Camera } from '../shared/camera.ts';
-import { boxOf, type WorkspaceAction } from '../workspace.ts';
+import { boxOf, editTarget, type WorkspaceAction } from '../workspace.ts';
 import type { Chrome } from './chrome.graph.ts';
 import type { Intents } from './intents.graph.ts';
 import type { Projections } from './projections.graph.ts';
@@ -44,10 +44,23 @@ export const navigationOf = ({
 }: Reads) => {
     const interrupted$ = merge(canvas.gestures$, zoomSteps$);
 
-    const located$ = inputs$.pipe(
-        mergeMap(({ input }) => (input.kind === 'locate' ? of(input.id) : EMPTY)),
+    const edited$ = inputs$.pipe(
+        mergeMap(({ input }) => (input.kind === 'edit' ? of(input.store) : EMPTY)),
+        withLatestFrom(workspace$),
+        mergeMap(([store, workspace]) => {
+            const target = editTarget(workspace, store);
+
+            return target === null ? EMPTY : of(target);
+        }),
         share(),
     );
+
+    const located$ = merge(
+        inputs$.pipe(mergeMap(({ input }) => (input.kind === 'locate' ? of(input.id) : EMPTY))),
+        edited$.pipe(mergeMap(target => (target.kind === 'window' ? of(target.id) : EMPTY))),
+    ).pipe(share());
+
+    const opened$ = edited$.pipe(mergeMap(target => (target.kind === 'open' ? of(target) : EMPTY)));
 
     const placed$ = placing$.pipe(
         mergeMap(placing => (placing.mode === 'dropped' ? [placing] : [])),
@@ -142,7 +155,7 @@ export const navigationOf = ({
         map((camera): WorkspaceAction => ({ kind: 'set-camera', camera })),
     );
 
-    return { located$, flights$ };
+    return { located$, opened$, flights$ };
 };
 
 export type Navigation = ReturnType<typeof navigationOf>;
