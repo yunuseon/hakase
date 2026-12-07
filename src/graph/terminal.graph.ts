@@ -44,6 +44,8 @@ import {
     cueOf,
     cuesOf,
     emptyScript,
+    type Script,
+    type ScriptMode,
     linesOf,
     ran,
     waitOf,
@@ -59,7 +61,7 @@ import type { WorkspaceAction } from '../workspace.ts';
 import type { Answer, Lan, Remote, Say } from '../door.ts';
 import type { DocumentAction } from '../documents.ts';
 import { STARTERS } from '../starters.ts';
-import type { LuaAnswer, LuaAsk, LuaRun, LuaStep } from '../scripting/lua.ts';
+import type { ScriptAnswer, ScriptAsk, ScriptRun, ScriptStep } from '../scripting/run.ts';
 import type { Chrome } from './chrome.graph.ts';
 import type { Projections } from './projections.graph.ts';
 import type { Timekeeping } from './timekeeping.graph.ts';
@@ -74,7 +76,11 @@ type Reads = Pick<Chrome, 'terminal' | 'caption'> &
         readonly inputs$: Observable<AppSignal>;
         readonly wall$: Observable<number>;
         readonly lan$: Observable<Lan>;
-        readonly luaRun$: (source: string, commands: readonly string[]) => Observable<LuaRun>;
+        readonly scriptRun$: (
+            mode: ScriptMode,
+            source: string,
+            commands: readonly string[],
+        ) => Observable<ScriptRun>;
     };
 
 const DROP_DOWN = 'terminal';
@@ -100,14 +106,14 @@ type Started = {
     readonly lines: readonly string[] | null;
     readonly done: boolean;
     readonly arm: boolean | null;
-    readonly lua: string | null;
+    readonly program: Script | null;
 };
 
-type Turn = { readonly heard: readonly Heard[]; readonly step: LuaStep | null };
+type Turn = { readonly heard: readonly Heard[]; readonly step: ScriptStep | null };
 
-const LUA_NAME = /^[a-z_][a-z0-9_]*$/;
+const CALLABLE = /^[a-z_][a-z0-9_]*$/;
 
-const LUA_OWN = new Set([
+const PRELUDE_OWN = new Set([
     'next',
     'set',
     'link',
@@ -119,8 +125,8 @@ const LUA_OWN = new Set([
     'states',
 ]);
 
-const LUA_COMMANDS = COMMANDS.map(({ name }) => name).filter(
-    name => LUA_NAME.test(name) && !LUA_OWN.has(name),
+const SCRIPT_COMMANDS = COMMANDS.map(({ name }) => name).filter(
+    name => CALLABLE.test(name) && !PRELUDE_OWN.has(name),
 );
 
 const LONGEST_WAIT = 3600;
@@ -153,7 +159,7 @@ export const terminalOf = ({
     history$,
     picked$,
     lan$,
-    luaRun$,
+    scriptRun$,
 }: Reads) => {
     const latest$ = surfaces$.pipe(
         scan(
@@ -212,8 +218,8 @@ export const terminalOf = ({
                 [{ speaker, store, run }, documents],
             ) => {
                 const script = documents.scripts.get(store) ?? emptyScript;
-                const lua = script.mode === 'lua';
-                const lines = lua ? [] : linesOf(script.text);
+                const program = script.mode !== 'commands';
+                const lines = program ? [] : linesOf(script.text);
                 const next = ran(cursors.get(store) ?? 0, lines, run);
 
                 return {
@@ -228,8 +234,8 @@ export const terminalOf = ({
                                   ? ['cd ..', ...next.ran.lines]
                                   : next.ran.lines,
                         done: next.ran.kind === 'lines' && next.ran.done,
-                        arm: run.kind === 'run' ? !lua : run.kind === 'stop' ? false : null,
-                        lua: lua && run.kind === 'run' ? script.text : null,
+                        arm: run.kind === 'run' ? !program : run.kind === 'stop' ? false : null,
+                        program: program && run.kind === 'run' ? script : null,
                     },
                 };
             },
@@ -466,11 +472,15 @@ export const terminalOf = ({
         id: null,
     });
 
-    const lua$ = (run: LuaRun, store: string, speaker: ProcessId | null): Observable<Heard> => {
-        const resumed = (answer: LuaAnswer) =>
+    const programmed$ = (
+        run: ScriptRun,
+        store: string,
+        speaker: ProcessId | null,
+    ): Observable<Heard> => {
+        const resumed = (answer: ScriptAnswer) =>
             defer(() => of<Turn>({ heard: [], step: run.step(answer) }));
         const now$ = world$.pipe(take(1));
-        const answered$ = (ask: LuaAsk): Observable<Turn> => {
+        const answered$ = (ask: ScriptAsk): Observable<Turn> => {
             switch (ask.kind) {
                 case 'say':
                     return now$.pipe(
@@ -573,15 +583,15 @@ export const terminalOf = ({
         );
     };
 
-    const luaHeard$: Observable<Heard> = runs$.pipe(
+    const programHeard$: Observable<Heard> = runs$.pipe(
         groupBy(({ store }) => store),
         mergeMap(runs$ =>
             runs$.pipe(
-                switchMap(({ store, speaker, lua }) =>
-                    lua === null
+                switchMap(({ store, speaker, program }) =>
+                    program === null
                         ? EMPTY
-                        : luaRun$(lua, LUA_COMMANDS).pipe(
-                              switchMap(run => lua$(run, store, speaker)),
+                        : scriptRun$(program.mode, program.text, SCRIPT_COMMANDS).pipe(
+                              switchMap(run => programmed$(run, store, speaker)),
                               catchError((error: unknown) =>
                                   of(printed(store, [String(error)], true)),
                               ),
@@ -596,7 +606,7 @@ export const terminalOf = ({
             withLatestFrom(world$),
             map(([asked, everything]) => heardOf(asked, everything)),
         ),
-        luaHeard$,
+        programHeard$,
     ).pipe(share());
 
     const terminals$ = heard$.pipe(

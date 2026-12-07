@@ -1,6 +1,6 @@
 import { fromBase64Url, toBase64Url } from '../lib/base64url.ts';
 
-export const SCRIPT_MODES = ['commands', 'lua'] as const;
+export const SCRIPT_MODES = ['commands', 'lua', 'fennel'] as const;
 
 export type ScriptMode = (typeof SCRIPT_MODES)[number];
 
@@ -37,7 +37,11 @@ export const parseScript = (value: unknown): Script =>
           }
         : emptyScript;
 
-const SHARE_KEYS: Readonly<Record<ScriptMode, string>> = { commands: 'script=', lua: 'lua=' };
+const SHARE_KEYS: Readonly<Record<ScriptMode, string>> = {
+    commands: 'script=',
+    lua: 'lua=',
+    fennel: 'fennel=',
+};
 
 export const MAX_SHARED = 64_000;
 

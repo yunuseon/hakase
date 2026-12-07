@@ -46,7 +46,6 @@ export const timekeepingOf = ({
     inputs$,
     ports: { frames$, wall$ },
 }: Reads) => {
-    // A split-off store is seeded once, from the store it was split from, as it first appears.
     const storeEvents$: Observable<StoreEvent> = merge(
         workspace$.pipe(
             map(({ stores }) => stores),

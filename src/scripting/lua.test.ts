@@ -1,15 +1,16 @@
 import { LuaFactory } from 'wasmoon';
 import { describe, expect, it } from 'vitest';
-import { startLua, type LuaAnswer, type LuaAsk, type LuaStep } from './lua.ts';
+import { startLua } from './lua.ts';
+import type { ScriptAnswer, ScriptAsk, ScriptStep } from './run.ts';
 
 const factory = new LuaFactory();
 
 const COMMANDS = ['play', 'pause', 'show', 'say', 'stop'];
 
-const played = async (source: string, answer: (ask: LuaAsk) => LuaAnswer = () => null) => {
+const played = async (source: string, answer: (ask: ScriptAsk) => ScriptAnswer = () => null) => {
     const run = await startLua(factory, source, COMMANDS);
-    const asks: LuaAsk[] = [];
-    const go = (step: LuaStep, left: number): LuaStep =>
+    const asks: ScriptAsk[] = [];
+    const go = (step: ScriptStep, left: number): ScriptStep =>
         step.kind !== 'ask' || left === 0
             ? step
             : (asks.push(step.ask), go(run.step(answer(step.ask)), left - 1));
@@ -19,10 +20,10 @@ const played = async (source: string, answer: (ask: LuaAsk) => LuaAnswer = () =>
     return { asks, end };
 };
 
-const lines = (asks: readonly LuaAsk[]) =>
+const lines = (asks: readonly ScriptAsk[]) =>
     asks.flatMap(ask => (ask.kind === 'say' ? [ask.line] : []));
 
-const ok = (ask: LuaAsk): LuaAnswer =>
+const ok = (ask: ScriptAsk): ScriptAnswer =>
     ask.kind === 'say' ? { ok: !ask.line.startsWith('nope'), text: `did ${ask.line}` } : null;
 
 describe('a Lua script', () => {

@@ -4300,9 +4300,9 @@ the language reaches; `stop` with a clock's name still stops the clock. The
 terminal reads its own signals back through the same merged `inputs$` the
 core gets, a back edge `main.ts` already closes.
 
-**A script can be written in Lua.** A script has a mode, `commands` or
-`lua` (`Script.mode`, a segment in its bar, saved, forked and shared with it:
-a Lua script's link is `#lua=`). The terminal stays the command language: a
+**A script can be written in Lua or Fennel.** A script has a mode,
+`commands`, `lua` or `fennel` (`SCRIPT_MODES`, a segment in its bar, saved,
+forked and shared with it: `#lua=` and `#fennel=` beside `#script=`). The terminal stays the command language: a
 line typed live, on a phone or in a drawer, is shorter as a command than as a
 call. Lua is for what a list of lines cannot say: loops, variables and
 reading what is there.
@@ -4336,17 +4336,41 @@ name })` returns the window's name, and `next` stays Lua's own, as do the
   million instructions without asking for anything, and memory is capped at
   64 MB. An error, a syntax error included, is one red line with its line,
   `script:6: attempt to index a nil value`, and ends the run.
-- **The VM is loaded only when a Lua script first runs**: `luaRun$`
-  (`lua-client.ts`, handed to the terminal graph by `main.ts`, so no graph
-  module touches WebAssembly) imports `scripting/lua-browser.ts`, which gives
-  wasmoon its `glue.wasm` by URL. The runner takes the factory as a parameter,
-  so `lua.test.ts` runs the real VM in Node.
+- **A language is a runner, and a runner is one interface** (`ScriptRun` in
+  `scripting/run.ts`: `step(answer)` gives the next ask, done or an error,
+  and `close()`), so everything above it, the asks, the graph's answers, the
+  budget and Stop, knows no language. A new language is a mode, a share key,
+  a label and placeholder in the component, and a case in `scriptRun$`.
+- **Every language is loaded only when a script first runs in it**, and that
+  is checked in the build, not assumed: `scriptRun$` (`scripting-client.ts`,
+  handed to the terminal graph by `main.ts`, so no graph module touches
+  WebAssembly) dynamically imports `scripting/lua-browser.ts` (wasmoon, its
+  `glue.wasm` by URL) or `scripting/fennel-browser.ts` (the compiler, which
+  imports the Lua chunk rather than bundling it again). Built, the main chunk
+  holds no trace of either; Lua is 113 kB and a 272 kB wasm, Fennel 303 kB
+  more; in the dev server they are fetched at the first Run. A heavy language
+  must stay behind such an import: a static import of a `*-browser.ts`
+  module, or of wasmoon or a compiler, from anything the app loads at start
+  puts it back in the main chunk silently. The runners take the factory and
+  the compiler as parameters, so `lua.test.ts` and `fennel.test.ts` run the
+  real VM and compiler in Node.
+- **Fennel compiles to Lua and runs on the same VM and prelude.**
+  `startFennel` compiles in a throwaway engine with `correlate`, so an error
+  names the script's own line, and hands the Lua to `startLua`. `set` is a
+  special form in Fennel, so there it is `set!` (`(set! :S1 :rate 3)`),
+  which Fennel mangles to `__fnl_global__set_21`; the runner binds that name
+  on the compiled code's **first line**, since a line of its own would shift
+  every error's line by one. Fennel is not on npm (the package called
+  `fennel` there is something else), so `scripting/fennel.lua` is the
+  official 1.6.1 release, vendored as it was downloaded (MIT, SHA-256
+  `c3d45602…bc38ec2`).
 
 Checked in the browser: a loop of eight `open`s and `set`s made S1 to S8 as
 sixteen labelled steps (a signal's rate takes 1, 2, 3, 4, 6, 8 or 16, so 5 and
 7 were refused in red and the loop went on), `windows("signal")` listed them
 after, a runtime error showed its line, and a `sync` loop printed once a bar
-until Stop.
+until Stop. A Fennel loop over `windows :signal` set each S signal's shape
+with `set!`, and its error named its own line 5.
 
 **The remote is the door, opened to a phone on purpose.** `remote on` in a
 terminal allows it for this page's session and replies with the address to

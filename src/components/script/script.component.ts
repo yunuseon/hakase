@@ -20,12 +20,14 @@ const sheet = styleSheet(css);
 const PLACEHOLDERS: Readonly<Record<ScriptMode, string>> = {
     commands:
         'One command a line: place groovebox, wait 1, cd "filter 1", set cutoff 0.3. # starts a comment.',
-    lua: 'Lua: for i = 1, 8 do open("signal", { as = "S" .. i }); set("S" .. i, "rate", i) end',
+    lua: 'Lua: for i = 1, 8 do open("signal", { as = "S" .. i }) end',
+    fennel: 'Fennel: (for [i 1 8] (open :signal {:as (.. :S i)}))',
 };
 
 const MODES: readonly { readonly mode: ScriptMode; readonly label: string }[] = [
     { mode: 'commands', label: 'Commands' },
     { mode: 'lua', label: 'Lua' },
+    { mode: 'fennel', label: 'Fennel' },
 ];
 
 const TEMPLATE = (mode: ScriptMode) =>
@@ -35,7 +37,7 @@ const TEMPLATE = (mode: ScriptMode) =>
                 class="ui-button step"
                 type="button"
                 title="Run the next line"
-                ?disabled=${mode === 'lua'}
+                ?disabled=${mode !== 'commands'}
             >
                 Step</button
             ><button class="ui-button stop" type="button" title="Stop a run">Stop</button>
