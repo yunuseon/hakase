@@ -22,12 +22,14 @@ const PLACEHOLDERS: Readonly<Record<ScriptMode, string>> = {
         'One command a line: place groovebox, wait 1, cd "filter 1", set cutoff 0.3. # starts a comment.',
     lua: 'Lua: for i = 1, 8 do open("signal", { as = "S" .. i }) end',
     fennel: 'Fennel: (for [i 1 8] (open :signal {:as (.. :S i)}))',
+    javascript: "JavaScript: windows('sketch').forEach(({ name }) => set(name, 'trails', 0.5))",
 };
 
 const MODES: readonly { readonly mode: ScriptMode; readonly label: string }[] = [
     { mode: 'commands', label: 'Commands' },
     { mode: 'lua', label: 'Lua' },
     { mode: 'fennel', label: 'Fennel' },
+    { mode: 'javascript', label: 'JavaScript' },
 ];
 
 const TEMPLATE = (mode: ScriptMode) =>

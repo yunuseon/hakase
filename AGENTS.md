@@ -4300,9 +4300,10 @@ the language reaches; `stop` with a clock's name still stops the clock. The
 terminal reads its own signals back through the same merged `inputs$` the
 core gets, a back edge `main.ts` already closes.
 
-**A script can be written in Lua or Fennel.** A script has a mode,
-`commands`, `lua` or `fennel` (`SCRIPT_MODES`, a segment in its bar, saved,
-forked and shared with it: `#lua=` and `#fennel=` beside `#script=`). The terminal stays the command language: a
+**A script can be written in Lua, Fennel or JavaScript.** A script has a
+mode, `commands`, `lua`, `fennel` or `javascript` (`SCRIPT_MODES`, a segment
+in its bar, saved, forked and shared with it: `#lua=`, `#fennel=` and `#js=`
+beside `#script=`). The terminal stays the command language: a
 line typed live, on a phone or in a drawer, is shorter as a command than as a
 call. Lua is for what a list of lines cannot say: loops, variables and
 reading what is there.
@@ -4337,18 +4338,20 @@ name })` returns the window's name, and `next` stays Lua's own, as do the
   64 MB. An error, a syntax error included, is one red line with its line,
   `script:6: attempt to index a nil value`, and ends the run.
 - **A language is a runner, and a runner is one interface** (`ScriptRun` in
-  `scripting/run.ts`: `step(answer)` gives the next ask, done or an error,
-  and `close()`), so everything above it, the asks, the graph's answers, the
+  `scripting/run.ts`: `step(answer)` promises the next ask, done or an
+  error, and `close()`; a promise because QuickJS resumes asynchronously), so everything above it, the asks, the graph's answers, the
   budget and Stop, knows no language. A new language is a mode, a share key,
   a label and placeholder in the component, and a case in `scriptRun$`.
 - **Every language is loaded only when a script first runs in it**, and that
   is checked in the build, not assumed: `scriptRun$` (`scripting-client.ts`,
   handed to the terminal graph by `main.ts`, so no graph module touches
   WebAssembly) dynamically imports `scripting/lua-browser.ts` (wasmoon, its
-  `glue.wasm` by URL) or `scripting/fennel-browser.ts` (the compiler, which
-  imports the Lua chunk rather than bundling it again). Built, the main chunk
-  holds no trace of either; Lua is 113 kB and a 272 kB wasm, Fennel 303 kB
-  more; in the dev server they are fetched at the first Run. A heavy language
+  `glue.wasm` by URL), `scripting/fennel-browser.ts` (the compiler, which
+  imports the Lua chunk rather than bundling it again) or
+  `scripting/javascript-browser.ts` (QuickJS, its wasm by URL through
+  `newVariant`). Built, the main chunk holds no trace of any of them; Lua is
+  113 kB and a 272 kB wasm, Fennel 303 kB more, JavaScript 40 kB and a 1 MB
+  wasm (368 kB gzipped); in the dev server each is fetched at its first Run. A heavy language
   must stay behind such an import: a static import of a `*-browser.ts`
   module, or of wasmoon or a compiler, from anything the app loads at start
   puts it back in the main chunk silently. The runners take the factory and
@@ -4371,6 +4374,32 @@ sixteen labelled steps (a signal's rate takes 1, 2, 3, 4, 6, 8 or 16, so 5 and
 after, a runtime error showed its line, and a `sync` loop printed once a bar
 until Stop. A Fennel loop over `windows :signal` set each S signal's shape
 with `set!`, and its error named its own line 5.
+
+**JavaScript runs in QuickJS, not in the page.** `startJavaScript`
+(`scripting/javascript.ts`, the prelude in `scripting/prelude.js`) gives a
+QuickJS context the same functions as the Lua prelude, through one
+**asyncified** host function, `__ask`: the script reads as plain synchronous
+JavaScript (`set('S1', 'rate', 3)`, `windows('sketch').forEach(…)`) while the
+VM is suspended underneath until the stream answers. It differs from Lua in
+two places: `cmd` and the commands return `{ ok, text }`, and `console.log`
+is `print`. It is the language an assistant writes most reliably, and it
+reads functionally with `map`, `filter` and arrow functions.
+
+- **A run is a WebAssembly instance of its own, dropped, never disposed.**
+  quickjs-emscripten 0.32 throws when a runtime holding an asyncified
+  function is disposed (and aborts on one suspended mid-call, which is what
+  Stop leaves), so each run makes a fresh module (about 3 ms, the wasm
+  cached by the browser) and `close()` lets the whole instance go to the
+  garbage collector.
+- **The sandbox** is QuickJS itself: no `std` or `os` module, no `fetch`, no
+  DOM; memory 64 MB, stack 1 MB, and an interrupt handler that stops a
+  script after about a second of running without asking for anything
+  (3,000 interrupts; it fires about every 5,000 loop turns). Errors name the
+  script's own line: the run starts with `cmd('cd ..');` prefixed on the
+  **first line**, never a line of its own.
+
+Checked in the browser: `states('signal').filter(…).forEach(…)` reshaped the
+S signals, `console.log` wrote to the log, and an error named its line 5.
 
 **The remote is the door, opened to a phone on purpose.** `remote on` in a
 terminal allows it for this page's session and replies with the address to

@@ -477,8 +477,8 @@ export const terminalOf = ({
         store: string,
         speaker: ProcessId | null,
     ): Observable<Heard> => {
-        const resumed = (answer: ScriptAnswer) =>
-            defer(() => of<Turn>({ heard: [], step: run.step(answer) }));
+        const resumed = (answer: ScriptAnswer): Observable<Turn> =>
+            defer(() => run.step(answer)).pipe(map(step => ({ heard: [], step })));
         const now$ = world$.pipe(take(1));
         const answered$ = (ask: ScriptAsk): Observable<Turn> => {
             switch (ask.kind) {

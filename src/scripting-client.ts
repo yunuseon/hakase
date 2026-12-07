@@ -16,6 +16,10 @@ const started = (
             return import('./scripting/fennel-browser.ts').then(({ startBrowserFennel }) =>
                 startBrowserFennel(source, commands),
             );
+        case 'javascript':
+            return import('./scripting/javascript-browser.ts').then(({ startBrowserJavaScript }) =>
+                startBrowserJavaScript(source, commands),
+            );
         case 'commands':
             return Promise.resolve(failed('a list of commands runs line by line, not here'));
     }

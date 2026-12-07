@@ -18,7 +18,7 @@ export type ScriptAnswer =
     | readonly Readonly<Record<string, string>>[];
 
 export type ScriptRun = {
-    readonly step: (answer: ScriptAnswer) => ScriptStep;
+    readonly step: (answer: ScriptAnswer) => Promise<ScriptStep>;
     readonly close: () => void;
 };
 
@@ -67,6 +67,6 @@ export const stepOf = (value: unknown): ScriptStep => {
 };
 
 export const failed = (message: string): ScriptRun => ({
-    step: () => ({ kind: 'error', message }),
+    step: () => Promise.resolve({ kind: 'error', message }),
     close: () => undefined,
 });

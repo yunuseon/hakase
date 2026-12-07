@@ -103,6 +103,7 @@ describe('a shared script', () => {
         expect(parseScriptHash(scriptHash(script))).toEqual(script);
         expect(scriptHash(lua)).toMatch(/^#lua=/);
         expect(parseScriptHash(scriptHash(lua))).toEqual(lua);
+        expect(scriptHash({ text: 'play()', mode: 'javascript' })).toMatch(/^#js=/);
         expect(parseScriptHash(scriptHash({ text: '(play)', mode: 'fennel' }))).toEqual({
             text: '(play)',
             mode: 'fennel',

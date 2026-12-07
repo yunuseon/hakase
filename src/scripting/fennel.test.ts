@@ -15,11 +15,11 @@ const played = async (source: string) => {
             : ask.kind === 'windows'
               ? [{ name: 'signal 1' }, { name: 'signal 2' }]
               : null;
-    const go = (step: ScriptStep, left: number): ScriptStep =>
+    const go = async (step: ScriptStep, left: number): Promise<ScriptStep> =>
         step.kind !== 'ask' || left === 0
             ? step
-            : (asks.push(step.ask), go(run.step(answer(step.ask)), left - 1));
-    const end = go(run.step(null), 200);
+            : (asks.push(step.ask), go(await run.step(answer(step.ask)), left - 1));
+    const end = await go(await run.step(null), 200);
 
     run.close();
     return { asks, end };

@@ -100,7 +100,6 @@ export const timekeepingOf = ({
                     input.kind === 'focus' ? of({ store, command: input.command }) : EMPTY,
                 ),
             ),
-            // A block that starts sets the timer aside, so nothing ticks under it.
             plans$.pipe(
                 startWith(new Map<StoreId, Plan>()),
                 pairwise(),
@@ -154,7 +153,6 @@ export const timekeepingOf = ({
         frames$,
     );
 
-    // Where each clock last rested: storage need not follow the playhead every frame it runs.
     const playbacksRested$ = playbacks$.pipe(
         scan(restedClocks, stored.playback),
         distinctUntilChanged(),

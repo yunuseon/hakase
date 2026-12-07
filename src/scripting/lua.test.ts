@@ -10,11 +10,11 @@ const COMMANDS = ['play', 'pause', 'show', 'say', 'stop'];
 const played = async (source: string, answer: (ask: ScriptAsk) => ScriptAnswer = () => null) => {
     const run = await startLua(factory, source, COMMANDS);
     const asks: ScriptAsk[] = [];
-    const go = (step: ScriptStep, left: number): ScriptStep =>
+    const go = async (step: ScriptStep, left: number): Promise<ScriptStep> =>
         step.kind !== 'ask' || left === 0
             ? step
-            : (asks.push(step.ask), go(run.step(answer(step.ask)), left - 1));
-    const end = go(run.step(null), 200);
+            : (asks.push(step.ask), go(await run.step(answer(step.ask)), left - 1));
+    const end = await go(await run.step(null), 200);
 
     run.close();
     return { asks, end };

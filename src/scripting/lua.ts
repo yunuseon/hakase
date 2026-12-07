@@ -32,9 +32,9 @@ export const startLua = async (
                     answer === null ? 'return __step(nil)' : 'return __step(__answer)',
                 );
 
-                return stepOf(result);
+                return Promise.resolve(stepOf(result));
             } catch (error) {
-                return { kind: 'error', message: String(error) };
+                return Promise.resolve({ kind: 'error', message: String(error) });
             }
         },
         close: () => {
