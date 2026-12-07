@@ -1,7 +1,9 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { networkInterfaces } from 'node:os';
 import process from 'node:process';
 import type { Plugin, WebSocketClient } from 'vite';
-import { answerOf, type Answer } from './src/door.ts';
+import { answerOf, remoteOf, type Answer, type Remote } from './src/door.ts';
 import { defineConfig } from 'vitest/config';
 
 const flag = (name: string, fallback: boolean): boolean => {
@@ -42,6 +44,18 @@ const recordings = (): Plugin => ({
 });
 
 const SAY = '/__hakase/say';
+const REMOTE = '/__hakase/remote';
+const PADS = '/__hakase/pads';
+
+const lanAddresses = (): string[] =>
+    Object.values(networkInterfaces()).flatMap(entries =>
+        (entries ?? []).flatMap(({ family, internal, address }) =>
+            family === 'IPv4' && !internal && !address.startsWith('169.254.') ? [address] : [],
+        ),
+    );
+
+const sameKey = (a: string, b: string) =>
+    a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const PATIENCE = 5000;
 
 // npm run say -- <command> sends a line to the page last loaded or focused, and prints its terminal's reply.
@@ -52,9 +66,46 @@ const door = (): Plugin => ({
         const waiting = new Map<string, (answer: Answer) => void>();
         let here: WebSocketClient | null = null;
         let asked = 0;
+        // A page's remote: a fresh key each time it is withdrawn, so an old link dies with it.
+        const remotes = new Map<WebSocketClient, Remote & { readonly key: string }>();
+        const open = (client: WebSocketClient) => [...server.ws.clients].includes(client);
+        const remoteFor = (key: string) =>
+            [...remotes].find(
+                ([client, remote]) => remote.allowed && open(client) && sameKey(remote.key, key),
+            );
 
         server.ws.on('hakase:here', (_: unknown, client: WebSocketClient) => {
             here = client;
+        });
+        server.ws.on('hakase:remote', (data: unknown, client: WebSocketClient) => {
+            const remote = remoteOf(data);
+            const before = remotes.get(client);
+
+            if (remote === null) return;
+            const key = remote.allowed && before !== undefined ? before.key : randomUUID();
+
+            remotes.set(client, { ...remote, key });
+            if (!remote.allowed) {
+                const address = server.httpServer?.address();
+                const port = typeof address === 'object' && address !== null ? address.port : 5173;
+
+                client.send('hakase:lan', {
+                    urls: lanAddresses().map(host => `http://${host}:${port}${REMOTE}?key=${key}`),
+                });
+            }
+        });
+        server.middlewares.use(REMOTE, (_, response) => {
+            void readFile('scripts/remote.html').then(page => {
+                response.setHeader('content-type', 'text/html; charset=utf-8');
+                response.end(page);
+            });
+        });
+        server.middlewares.use(PADS, (request, response) => {
+            const found = remoteFor(String(request.headers['x-hakase-key'] ?? ''));
+
+            response.statusCode = found === undefined ? 403 : 200;
+            response.setHeader('content-type', 'application/json');
+            response.end(JSON.stringify(found === undefined ? [] : found[1].pads));
         });
         server.ws.on('hakase:said', (data: unknown) => {
             const answer = answerOf(data);
@@ -62,7 +113,10 @@ const door = (): Plugin => ({
             if (answer !== null) waiting.get(answer.id)?.(answer);
         });
         server.middlewares.use(SAY, (request, response) => {
-            if (request.method !== 'POST' || !LOOPBACK.has(request.socket.remoteAddress ?? '')) {
+            const remote = remoteFor(String(request.headers['x-hakase-key'] ?? ''));
+            const local = LOOPBACK.has(request.socket.remoteAddress ?? '');
+
+            if (request.method !== 'POST' || (!local && remote === undefined)) {
                 response.statusCode = 403;
                 response.end();
                 return;
@@ -76,7 +130,8 @@ const door = (): Plugin => ({
                     response.end(text);
                 };
                 // A page that closed is still remembered; it would never answer.
-                const page = [...server.ws.clients].some(client => client === here) ? here : null;
+                const page =
+                    remote !== undefined ? remote[0] : here !== null && open(here) ? here : null;
 
                 if (page === null) {
                     reply(503, 'no hakase page is open; open http://127.0.0.1:5173/');

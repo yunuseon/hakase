@@ -32,7 +32,53 @@ export const linesOf = (text: string): readonly string[] =>
     text
         .split('\n')
         .map(line => line.trim())
-        .filter(line => line !== '' && !line.startsWith('#'));
+        .filter(line => line !== '' && !line.startsWith('#') && !line.startsWith(CUE_MARK));
+
+const CUE_MARK = '@';
+
+export type CueTime = { readonly unit: 'seconds' | 'ticks'; readonly value: number };
+
+export type Cue = { readonly time: CueTime; readonly text: string };
+
+const CUE = /^@(?:(\d+):(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)s?|(\d+)t)\s+(\S.*)$/i;
+
+export const cueOf = (line: string): Cue | null => {
+    const match = CUE.exec(line.trim());
+
+    if (match === null) return null;
+    const [, minutes, seconds, plain, ticks, text = ''] = match;
+    const time: CueTime =
+        ticks !== undefined
+            ? { unit: 'ticks', value: Number(ticks) }
+            : {
+                  unit: 'seconds',
+                  value:
+                      minutes === undefined
+                          ? Number(plain)
+                          : Number(minutes) * 60 + Number(seconds),
+              };
+
+    return { time, text: text.trim() };
+};
+
+export const cuesOf = (text: string): readonly Cue[] =>
+    text.split('\n').flatMap(line => {
+        const cue = cueOf(line);
+
+        return cue === null ? [] : [cue];
+    });
+
+export const cueFraction = (
+    { unit, value }: CueTime,
+    loop: { readonly seconds: number; readonly ticks: number },
+): number | null => {
+    const fraction = unit === 'ticks' ? value / loop.ticks : value / loop.seconds;
+
+    return Number.isFinite(fraction) && fraction >= 0 && fraction < 1 ? fraction : null;
+};
+
+export const crossed = (fraction: number, from: number, to: number): boolean =>
+    to >= from ? from <= fraction && fraction < to : fraction >= from || fraction < to;
 
 export const MAX_WAIT = 60;
 

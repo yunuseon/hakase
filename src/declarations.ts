@@ -330,7 +330,7 @@ export const declarations = {
         title: 'script',
         category: 'system',
         icon: ICONS.script,
-        inputs: {},
+        inputs: { playback: playbackInput },
     },
     storybook: {
         id: 'storybook',

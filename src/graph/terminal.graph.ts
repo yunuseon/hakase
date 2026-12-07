@@ -1,4 +1,4 @@
-import { combineLatest, concat, from, merge, of, timer, type Observable } from 'rxjs';
+import { combineLatest, concat, EMPTY, from, merge, of, timer, type Observable } from 'rxjs';
 import {
     concatMap,
     distinctUntilChanged,
@@ -6,9 +6,12 @@ import {
     ignoreElements,
     map,
     mergeMap,
+    pairwise,
     switchMap,
     scan,
     share,
+    take,
+    filter,
     shareReplay,
     startWith,
     withLatestFrom,
@@ -31,13 +34,25 @@ import {
     type Terminals,
 } from '../model/terminal.ts';
 import type { TerminalView } from '../components/terminal/terminal.ts';
-import { emptyScript, linesOf, ran, waitOf, type Run } from '../model/script.ts';
+import {
+    crossed,
+    cueFraction,
+    cueOf,
+    cuesOf,
+    emptyScript,
+    linesOf,
+    ran,
+    waitOf,
+    type Run,
+} from '../model/script.ts';
+import { followedBy } from '../inputs.ts';
+import { secondsOf } from '../shared/playhead.ts';
 import { hidden, type CaptionView } from '../components/caption/caption.ts';
 import type { AppSignal, ProcessId } from '../protocol.ts';
 import type { Section } from '../shared/properties.ts';
 import type { Told } from './windows.graph.ts';
 import type { WorkspaceAction } from '../workspace.ts';
-import type { Answer, Say } from '../door.ts';
+import type { Answer, Lan, Remote, Say } from '../door.ts';
 import type { DocumentAction } from '../documents.ts';
 import { STARTERS } from '../starters.ts';
 import type { Chrome } from './chrome.graph.ts';
@@ -53,9 +68,12 @@ type Reads = Pick<Chrome, 'terminal' | 'caption'> &
         readonly surfaces$: Observable<Surfacing>;
         readonly inputs$: Observable<AppSignal>;
         readonly wall$: Observable<number>;
+        readonly lan$: Observable<Lan>;
     };
 
 const DROP_DOWN = 'terminal';
+
+const MAIN_CLOCK = 'timeline';
 
 const consoleOf = (id: ProcessId) => `console:${id}`;
 
@@ -75,9 +93,12 @@ type Started = {
     readonly store: string;
     readonly lines: readonly string[] | null;
     readonly done: boolean;
+    readonly arm: boolean | null;
 };
 
 const LINE_MS = 16;
+
+const padName = (name: string) => (/[\s"]/.test(name) ? `"${name}"` : name);
 
 type Surfacing = { readonly id: ProcessId; readonly sections: readonly Section[] };
 
@@ -102,6 +123,7 @@ export const terminalOf = ({
     wall$,
     history$,
     picked$,
+    lan$,
 }: Reads) => {
     const latest$ = surfaces$.pipe(
         scan(
@@ -122,8 +144,9 @@ export const terminalOf = ({
         history$.pipe(
             map(({ steps, cursor }) => ({ labels: steps.map(({ label }) => label), cursor })),
         ),
+        lan$.pipe(startWith({ urls: [] })),
     ]).pipe(
-        map(([workspace, clocks, saved, surfaces, documents, now, steps]) => ({
+        map(([workspace, clocks, saved, surfaces, documents, now, steps, { urls }]) => ({
             workspace,
             clocks,
             blueprints: [...STARTERS, ...saved.items].map(({ id, name }) => ({ id, name })),
@@ -131,6 +154,7 @@ export const terminalOf = ({
             documents,
             now,
             steps,
+            lan: urls,
         })),
     );
 
@@ -171,6 +195,7 @@ export const terminalOf = ({
                                   ? ['cd ..', ...next.ran.lines]
                                   : next.ran.lines,
                         done: next.ran.kind === 'lines' && next.ran.done,
+                        arm: run.kind === 'run' ? true : run.kind === 'stop' ? false : null,
                     },
                 };
             },
@@ -206,8 +231,61 @@ export const terminalOf = ({
         ),
     );
 
-    const heard$: Observable<Heard> = merge(
+    const clockFor$ = (speaker: ProcessId | null) =>
+        combineLatest([workspace$, playbacks$]).pipe(
+            mergeMap(([workspace, clocks]) => {
+                const process = workspace.processes.find(({ id }) => id === speaker);
+                const clock = clocks.get(
+                    (process === undefined ? null : followedBy(process.follows, 'playback'))
+                        ?.store ?? MAIN_CLOCK,
+                );
+
+                return clock === undefined ? [] : [clock];
+            }),
+        );
+
+    const cued$: Observable<Asked> = runs$.pipe(
+        mergeMap(started => (started.arm === null ? [] : [started])),
+        groupBy(({ store }) => store),
+        mergeMap(runs$ =>
+            runs$.pipe(
+                switchMap(({ speaker, store, arm }) =>
+                    !arm
+                        ? EMPTY
+                        : clockFor$(speaker).pipe(
+                              pairwise(),
+                              withLatestFrom(documents$),
+                              mergeMap(([[before, after], documents]): Asked[] =>
+                                  !after.playing || after.held || before.held
+                                      ? []
+                                      : cuesOf(
+                                            (documents.scripts.get(store) ?? emptyScript).text,
+                                        ).flatMap(({ time, text }) => {
+                                            const at = cueFraction(time, {
+                                                seconds: secondsOf(after),
+                                                ticks: after.ticks,
+                                            });
+
+                                            return at !== null && crossed(at, before.at, after.at)
+                                                ? [
+                                                      {
+                                                          key: store,
+                                                          speaker,
+                                                          ask: { kind: 'submit', text, id: null },
+                                                      },
+                                                  ]
+                                                : [];
+                                        }),
+                              ),
+                          ),
+                ),
+            ),
+        ),
+    );
+
+    const asked$: Observable<Asked> = merge(
         scripted$,
+        cued$,
         terminal.changes$.pipe(map((ask): Asked => ({ key: DROP_DOWN, speaker: null, ask }))),
         picked$.pipe(
             mergeMap((picked): Asked[] =>
@@ -239,7 +317,39 @@ export const terminalOf = ({
                       : [],
             ),
         ),
-    ).pipe(
+    ).pipe(share());
+
+    const waited$: Observable<Asked> = asked$.pipe(
+        mergeMap(asked => {
+            const cue = asked.ask.kind === 'submit' ? cueOf(asked.ask.text) : null;
+
+            return cue === null ? [] : [{ asked, cue }];
+        }),
+        withLatestFrom(documents$),
+        mergeMap(([{ asked, cue }, documents]) =>
+            clockFor$(asked.pinned ?? documents.terminals.get(asked.key)?.at ?? asked.speaker).pipe(
+                pairwise(),
+                filter(([before, after]) => {
+                    const at = cueFraction(cue.time, {
+                        seconds: secondsOf(after),
+                        ticks: after.ticks,
+                    });
+
+                    return (
+                        at !== null &&
+                        after.playing &&
+                        !after.held &&
+                        !before.held &&
+                        crossed(at, before.at, after.at)
+                    );
+                }),
+                take(1),
+                map((): Asked => ({ ...asked, ask: { kind: 'submit', text: cue.text, id: null } })),
+            ),
+        ),
+    );
+
+    const heard$: Observable<Heard> = merge(asked$, waited$).pipe(
         withLatestFrom(world$),
         map(([{ key, speaker, pinned, ask }, everything]): Heard => {
             const session = everything.documents.terminals.get(key) ?? emptySession;
@@ -251,7 +361,19 @@ export const terminalOf = ({
 
             switch (ask.kind) {
                 case 'submit': {
-                    const { requests, reply } = said(ask.text, world, context);
+                    const cue = cueOf(ask.text);
+                    const { requests, reply } =
+                        cue === null
+                            ? said(ask.text, world, context)
+                            : {
+                                  requests: [],
+                                  reply: {
+                                      lines: [
+                                          `waits for ${ask.text.trim().split(/\s/)[0] ?? ''}: ${cue.text}`,
+                                      ],
+                                      error: false,
+                                  },
+                              };
 
                     return {
                         key,
@@ -418,6 +540,26 @@ export const terminalOf = ({
             ),
         ),
         terminalOpens$: opens$,
+        remote$: combineLatest([
+            requests$.pipe(
+                mergeMap(request => (request.kind === 'remote' ? [request.allowed] : [])),
+                startWith(false),
+                distinctUntilChanged(),
+            ),
+            workspace$.pipe(
+                map(({ stores }) =>
+                    stores.flatMap(({ program, name }) =>
+                        program === 'script' ? [`run ${padName(name)}`] : [],
+                    ),
+                ),
+                distinctUntilChanged((a, b) => a.join('\n') === b.join('\n')),
+            ),
+        ]).pipe(
+            map(([allowed, scripts]): Remote => ({
+                allowed,
+                pads: allowed ? ['play', 'pause', 'stop', ...scripts] : [],
+            })),
+        ),
         surfaces$: latest$,
         terminalRuns$: requests$.pipe(
             mergeMap(request =>

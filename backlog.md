@@ -8,21 +8,17 @@ next. An idea that is not decided yet belongs in a conversation, not here.
 ## Scripts, and what they make possible
 
 Decided after the terminal sessions: the command language becomes something
-you can keep, share and run, in this order. Scripts, tours, copying as commands and
-share links are built (see "A script is commands kept as text", "A tour is a
-script that talks and waits" and "Copy as commands, and share links" in
-AGENTS.md); what they make possible follows. Every step dispatches through the
+you can keep, share and run, in this order. Scripts, tours, copying as commands,
+share links and live coding are built (see "A script is commands kept as
+text", "A tour is a script that talks and waits", "Copy as commands, and share
+links" and "Live coding" in AGENTS.md); what they make possible follows. Every step dispatches through the
 same path as a typed line, so the reducers, refusals, step labels and undo
 apply unchanged; a script never touches the app itself.
 
-1. **Live coding.** Cue lines at loop times (`@0:08 …`), fired as the
-   playhead crosses them and kept as ordinary steps; the window drawer as the
-   instrument; a remote control over the local network, deliberately allowed
-   per session. Done looks like a set played from a phone.
-2. **Lua.** A script's second mode, run in WebAssembly with no reach beyond
+1. **Lua.** A script's second mode, run in WebAssembly with no reach beyond
    a read-only world and `say(line)`, which only returns lines. Done looks like
    eight signals at eight rates made by one loop.
-3. **The assistant.** A window that turns words into a proposed script with
+2. **The assistant.** A window that turns words into a proposed script with
    read-only tools (`ls`, `show`), shown with Run, Edit and Discard; the API
    key stays behind a loopback endpoint on the dev server. Done looks like
    "make the canon calmer" proposing a script that does it.

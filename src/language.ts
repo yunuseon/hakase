@@ -36,7 +36,8 @@ export type Request =
     | { readonly kind: 'workspace'; readonly action: WorkspaceAction }
     | { readonly kind: 'cd'; readonly at: ProcessId | null }
     | { readonly kind: 'open'; readonly program: ProgramId; readonly name: string }
-    | { readonly kind: 'caption'; readonly text: string };
+    | { readonly kind: 'caption'; readonly text: string }
+    | { readonly kind: 'remote'; readonly allowed: boolean };
 
 export type Reply = { readonly lines: readonly string[]; readonly error: boolean };
 
@@ -54,6 +55,7 @@ export type World = {
     readonly now: number;
     readonly steps: { readonly labels: readonly string[]; readonly cursor: number };
     readonly names?: Session['names'];
+    readonly lan?: readonly string[];
 };
 
 type Arg =
@@ -122,7 +124,25 @@ export const COMMANDS: readonly Spec[] = [
     spec('redo', ['count'], 'redo [n]', 'redo the last step undone, or n of them'),
     spec('play', ['clock'], 'play [clock]', 'play a clock, the main one unless named'),
     spec('pause', ['clock'], 'pause [clock]', 'pause a clock'),
-    spec('stop', ['clock'], 'stop [clock]', 'stop a clock and rewind it'),
+    spec(
+        'stop',
+        ['clock'],
+        'stop [clock | script]',
+        'stop a clock and rewind it, or stop a script',
+    ),
+    spec(
+        'remote',
+        ['text'],
+        'remote on | off',
+        'let a phone on this network play this session, or stop it',
+    ),
+    spec('run', ['store'], 'run <script>', 'run a script, as its Run would, arming its @ cues'),
+    spec(
+        '@',
+        ['text'],
+        '@<time> <command…>',
+        'do it when the playhead next reaches that time: @0:08, @8s, @12t (ticks)',
+    ),
     spec(
         'link',
         ['link', 'store'],
@@ -1078,6 +1098,47 @@ const saidHere = (
     }
 };
 
+const remoteSaid = (world: World, word: string): Said => {
+    const urls = world.lan ?? [];
+
+    return word === 'off'
+        ? ok([{ kind: 'remote', allowed: false }], 'the remote is off')
+        : word !== 'on' && word !== ''
+          ? refused('remote on, or remote off')
+          : urls.length === 0
+            ? refused('the remote needs the dev server, reachable on a network')
+            : ok(
+                  [{ kind: 'remote', allowed: true }],
+                  'open this on a phone on the same network, until remote off or a reload:',
+                  ...urls,
+              );
+};
+
+const scriptRun = (world: World, word: string, kind: 'run' | 'stop'): Said | null => {
+    const scripts = storesCalled(world, word).filter(({ program }) => program === 'script');
+    const store = scripts[0];
+    const window = store === undefined ? undefined : windowsOn(world, store.id)[0];
+
+    return store === undefined || scripts.length > 1
+        ? null
+        : ok(
+              [
+                  {
+                      kind: 'signal',
+                      signal: {
+                          to: 'app',
+                          from: window?.id ?? 'terminal',
+                          store: store.id,
+                          clock: null,
+                          program: 'script',
+                          input: { kind: 'script-run', run: { kind } },
+                      },
+                  },
+              ],
+              kind === 'run' ? `running ${store.name}` : `stopped ${store.name}`,
+          );
+};
+
 const cdSaid = (world: World, word: string): Said => {
     if (word === '' || word === '..' || word === '/') {
         return ok([{ kind: 'cd', at: null }], 'back in the session');
@@ -1277,10 +1338,22 @@ export const said = (text: string, world: World, context: Context = SESSION): Sa
                         ),
                     );
         }
+        case 'remote':
+            return remoteSaid(world, tail);
+        case 'run':
+            return (
+                scriptRun(world, tail, 'run') ??
+                refused(`no script ${tail}; stores script lists them`)
+            );
         case 'play':
         case 'pause':
         case 'stop':
-            return transported(world, rest.length === 0 ? undefined : tail, command.name);
+            return (
+                (command.name === 'stop' && rest.length > 0
+                    ? scriptRun(world, tail, 'stop')
+                    : null) ??
+                transported(world, rest.length === 0 ? undefined : tail, command.name)
+            );
         case 'link':
             return linked(world, first, rest[1]);
         case 'follow':

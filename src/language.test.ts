@@ -6,7 +6,7 @@ import { defaultWorkspace, reduceWorkspace } from './workspace.ts';
 
 const base = defaultWorkspace({ width: 1400, height: 900 }, inputsFor);
 
-const store = (id: string, program: 'filter' | 'signal' | 'timeline', name: string) => ({
+const store = (id: string, program: 'filter' | 'signal' | 'timeline' | 'script', name: string) => ({
     id,
     program,
     name,
@@ -23,6 +23,7 @@ const world: World = {
             store('store-1', 'filter', 'Tone'),
             store('store-2', 'signal', 'Sweep'),
             store('store-3', 'timeline', 'Groove'),
+            store('store-4', 'script', 'Set'),
         ],
     },
     clocks: new Map([
@@ -200,6 +201,44 @@ describe('the command language', () => {
             reply: { lines: ['Groove is already playing'], error: false },
         });
         expect(said('pause groove', world).requests).toHaveLength(1);
+    });
+
+    it('runs and stops a script by its name, as its own buttons would', () => {
+        expect(said('run set', world).requests).toEqual([
+            {
+                kind: 'signal',
+                signal: {
+                    to: 'app',
+                    from: 'terminal',
+                    store: 'store-4',
+                    clock: null,
+                    program: 'script',
+                    input: { kind: 'script-run', run: { kind: 'run' } },
+                },
+            },
+        ]);
+        expect(said('stop set', world).reply.lines).toEqual(['stopped Set']);
+        expect(said('stop groove', world).requests[0]).toMatchObject({
+            signal: { input: { kind: 'transport' } },
+        });
+        expect(said('run groove', world).reply.error).toBe(true);
+    });
+
+    it('allows a remote only where the dev server gave it an address, and says where', () => {
+        expect(said('remote on', world).reply.error).toBe(true);
+        const lan = { ...world, lan: ['http://10.0.0.2:5173/__hakase/remote?key=k'] };
+
+        expect(said('remote on', lan)).toEqual({
+            requests: [{ kind: 'remote', allowed: true }],
+            reply: {
+                lines: [
+                    'open this on a phone on the same network, until remote off or a reload:',
+                    'http://10.0.0.2:5173/__hakase/remote?key=k',
+                ],
+                error: false,
+            },
+        });
+        expect(said('remote off', world).requests).toEqual([{ kind: 'remote', allowed: false }]);
     });
 
     it('refuses what it does not know, and says where to look', () => {

@@ -4272,6 +4272,52 @@ eight windows from a shell was thirteen steps in the browser's history, each
 one undo. `hakase.say(text)` is the same from the console, and returns the
 reply read back from the terminal's log in the same turn.
 
+**Live coding: a line can wait for the loop.** A line that starts with `@` and
+a time is a **cue**: `@0:08 pause`, `@8s …`, `@12t …` (ticks of the clock).
+`cueOf`, `cueFraction` and `crossed` (`model/script.ts`, pure, tested) turn
+it into a fraction of the loop and say whether a frame from one playhead to
+the next passed it, half open and across the wrap, so a cue on a frame's
+boundary fires once and a cue at 0 fires as play starts there. Two places
+read cues, and both say the inner line exactly as if typed, so a fired cue is
+an ordinary step with its own label and undo:
+
+- **In a script, cues are armed by Run** and stay armed, firing each time the
+  playhead crosses them, loop after loop, until Stop (`cued$` in the terminal
+  graph, one `switchMap` per script over the clock of the script's own window,
+  `clockFor$`: a script takes a `playback` input now, like a sketch). The
+  plain lines run first, as before; `linesOf` leaves `@` lines out of them. A
+  held or paused clock fires nothing, and a scrub is not a crossing.
+- **Typed into a terminal, a cue fires once**, the next time the playhead of
+  the speaker's clock (the drawer's window, the window a session stands in,
+  or the main clock) reaches it: the reply is `waits for @3s: pause`, and the
+  line is said when it comes (`waited$`). A window's drawer is therefore the
+  instrument: `@0:00 set cutoff 0.8` in a filter's drawer lands on the
+  downbeat.
+
+`run <script>` and `stop <script>` say a script's own Run and Stop, as a
+`script-run` signal from its window, so a set can be started from anywhere
+the language reaches; `stop` with a clock's name still stops the clock. The
+terminal reads its own signals back through the same merged `inputs$` the
+core gets, a back edge `main.ts` already closes.
+
+**The remote is the door, opened to a phone on purpose.** `remote on` in a
+terminal allows it for this page's session and replies with the address to
+open, `http://<lan address>:5173/__hakase/remote?key=…`; `remote off`, or a
+reload, withdraws it. The page reports what it allows (`hakase:remote`:
+allowed, and the pads, play, pause, stop and `run` for each script) from
+`remote$` through `remoteDoor$`, and the dev server keeps one key per page,
+a fresh `randomUUID` each time that page withdraws it, sent back as
+`hakase:lan` with the addresses (`lan$`, which reaches the language as
+`World.lan`, so `remote on` can name the address in its reply and refuses on
+a build with no dev server). `/__hakase/say` takes a line from loopback as
+before, and from anywhere else only with an allowed key
+(`x-hakase-key`, compared in constant time), and a remote's line goes to the
+page that allowed it, not the one last focused. `scripts/remote.html` is the
+phone page: the pads from `/__hakase/pads`, a command line and the replies.
+Checked from the LAN address: no key and a wrong key are refused, a run
+from the pads played a tour, cue lines fired in order loop after loop and
+stopped with the script, and after `remote off` every line was refused.
+
 `undo` and `redo` say what they took back, read from the history's labels and
 cursor in the `World` (`undid: Placed blueprint Groovebox`), and say so when
 there is nothing to take. **The palette speaks the language** through one

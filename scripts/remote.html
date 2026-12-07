@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <title>hakase remote</title>
+        <style>
+            :root {
+                color-scheme: dark;
+                font-family: ui-sans-serif, system-ui, sans-serif;
+                background: #15161a;
+                color: #e8e6e1;
+            }
+            body {
+                margin: 0;
+                padding: max(1rem, env(safe-area-inset-top)) 1rem 1rem;
+                display: grid;
+                gap: 1rem;
+            }
+            h1 {
+                margin: 0;
+                font-size: 0.9rem;
+                font-weight: 500;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: #9b978e;
+            }
+            .pads {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+                gap: 0.6rem;
+            }
+            button {
+                min-height: 4.5rem;
+                border: 0;
+                border-radius: 1rem;
+                background: #262830;
+                color: inherit;
+                font: inherit;
+                font-size: 1.05rem;
+                touch-action: manipulation;
+            }
+            button:active {
+                background: #d9774b;
+                color: #15161a;
+            }
+            form {
+                display: flex;
+                gap: 0.5rem;
+            }
+            input {
+                flex: 1;
+                min-width: 0;
+                padding: 0.9rem;
+                border: 0;
+                border-radius: 0.8rem;
+                background: #262830;
+                color: inherit;
+                font:
+                    1rem ui-monospace,
+                    monospace;
+            }
+            form button {
+                min-height: 0;
+                padding: 0 1.2rem;
+            }
+            ol {
+                margin: 0;
+                padding: 0;
+                list-style: none;
+                font:
+                    0.85rem/1.5 ui-monospace,
+                    monospace;
+                color: #9b978e;
+            }
+            .refused {
+                color: #e0695c;
+            }
+            .said {
+                color: #e8e6e1;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>hakase remote</h1>
+        <div class="pads"></div>
+        <form>
+            <input name="line" autocomplete="off" autocapitalize="off" placeholder="a command…" />
+            <button>Say</button>
+        </form>
+        <ol></ol>
+        <script type="module">
+            const key = new URLSearchParams(location.search).get('key') ?? '';
+            const headers = { 'x-hakase-key': key };
+            const pads = document.querySelector('.pads');
+            const log = document.querySelector('ol');
+            const form = document.querySelector('form');
+
+            const write = (text, kind) => {
+                const line = document.createElement('li');
+                line.textContent = text;
+                line.className = kind;
+                log.prepend(line);
+                while (log.children.length > 40) log.lastChild.remove();
+            };
+
+            const say = async text => {
+                write(`> ${text}`, 'said');
+                const response = await fetch('/__hakase/say', {
+                    method: 'POST',
+                    headers,
+                    body: text,
+                });
+                const reply = await response.text();
+                write(
+                    response.status === 403 ? 'the remote is not allowed now' : reply,
+                    response.ok ? '' : 'refused',
+                );
+            };
+
+            const refresh = async () => {
+                const response = await fetch('/__hakase/pads', { headers });
+                const names = response.ok ? await response.json() : [];
+                const shown = [...pads.children].map(pad => pad.textContent).join('\n');
+
+                if (shown === names.join('\n')) return;
+                pads.replaceChildren(
+                    ...names.map(name => {
+                        const pad = document.createElement('button');
+                        pad.textContent = name;
+                        pad.addEventListener('click', () => say(name));
+                        return pad;
+                    }),
+                );
+                if (!response.ok)
+                    write('the remote is not allowed now; say remote on in hakase', 'refused');
+            };
+
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                const text = form.line.value.trim();
+                form.line.value = '';
+                if (text !== '') say(text);
+            });
+            refresh();
+            setInterval(refresh, 2000);
+        </script>
+    </body>
+</html>

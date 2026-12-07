@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+    crossed,
+    cueFraction,
+    cueOf,
+    cuesOf,
     emptyScript,
     linesOf,
     MAX_SHARED,
@@ -77,5 +81,40 @@ describe('a shared script', () => {
         expect(parseScriptHash('#formula=abc')).toBeNull();
         expect(parseScriptHash('#script=%%%')).toBeNull();
         expect(parseScriptHash(scriptHash({ text: 'x'.repeat(MAX_SHARED + 1) }))).toBeNull();
+    });
+});
+
+describe('cues', () => {
+    it('reads a time in seconds, minutes and seconds, or ticks, and leaves cues out of a run', () => {
+        expect(cueOf('@0:08 set Kit.swing 0.2')).toEqual({
+            time: { unit: 'seconds', value: 8 },
+            text: 'set Kit.swing 0.2',
+        });
+        expect(cueOf('@1:02.5 play')?.time).toEqual({ unit: 'seconds', value: 62.5 });
+        expect(cueOf('@4s play')?.time).toEqual({ unit: 'seconds', value: 4 });
+        expect(cueOf('@12t play')?.time).toEqual({ unit: 'ticks', value: 12 });
+        expect(cueOf('@4')).toBeNull();
+        expect(cueOf('@soon play')).toBeNull();
+        expect(cuesOf('open voice\n@0 play\n# @2 not a cue')).toHaveLength(1);
+        expect(linesOf('open voice\n@0 play')).toEqual(['open voice']);
+    });
+
+    it('places a cue in the loop, and never past its end', () => {
+        const loop = { seconds: 8, ticks: 16 };
+
+        expect(cueFraction({ unit: 'seconds', value: 2 }, loop)).toBe(0.25);
+        expect(cueFraction({ unit: 'ticks', value: 4 }, loop)).toBe(0.25);
+        expect(cueFraction({ unit: 'seconds', value: 8 }, loop)).toBeNull();
+    });
+
+    it('fires once as the playhead crosses, through the wrap too, and not while it stands', () => {
+        const frames = [0, 0.1, 0.2, 0.3, 0.9, 0.05, 0.25];
+        const fired = (at: number) =>
+            frames.slice(1).filter((to, index) => crossed(at, frames[index] ?? 0, to)).length;
+
+        expect(fired(0.2)).toBe(2);
+        expect(fired(0)).toBe(2);
+        expect(fired(0.95)).toBe(1);
+        expect(crossed(0.5, 0.5, 0.5)).toBe(false);
     });
 });

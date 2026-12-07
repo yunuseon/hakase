@@ -71,7 +71,7 @@ export const RECIPES: readonly Starter[] = [
                 formula: 'vortex',
                 theme: 'ice',
             }),
-            opened('tour', 'script', 'tour', { x: 24, y: 436, width: 360, height: 360 }),
+            opened('tour', 'script', 'tour', { x: 24, y: 436, width: 360, height: 360 }, LOOP),
         ],
         stores: [
             loop('LFO'),
