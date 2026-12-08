@@ -378,6 +378,7 @@ describe('a picture converter', () => {
         blue,
         brightness: 0.2126 * red + 0.7152 * green + 0.0722 * blue,
         motion,
+        rings: [],
     });
     const readings = [reading(0, 0, 0, 0.5), reading(1, 1, 1, 1), reading(1, 0, 0, 0.25)];
     const read = (choice: string) =>

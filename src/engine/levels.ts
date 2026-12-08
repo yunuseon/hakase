@@ -70,6 +70,7 @@ const drawSteps = (
                 reading,
                 cell,
                 averagedCell(engine, picture, CELL, now).view,
+                picture?.view ?? engine.blank.view,
             );
         }
     });

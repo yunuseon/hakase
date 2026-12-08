@@ -117,8 +117,17 @@ const voice$ = (frames$: Observable<readonly [Heard, Clock]>): Observable<Ends> 
                             sounding.voice.humanise,
                         ),
                     })),
-                    tap(({ instrument, frequency, at, held, touch }) => {
-                        strike(graph.context, graph.filter, instrument, frequency, at, held, touch);
+                    tap(({ instrument, frequency, at, held, touch, wave }) => {
+                        strike(
+                            graph.context,
+                            graph.filter,
+                            instrument,
+                            frequency,
+                            at,
+                            held,
+                            touch,
+                            wave,
+                        );
                     }),
                     ignoreElements(),
                 ),

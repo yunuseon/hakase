@@ -15,12 +15,17 @@ import {
     type Instrument,
 } from './instruments.ts';
 import { driverAt, sameDriver, type Signal, waveOf } from '../shared/signal.ts';
+import { timbreAt, type Harmonics, type Rings } from './timbre.ts';
 import { emptyRoll, parseRoll, reduceRoll, type Roll, type RollCommand } from './roll.ts';
 
 const VOICE_PARAMS = ['pitch', 'volume', 'filter', 'pan'] as const;
 type VoiceParam = (typeof VOICE_PARAMS)[number];
 export const isVoiceParam = (value: string): value is VoiceParam =>
     VOICE_PARAMS.some(param => param === value);
+const VOICE_SOURCES = [...VOICE_PARAMS, 'timbre'] as const;
+export type VoiceSource = (typeof VOICE_SOURCES)[number];
+export const isVoiceSource = (value: string): value is VoiceSource =>
+    VOICE_SOURCES.some(param => param === value);
 
 export const SHAPES = ['sine', 'triangle', 'sawtooth', 'square'] as const;
 export type Shape = (typeof SHAPES)[number];
@@ -69,7 +74,8 @@ export type Voice = {
     readonly muted: boolean;
     readonly plays: Plays;
     readonly roll: Roll;
-    readonly sources: Readonly<Record<VoiceParam, string | null>>;
+    readonly scan: number;
+    readonly sources: Readonly<Record<VoiceSource, string | null>>;
 } & Readonly<Record<TouchField, number>>;
 
 export const defaultVoice: Voice = {
@@ -87,7 +93,8 @@ export const defaultVoice: Voice = {
     dynamics: 1,
     humanise: 1,
     send: 0.55,
-    sources: { pitch: null, volume: null, filter: null, pan: null },
+    scan: 0.5,
+    sources: { pitch: null, volume: null, filter: null, pan: null, timbre: null },
 };
 
 export type VoiceCommand =
@@ -101,7 +108,8 @@ export type VoiceCommand =
     | { readonly kind: 'volume'; readonly volume: number }
     | { readonly kind: 'mute'; readonly muted: boolean }
     | { readonly kind: 'touch'; readonly field: TouchField; readonly value: number }
-    | { readonly kind: 'source'; readonly param: VoiceParam; readonly source: string | null }
+    | { readonly kind: 'scan'; readonly scan: number }
+    | { readonly kind: 'source'; readonly param: VoiceSource; readonly source: string | null }
     | { readonly kind: 'plays'; readonly plays: Plays }
     | { readonly kind: 'roll'; readonly command: RollCommand; readonly start: boolean };
 
@@ -155,6 +163,11 @@ export const reduceVoice = (voice: Voice, command: VoiceCommand): Voice => {
                 ? voice
                 : { ...voice, [command.field]: value };
         }
+        case 'scan': {
+            const scan = within(command.scan, 0, 1);
+
+            return scan === null || scan === voice.scan ? voice : { ...voice, scan };
+        }
         case 'plays':
             return command.plays === voice.plays ? voice : { ...voice, plays: command.plays };
         case 'roll': {
@@ -171,7 +184,11 @@ export const reduceVoice = (voice: Voice, command: VoiceCommand): Voice => {
 
 type VoiceWaves = Readonly<Record<VoiceParam, Driver | null>>;
 
-export type Sounding = { readonly voice: Voice; readonly waves: VoiceWaves };
+export type Sounding = {
+    readonly voice: Voice;
+    readonly waves: VoiceWaves;
+    readonly timbre: Rings | null;
+};
 
 export const soundingOf = (voice: Voice, signals: ReadonlyMap<string, Signal>): Sounding => {
     const wave = (param: VoiceParam) => {
@@ -188,11 +205,13 @@ export const soundingOf = (voice: Voice, signals: ReadonlyMap<string, Signal>): 
             filter: wave('filter'),
             pan: wave('pan'),
         },
+        timbre: null,
     };
 };
 
 export const sameSounding = (a: Sounding, b: Sounding) =>
     a.voice === b.voice &&
+    a.timbre === b.timbre &&
     VOICE_PARAMS.every(param => {
         const x = a.waves[param];
         const y = b.waves[param];
@@ -470,6 +489,7 @@ export const playedAt = (
 type Planned = Strike<Note> & {
     readonly instrument: Instrument;
     readonly frequency: number;
+    readonly wave: Harmonics | null;
 };
 
 export type Planning = { readonly schedule: Schedule; readonly strikes: readonly Planned[] };
@@ -495,9 +515,15 @@ export const plannedNotes = (
             ...planned,
             instrument: INSTRUMENTS[instrument],
             frequency: frequencyOf(root + planned.span.semitones),
+            wave: scans(INSTRUMENTS[instrument])
+                ? timbreAt(sounding.timbre, planned.span.from, sounding.voice.scan)
+                : null,
         })),
     };
 };
+
+export const scans = (instrument: Instrument) =>
+    instrument.sources.some(({ kind }) => kind === 'scan');
 
 const field = (value: object, key: string): unknown =>
     Object.entries(value).find(([name]) => name === key)?.[1];
@@ -516,7 +542,7 @@ export const parseVoice = (value: unknown): Voice => {
     const scale = field(value, 'scale');
     const articulation = field(value, 'articulation');
     const sources = field(value, 'sources');
-    const source = (param: VoiceParam) => {
+    const source = (param: VoiceSource) => {
         const read = typeof sources === 'object' && sources !== null ? field(sources, param) : null;
 
         return typeof read === 'string' ? read : null;
@@ -545,11 +571,13 @@ export const parseVoice = (value: unknown): Voice => {
         dynamics: numberIn(field(value, 'dynamics'), 0, 1, defaultVoice.dynamics),
         humanise: numberIn(field(value, 'humanise'), 0, 2, defaultVoice.humanise),
         send: numberIn(field(value, 'send'), 0, 1, defaultVoice.send),
+        scan: numberIn(field(value, 'scan'), 0, 1, defaultVoice.scan),
         sources: {
             pitch: source('pitch'),
             volume: source('volume'),
             filter: source('filter'),
             pan: source('pan'),
+            timbre: source('timbre'),
         },
     };
 };

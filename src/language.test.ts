@@ -123,6 +123,10 @@ describe('the command language', () => {
                 action: { kind: 'link', store: 'store-1', param: 'cutoff', source: 'store-2' },
             },
         ]);
+        const unlike = said('link tone.cutoff groove', world).reply;
+
+        expect(unlike.error).toBe(true);
+        expect(unlike.lines.join(' ')).toContain('takes a level');
         const wrong = said('link tone.wobble sweep', world).reply;
 
         expect(wrong.error).toBe(true);

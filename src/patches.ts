@@ -842,13 +842,15 @@ export const PATCHES = {
                     [
                         'lead',
                         voice({
-                            instrument: 'chip lead',
+                            instrument: 'scan',
                             scale: 'minor',
                             root: 57,
                             volume: 0.5,
-                            send: 0.12,
+                            send: 0.18,
+                            scan: 0.4,
                             plays: 'roll',
                             roll: LEAD,
+                            sources: sources({ timbre: 'donut' }),
                         }),
                     ],
                     [

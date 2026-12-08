@@ -95,7 +95,7 @@ import {
 } from './model/sketch/links.ts';
 import {
     defaultVoice,
-    isVoiceParam,
+    isVoiceSource,
     reduceVoice,
     type Voice,
     type VoiceCommand,
@@ -546,7 +546,7 @@ const linked = (
                   )
                 : documents;
         case 'voice':
-            return isVoiceParam(param)
+            return isVoiceSource(param)
                 ? reduce(
                       documents,
                       { kind: 'voices', store, command: { kind: 'source', param, source } },

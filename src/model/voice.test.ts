@@ -33,7 +33,7 @@ const playing = (voice: Partial<Voice> = {}) =>
         {
             ...defaultVoice,
             ...voice,
-            sources: { pitch: 'melody', volume: null, filter: null, pan: null },
+            sources: { pitch: 'melody', volume: null, filter: null, pan: null, timbre: null },
         },
         signals,
     );
@@ -64,7 +64,7 @@ describe('a voice', () => {
             soundingOf(
                 {
                     ...defaultVoice,
-                    sources: { pitch: 'turn', volume: null, filter: null, pan: null },
+                    sources: { pitch: 'turn', volume: null, filter: null, pan: null, timbre: null },
                 },
                 new Map([['turn', turn]]),
             ),
@@ -82,7 +82,13 @@ describe('a voice', () => {
         const gated = soundingOf(
             {
                 ...defaultVoice,
-                sources: { pitch: 'repeated', volume: 'gate', filter: null, pan: null },
+                sources: {
+                    pitch: 'repeated',
+                    volume: 'gate',
+                    filter: null,
+                    pan: null,
+                    timbre: null,
+                },
             },
             new Map([
                 ['repeated', repeated],
@@ -147,13 +153,13 @@ describe('a voice', () => {
                 shape: 'sawtooth',
                 root: 'low',
                 decay: 9,
-                sources: { pitch: 'a', pan: 2 },
+                sources: { pitch: 'a', pan: 2, timbre: null },
             }),
         ).toEqual({
             ...defaultVoice,
             shape: 'sawtooth',
             decay: 2,
-            sources: { pitch: 'a', volume: null, filter: null, pan: null },
+            sources: { pitch: 'a', volume: null, filter: null, pan: null, timbre: null },
         });
     });
 });

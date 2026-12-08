@@ -20,6 +20,7 @@ export type PictureReading = {
     readonly blue: number;
     readonly brightness: number;
     readonly motion: number;
+    readonly rings: readonly Float32Array[];
 };
 
 export type ScriptLevels = (

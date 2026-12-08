@@ -12,6 +12,7 @@ import {
     PLAYS,
     ROOTS,
     SCALES,
+    scans,
     SHAPES,
     VOICE_INSTRUMENTS,
     type Shape,
@@ -19,6 +20,7 @@ import {
     type Voice,
     type VoiceCommand,
 } from '../../model/voice.ts';
+import { INSTRUMENTS } from '../../model/instruments.ts';
 import { isRollSteps, notesOfText, ROLL_STEPS, rollText } from '../../model/roll.ts';
 import {
     numberOf,
@@ -78,6 +80,26 @@ export const voiceSections = (voice: Voice): readonly Section[] => {
                     text: `${Math.round(voice.volume * 100)}%`,
                     hint: 'how loud; a volume signal swells it',
                 },
+                ...(voice.instrument !== 'synth' && scans(INSTRUMENTS[voice.instrument])
+                    ? [
+                          {
+                              kind: 'range' as const,
+                              id: 'scan',
+                              label: 'ring',
+                              value: voice.scan,
+                              min: 0,
+                              max: 1,
+                              step: 0.01,
+                              text:
+                                  voice.scan < 0.34
+                                      ? 'inner'
+                                      : voice.scan < 0.67
+                                        ? 'middle'
+                                        : 'outer',
+                              hint: 'which ring round the timbre picture is played as the wave',
+                          },
+                      ]
+                    : []),
                 {
                     kind: 'choice',
                     id: 'plays',
@@ -245,6 +267,8 @@ export const voiceCommandOf = (change: PropertyChange): VoiceCommand[] => {
             return value === null ? [] : [{ kind: 'glide', glide: value }];
         case 'volume':
             return value === null ? [] : [{ kind: 'volume', volume: value }];
+        case 'scan':
+            return value === null ? [] : [{ kind: 'scan', scan: value }];
         default:
             return value !== null && isTouchField(change.id)
                 ? [{ kind: 'touch', field: change.id, value }]

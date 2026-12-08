@@ -55,7 +55,11 @@ describe('Code a rhythm', () => {
                 ),
             ),
         );
-        const played = notesOf({ voice, waves: { pitch, volume, filter: null, pan: null } });
+        const played = notesOf({
+            voice,
+            waves: { pitch, volume, filter: null, pan: null },
+            timbre: null,
+        });
         const hits = Array.from({ length: 16 }, (_, step) => step)
             .filter(step => (step * 3) % 8 < 3)
             .map(step => step / 16);

@@ -2463,6 +2463,20 @@ pulse with late vibrato, **chip arp** a 12.5% pulse cycling root, fifth and
 octave at 24 Hz, **chip bass** the triangle; their gains were measured like
 the rest (0.30 RMS at C4).
 
+**A voice can play a picture's shape.** Its `timbre` is a store input that
+takes a picture, and the **scan** presets (`scan`, two copies detuned ±6
+cents, and `scan pluck`) play one cycle of a ring round that picture's centre
+as their wave, the way a wavetable synth plays a stored cycle. The rings are
+read in the picture → level pass (below): four of them, 256 brightnesses each,
+at every one of the 64 moments, so a ring is a closed loop and its wave has no
+seam. `model/timbre.ts` (pure, tested) holds the moment a note starts and
+blends the two rings either side of the voice's **ring** setting (`scan`, 0
+inner to 1 outer, shown only for a scan preset), then takes its 64 harmonics,
+the mean left out (`harmonicsOf`, `timbreAt`); `plannedNotes` puts them on the
+strike, so a note keeps the shape the picture had when it was struck. A ring
+of one colour has no wave, and a scan voice with no picture plays a sine.
+Their gains were measured on three ring shapes to the same 0.30 RMS.
+
 **A note is struck with a touch** (`touchOf` in `model/instruments.ts`): its
 **velocity** is the volume at its onset (`Note.velocity`, kept from 0 to 1),
 and it shapes the sound, not its loudness, which the volume already sets on
@@ -3567,7 +3581,9 @@ and keep their draft while focused.
   in a fixed tree, so a picture always reads the same, and keeps the moment's
   brightness for the next one's motion; the first moment's motion waits for
   the last (`close`). The 64 × 5 floats are read **once** at the end, 1.3 KB
-  by `mapAsync`, as `PictureReading`s. It replaced an 8 x 8 atlas read back
+  by `mapAsync`, as `PictureReading`s. The same dispatch also samples each
+  moment's whole picture (not the averaged cell) round four rings, one lane
+  per angle, bilinear, for a voice's timbre: 256 KB more in the same read. It replaced an 8 x 8 atlas read back
   whole and cut and summed on the CPU: the same numbers (checked on three
   pictures, all five readings, to under a ten-thousandth of a level), but the
   read and the cutting cost 14 to 24 ms of script in one frame, and now the
@@ -3789,7 +3805,8 @@ and a medium.
   from 5 × 6 bitmaps packed one to an integer, torn in bursts by a step
   pattern on Glitch, glowing with a sine and bent by the CRT, to a
   chiptune: Am, F, C and G on the chip kit, a triangle bass bouncing in
-  octaves, a pulse arpeggio on every beat and a pulse lead bitcrushed to 5
+  octaves, a pulse arpeggio on every beat, and a lead that plays the
+  doughnut itself, a ring round it scanned as its wave, bitcrushed to 5
   bits); Particles,
   Murmuration and Slime mould for motion.
 - **Learn**, one idea each: **LFO on a knob**, **Strobe** (a pattern gate on a

@@ -500,13 +500,6 @@ export const penInputs = {
     ink: storedSignalInput('ink'),
 };
 
-export const voiceInputs = {
-    pitch: storedSignalInput('pitch'),
-    volume: storedSignalInput('volume'),
-    filter: storedSignalInput('filter'),
-    pan: storedSignalInput('pan', [-1, 1]),
-};
-
 export const focusInputs = {
     agenda: {
         title: 'agenda',
@@ -951,4 +944,12 @@ export const readingOf = (binding: Follow, sources: InputSources): Observable<Re
         default:
             return null;
     }
+};
+
+export const voiceInputs = {
+    pitch: storedSignalInput('pitch'),
+    volume: storedSignalInput('volume'),
+    filter: storedSignalInput('filter'),
+    pan: storedSignalInput('pan', [-1, 1]),
+    timbre: imageStoreInput('timbre'),
 };

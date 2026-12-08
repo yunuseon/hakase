@@ -542,6 +542,7 @@ export const placed = (
                 volume: sourceOf(voice.sources.volume),
                 filter: sourceOf(voice.sources.filter),
                 pan: sourceOf(voice.sources.pan),
+                timbre: sourceOf(voice.sources.timbre),
             },
         })),
         drums: into(documents.drums, held.drums, (drums): Drums => ({

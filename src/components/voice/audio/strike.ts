@@ -1,3 +1,4 @@
+import type { Harmonics } from '../../../model/timbre.ts';
 import { arpAt, CHIP_HARMONICS } from '../../../model/chip.ts';
 import {
     ringOf,
@@ -63,6 +64,7 @@ const sourceInto = (
     length: number,
     into: AudioNode,
     touch: Touch,
+    wave: Harmonics | null,
 ): Sounded => {
     switch (source.kind) {
         case 'partials': {
@@ -86,6 +88,18 @@ const sourceInto = (
             const { real, imag } = CHIP_HARMONICS[source.wave];
 
             oscillator.setPeriodicWave(context.createPeriodicWave(real, imag));
+            oscillator.frequency.value = frequency * source.ratio;
+            oscillator.detune.value = source.detune + touch.cents;
+            oscillator.connect(faded(context, source.level, start, null)).connect(into);
+
+            return { sources: [oscillator], tuned: [oscillator] };
+        }
+        case 'scan': {
+            const oscillator = context.createOscillator();
+
+            if (wave !== null) {
+                oscillator.setPeriodicWave(context.createPeriodicWave(wave.real, wave.imag));
+            }
             oscillator.frequency.value = frequency * source.ratio;
             oscillator.detune.value = source.detune + touch.cents;
             oscillator.connect(faded(context, source.level, start, null)).connect(into);
@@ -150,6 +164,7 @@ export const strike = (
     at: number,
     held: number,
     touch: Touch,
+    wave: Harmonics | null,
 ): void => {
     const start = Math.max(at + touch.delay, context.currentTime);
     const { sustain, release } = instrument.amp;
@@ -213,7 +228,7 @@ export const strike = (
     }
 
     const sounded = instrument.sources.map(source =>
-        sourceInto(context, source, frequency, start, length, envelope, touch),
+        sourceInto(context, source, frequency, start, length, envelope, touch, wave),
     );
     const sources = sounded.flatMap(({ sources: made }) => made);
 

@@ -722,20 +722,26 @@ const linked = (world: World, target: string | undefined, source: string | undef
 
     const sources = storesCalled(world, source);
     const from = sources[0];
+    const definition = storeInputOf(inputsFor(store.program), param);
 
     return from === undefined || sources.length > 1
         ? refused(
               sources.length > 1 ? several(world, source, sources) : `no state called ${source}`,
           )
-        : ok(
-              [
-                  {
-                      kind: 'document',
-                      action: { kind: 'link', store: store.id, param, source: from.id },
-                  },
-              ],
-              `${store.name}.${param} ← ${from.name}`,
-          );
+        : definition !== undefined &&
+            !definition.sources.some(({ program }) => program === from.program)
+          ? refused(
+                `${store.name}.${param} takes a ${definition.takes}, and ${from.name} is not one`,
+            )
+          : ok(
+                [
+                    {
+                        kind: 'document',
+                        action: { kind: 'link', store: store.id, param, source: from.id },
+                    },
+                ],
+                `${store.name}.${param} ← ${from.name}`,
+            );
 };
 
 const set = (world: World, target: string | undefined, value: string | undefined): Said => {

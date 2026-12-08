@@ -1,5 +1,6 @@
 import { BUFFER, MAP, STAGE } from '../lib/gpu.ts';
 import type { PictureReading } from '../ports.ts';
+import { RINGS, RING_SAMPLES } from '../model/timbre.ts';
 import shader from './shaders/reading.wgsl?raw';
 
 const FIELDS = 5;
@@ -19,6 +20,8 @@ export const createReadingPass = (device: GPUDevice): ReadingPass => {
             { binding: 2, visibility: STAGE.COMPUTE, buffer: { type: 'storage' } },
             { binding: 3, visibility: STAGE.COMPUTE, buffer: { type: 'storage' } },
             { binding: 4, visibility: STAGE.COMPUTE, buffer: { type: 'storage' } },
+            { binding: 5, visibility: STAGE.COMPUTE, texture: { sampleType: 'float' } },
+            { binding: 6, visibility: STAGE.COMPUTE, buffer: { type: 'storage' } },
         ],
     });
     const module = device.createShaderModule({ code: shader });
@@ -43,6 +46,7 @@ export type Reading = {
     readonly before: GPUBuffer;
     readonly first: GPUBuffer;
     readonly readings: GPUBuffer;
+    readonly rings: GPUBuffer;
     readonly settings: GPUBuffer;
 };
 
@@ -56,6 +60,10 @@ export const startReading = (device: GPUDevice, side: number, moments: number): 
         first: device.createBuffer({ size: pixels, usage: BUFFER.STORAGE }),
         readings: device.createBuffer({
             size: moments * FIELDS * 4,
+            usage: BUFFER.STORAGE | BUFFER.COPY_SRC,
+        }),
+        rings: device.createBuffer({
+            size: moments * RINGS * RING_SAMPLES * 4,
             usage: BUFFER.STORAGE | BUFFER.COPY_SRC,
         }),
         settings: device.createBuffer({
@@ -72,6 +80,7 @@ const run = (
     pipeline: GPUComputePipeline,
     moment: number,
     cell: GPUTextureView,
+    picture: GPUTextureView,
 ): void => {
     const { settings } = reading;
 
@@ -90,6 +99,8 @@ const run = (
                 { binding: 2, resource: { buffer: reading.before } },
                 { binding: 3, resource: { buffer: reading.first } },
                 { binding: 4, resource: { buffer: reading.readings } },
+                { binding: 5, resource: picture },
+                { binding: 6, resource: { buffer: reading.rings } },
             ],
         }),
     );
@@ -104,8 +115,9 @@ export const reducedInto = (
     reading: Reading,
     moment: number,
     cell: GPUTextureView,
+    picture: GPUTextureView,
 ): void => {
-    run(device, pass, reading, pass.reduce, moment, cell);
+    run(device, pass, reading, pass.reduce, moment, cell, picture);
 };
 
 export const readOut = async (
@@ -114,17 +126,24 @@ export const readOut = async (
     reading: Reading,
     cell: GPUTextureView,
 ): Promise<readonly PictureReading[]> => {
-    run(device, pass, reading, pass.close, 0, cell);
+    run(device, pass, reading, pass.close, 0, cell, cell);
 
     const size = reading.moments * FIELDS * 4;
-    const staging = device.createBuffer({ size, usage: BUFFER.MAP_READ | BUFFER.COPY_DST });
+    const ringSize = reading.moments * RINGS * RING_SAMPLES * 4;
+    const staging = device.createBuffer({
+        size: size + ringSize,
+        usage: BUFFER.MAP_READ | BUFFER.COPY_DST,
+    });
     const encoder = device.createCommandEncoder();
     encoder.copyBufferToBuffer(reading.readings, 0, staging, 0, size);
+    encoder.copyBufferToBuffer(reading.rings, 0, staging, size, ringSize);
     device.queue.submit([encoder.finish()]);
     await staging.mapAsync(MAP.READ);
-    const values = new Float32Array(staging.getMappedRange().slice(0));
+    const all = new Float32Array(staging.getMappedRange().slice(0));
     staging.unmap();
     staging.destroy();
+    const values = all.subarray(0, reading.moments * FIELDS);
+    const ringValues = all.subarray(reading.moments * FIELDS);
 
     return Array.from({ length: reading.moments }, (_, index) => ({
         red: values[index * FIELDS] ?? 0,
@@ -132,11 +151,19 @@ export const readOut = async (
         blue: values[index * FIELDS + 2] ?? 0,
         brightness: values[index * FIELDS + 3] ?? 0,
         motion: values[index * FIELDS + 4] ?? 0,
+        rings: Array.from({ length: RINGS }, (_, ring) =>
+            ringValues.slice(
+                (index * RINGS + ring) * RING_SAMPLES,
+                (index * RINGS + ring + 1) * RING_SAMPLES,
+            ),
+        ),
     }));
 };
 
 export const releaseReading = (reading: Reading): void => {
-    [reading.before, reading.first, reading.readings, reading.settings].forEach(buffer => {
-        buffer.destroy();
-    });
+    [reading.before, reading.first, reading.readings, reading.rings, reading.settings].forEach(
+        buffer => {
+            buffer.destroy();
+        },
+    );
 };

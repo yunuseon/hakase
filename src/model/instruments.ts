@@ -25,6 +25,12 @@ export type Source =
           readonly detune: number;
       }
     | {
+          readonly kind: 'scan';
+          readonly ratio: number;
+          readonly level: number;
+          readonly detune: number;
+      }
+    | {
           readonly kind: 'fm';
           readonly ratio: number;
           readonly index: number;
@@ -374,6 +380,29 @@ export const INSTRUMENTS = {
         gain: 0.5,
         sources: [{ kind: 'chip', wave: 'triangle', ratio: 1, level: 1, detune: 0 }],
         amp: { attack: 0, decay: 1, sustain: 1, release: 0.02 },
+        filter: null,
+        vibrato: null,
+        tremolo: null,
+        body: [],
+    },
+    scan: {
+        label: 'scan',
+        gain: 0.75,
+        sources: [
+            { kind: 'scan', ratio: 1, level: 0.7, detune: -6 },
+            { kind: 'scan', ratio: 1, level: 0.7, detune: 6 },
+        ],
+        amp: { attack: 0.02, decay: 0.4, sustain: 0.8, release: 0.12 },
+        filter: null,
+        vibrato: { rate: 5, cents: 8, delay: 0.3 },
+        tremolo: null,
+        body: [],
+    },
+    'scan pluck': {
+        label: 'scan pluck',
+        gain: 1.75,
+        sources: [{ kind: 'scan', ratio: 1, level: 1, detune: 0 }],
+        amp: { attack: 0, decay: 0.3, sustain: 0.15, release: 0.08 },
         filter: null,
         vibrato: null,
         tremolo: null,

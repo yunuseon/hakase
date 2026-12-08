@@ -283,6 +283,7 @@ describe('starter blueprints', () => {
         const struck = notesOf({
             voice: lead,
             waves: { pitch: shaped(brightness, glow.shape), volume, filter: null, pan: null },
+            timbre: null,
         }).filter(({ from }) => curveAt(volume, from + 1e-4) > 0.5);
         const hits = [...RHYTHM].flatMap((mark, index) =>
             mark === '1' && RHYTHM[index - 1] !== '1' ? [index / RHYTHM.length] : [],
@@ -310,6 +311,7 @@ describe('starter blueprints', () => {
                 filter: null,
                 pan: null,
             },
+            timbre: null,
         }).map(({ semitones }) => bass.root + semitones);
 
         expect(played).toEqual([33, 33, 33, 29, 29, 29, 36, 36, 36, 31, 31, 31]);
@@ -374,7 +376,7 @@ describe('starter blueprints', () => {
         expect(clock !== null && clock !== undefined ? (16 * 60) / clock.duration : 0).toBe(126);
     });
 
-    it('plays a chiptune under Phosphor: A, F, C and G on the triangle, the lead over it', () => {
+    it('plays a chiptune under Phosphor: A, F, C and G on the triangle, the doughnut singing over it', () => {
         const { held } = starter('starter-phosphor');
         const voices = new Map(held.voices);
         const played = (name: string) => {
@@ -396,6 +398,7 @@ describe('starter blueprints', () => {
         expect(played('arp')).toHaveLength(16);
         expect(played('lead')[0]).toEqual({ at: 0, pitch: 64 });
         expect(new Map(held.drums).get('beat')?.kit).toBe('chip');
+        expect(voices.get('lead')?.sources.timbre).toBe('donut');
     });
 
     it('sorts every starter into the gallery', () => {

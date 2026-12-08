@@ -1,3 +1,4 @@
+import type { Rings } from '../model/timbre.ts';
 import { combineLatest, of, type Observable } from 'rxjs';
 import { debounceTime, distinctUntilChanged, map, shareReplay, switchMap } from 'rxjs/operators';
 import { emptyAgenda } from '../model/agenda.ts';
@@ -213,6 +214,29 @@ export const levelsOf = ({
             distinctUntilChanged(sameDrawing),
         );
 
+    const timbreIn = (
+        store: StoreId,
+        pace$: Observable<Pace>,
+        seen: Seen,
+    ): Observable<Rings | null> =>
+        linkIn(store, 'timbre').pipe(
+            switchMap(binding =>
+                binding === null || seen.has(binding.store) || !isImageKind(binding.kind)
+                    ? of(null)
+                    : pictureFrames$(
+                          imageIn(binding.store, pace$, new Set([...seen, store])),
+                          pace$.pipe(
+                              map(({ seconds }) => seconds),
+                              distinctUntilChanged(),
+                          ),
+                      ).pipe(
+                          map(frames =>
+                              frames === null ? null : frames.map(({ rings }) => rings),
+                          ),
+                      ),
+            ),
+        );
+
     const soundingIn = (store: StoreId, pace$: Observable<Pace>, seen: Seen = NONE_SEEN) =>
         combineLatest({
             voice: voiceIn(store),
@@ -220,8 +244,9 @@ export const levelsOf = ({
             volume: drivenIn(store, 'volume', pace$, seen),
             filter: drivenIn(store, 'filter', pace$, seen),
             pan: drivenIn(store, 'pan', pace$, seen),
+            timbre: timbreIn(store, pace$, seen),
         }).pipe(
-            map(({ voice, ...waves }): Sounding => ({ voice, waves })),
+            map(({ voice, timbre, ...waves }): Sounding => ({ voice, waves, timbre })),
             distinctUntilChanged(sameSounding),
         );
 

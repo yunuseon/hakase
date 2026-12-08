@@ -127,7 +127,13 @@ const scene = (extra: readonly Process[] = []): Documents => {
                 'voice',
                 {
                     ...defaultVoice,
-                    sources: { pitch: 'store-a', volume: null, filter: null, pan: null },
+                    sources: {
+                        pitch: 'store-a',
+                        volume: null,
+                        filter: null,
+                        pan: null,
+                        timbre: null,
+                    },
                 },
             ],
         ]),
