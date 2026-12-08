@@ -64,6 +64,7 @@ const pedal = (
     kind: 'pedal',
     store,
     pedal: mix,
+    code: '',
     theme: null,
     drivers: {},
     inputs,
@@ -182,11 +183,23 @@ describe('image recipes', () => {
             hasHistory(
                 pedal('fx', [points('a')], {
                     pedal: { ...shader, kind: 'shader', code, example: null },
+                    code,
                 }),
             );
 
         expect(reading('fn picture(uv: vec2f) -> vec3f { return a(uv); }')).toBe(false);
         expect(reading('fn picture(uv: vec2f) -> vec3f { return past (uv); }')).toBe(true);
         expect(reading('fn picture(uv: vec2f) -> vec3f { return mypast(uv); }')).toBe(false);
+    });
+
+    it('compare a shader by the text it draws, so two readers of one store agree', () => {
+        const shader = defaultPedal('shader');
+        const code = 'fn picture(uv: vec2f) -> vec3f { return a(uv); }';
+        const one = pedal('fx', [points('a')], { pedal: shader, code });
+
+        expect(sameImage(one, pedal('fx', [points('a')], { pedal: shader, code: `${code}` }))).toBe(
+            true,
+        );
+        expect(sameImage(one, pedal('fx', [points('a')], { pedal: shader, code: '' }))).toBe(false);
     });
 });

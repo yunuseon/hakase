@@ -38,6 +38,7 @@ const through = (kind: 'feedback' | 'blur', input: Image): Image => ({
     kind: 'pedal',
     store: `${kind}-1`,
     pedal: defaultPedal(kind),
+    code: '',
     theme: null,
     drivers: {},
     inputs: [input],

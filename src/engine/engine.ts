@@ -38,7 +38,7 @@ import {
     type Stage,
     type TracedImage,
 } from '../image.ts';
-import { codeOf, isPicturePedal, PEDALS, type PicturePedalKind } from '../pedals.ts';
+import { isPicturePedal, PEDALS, type PicturePedalKind } from '../pedals.ts';
 import type { Size } from '../layout/frame.ts';
 import type { Rgb } from '../lib/color.ts';
 import { BUFFER, STAGE, TEXTURE } from '../lib/gpu.ts';
@@ -1006,7 +1006,7 @@ export const readyFor = (engine: Engine, image: Image, lane: string): Promise<vo
             }
 
             if (stage.kind === 'pedal' && stage.pedal.kind === 'shader') {
-                writtenOf(engine, key, stage.pedal.code);
+                writtenOf(engine, key, stage.code);
 
                 return engine.written.get(key)?.pending ?? Promise.resolve();
             }
@@ -1225,7 +1225,7 @@ const drawPedal = (
             runPass(engine, kind, into(entry.output), { ...settings, time: t }, given);
             break;
         case 'shader': {
-            const pipeline = writtenOf(engine, key, codeOf(image.pedal));
+            const pipeline = writtenOf(engine, key, image.code);
             const spare = entry.spare ?? entry.output;
 
             if (pipeline === null) {

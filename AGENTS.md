@@ -2880,11 +2880,17 @@ store input (`codeInput`, `SHADER_CODE`) that takes a `script`, and the picker
 above its text (`codeChoicesOf`: its own code, then every WGSL script, and the
 one it follows even if that has since changed language) sets the link, so
 picking is one step and shows as a wire in state mode, as a formula picked by a
-sketch would if it were a link. `writtenIn` (levels graph) swaps the followed
-text into the pedal before anyone reads it, the chain, the window's `pedal$`
-and the check alike, so an edit in the script's window repaints every Shader
-following it; a script in another language reads as a comment, which draws
-black. While it follows, the Shader's text is read-only, with an **Edit**
+sketch would if it were a link. `codeIn` (levels graph) resolves the text a
+Shader draws, a followed script's, else its example's, else its own, and every
+reader takes it from there, so an edit in the script's window repaints every
+Shader following it; a script in another language reads as a comment, which
+draws black. **A chain's recipe carries that text as `code`, beside the pedal
+as it is stored, never a pedal copied with it**: the copy (`writtenIn`, which
+the window's `pedal$` still reads) was made in every reader's subscription,
+two copies of one store never compared equal, and the engine took each reader's
+as a new recipe. With Life's doughnut switched from ASCII to Bloom, its
+32-layer field was cooked again on every frame and the patch fell to 12 fps;
+compared by text, it holds 60. While it follows, the Shader's text is read-only, with an **Edit**
 button beside Edit a copy.
 
 **Edit brings up the state's own window.** The button sends an `edit` input

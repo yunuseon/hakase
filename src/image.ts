@@ -2,7 +2,7 @@ import { sameCells } from './model/tracker.ts';
 import { DRIVES, samePanel, type Panel, type Signals } from './model/sketch/params.ts';
 import { sameOrbit, type Orbit } from './model/sketch/space.ts';
 import { sameTheme, type Theme } from './model/sketch/theme.ts';
-import { codeOf, PEDALS, valueOf, type Pedal } from './pedals.ts';
+import { PEDALS, valueOf, type Pedal } from './pedals.ts';
 import { type Driver } from './shared/curve.ts';
 import { driverAt, sameDriver } from './shared/signal.ts';
 import type { Sheet } from './shared/stroke.ts';
@@ -46,6 +46,7 @@ export type PedalImage = {
     readonly kind: 'pedal';
     readonly store: string;
     readonly pedal: Pedal;
+    readonly code: string;
     readonly theme: Theme | null;
     readonly drivers: Readonly<Record<string, Driver | null>>;
     readonly inputs: readonly Image[];
@@ -199,6 +200,7 @@ export const sameImage = (a: Image, b: Image): boolean => {
                 b.kind === 'pedal' &&
                 a.store === b.store &&
                 a.pedal === b.pedal &&
+                a.code === b.code &&
                 (a.theme === null || b.theme === null
                     ? a.theme === b.theme
                     : sameTheme(a.theme, b.theme)) &&
@@ -286,7 +288,7 @@ const READS_PAST = /\bpast\s*\(/;
 export const hasHistory = (image: Image): boolean =>
     stagesOf(image).some(stage =>
         stage.kind === 'pedal'
-            ? stage.pedal.kind === 'feedback' || READS_PAST.test(codeOf(stage.pedal))
+            ? stage.pedal.kind === 'feedback' || READS_PAST.test(stage.code)
             : stage.kind === 'points' && (stage.panel.trails > 0 || stage.drivers.trails !== null),
     );
 

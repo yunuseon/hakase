@@ -1142,7 +1142,7 @@ export const levelsOf = ({
                   distinctUntilChanged(sameImage),
               );
 
-    const writtenIn = (store: StoreId): Observable<Pedal> =>
+    const codeIn = (store: StoreId): Observable<string> =>
         combineLatest([
             pedalIn(store),
             linkIn(store, SHADER_CODE).pipe(
@@ -1152,11 +1152,15 @@ export const levelsOf = ({
                 distinctUntilChanged(),
             ),
         ]).pipe(
-            map(([pedal, followed]) => {
-                const code = followed ?? codeOf(pedal);
+            map(([pedal, followed]) => followed ?? codeOf(pedal)),
+            distinctUntilChanged(),
+        );
 
-                return pedal.kind === 'shader' && code !== pedal.code ? { ...pedal, code } : pedal;
-            }),
+    const writtenIn = (store: StoreId): Observable<Pedal> =>
+        combineLatest([pedalIn(store), codeIn(store)]).pipe(
+            map(([pedal, code]) =>
+                pedal.kind === 'shader' && code !== pedal.code ? { ...pedal, code } : pedal,
+            ),
             distinctUntilChanged(),
         );
 
@@ -1166,10 +1170,11 @@ export const levelsOf = ({
         pace$: Observable<Pace>,
         seen: ReadonlySet<StoreId>,
     ): Observable<Image> => {
-        const pedal$ = kind === 'shader' ? writtenIn(store) : pedalIn(store);
+        const pedal$ = pedalIn(store);
 
         return combineLatest({
             pedal: pedal$,
+            code: kind === 'shader' ? codeIn(store) : of(''),
             theme:
                 kind === 'colourmap' || kind === 'shader'
                     ? pedal$.pipe(
