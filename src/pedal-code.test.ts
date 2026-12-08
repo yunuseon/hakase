@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { SHADER_EXAMPLES } from './shader-examples.ts';
 import {
     builtinCode,
     codeChoicesOf,
+    codePickOf,
     codeScriptsOf,
     literal,
     OWN_CODE,
     shaderOf,
 } from './pedal-code.ts';
-import { defaultPedal, reducePedal, type Pedal } from './pedals.ts';
+import { codeOf, defaultPedal, parsePedal, reducePedal, type Pedal } from './pedals.ts';
 
 const set = (pedal: Pedal, name: string, value: number) =>
     reducePedal(pedal, { kind: 'value', name, value });
@@ -111,21 +113,80 @@ describe('the scripts a Shader can follow', () => {
         ]),
     );
 
-    it('are the WGSL scripts, after its own code', () => {
-        expect(codeChoicesOf(scripts, null)).toEqual({
-            choices: [
-                { value: OWN_CODE, label: 'its own code' },
-                { value: 'store-1', label: 'Tunnel' },
-            ],
-            current: OWN_CODE,
-            follows: null,
-        });
+    it('are its own code, the WGSL scripts, then every built-in example', () => {
+        const { choices, current, follows } = codeChoicesOf(scripts, null, null);
+
+        expect(choices.slice(0, 2)).toEqual([
+            { value: OWN_CODE, label: 'its own code' },
+            { value: 'store-1', label: 'Tunnel' },
+        ]);
+        expect(choices).toContainEqual({ value: 'example:ascii', label: 'example · ASCII' });
+        expect(current).toBe(OWN_CODE);
+        expect(follows).toBeNull();
     });
 
-    it('keep the one it follows even once it is no longer WGSL', () => {
-        const chosen = codeChoicesOf(scripts, 'store-2');
+    it('keep the script it follows even once it is no longer WGSL', () => {
+        const chosen = codeChoicesOf(scripts, 'store-2', null);
 
-        expect(chosen.choices.map(({ value }) => value)).toEqual([OWN_CODE, 'store-1', 'store-2']);
-        expect(chosen.follows).toBe('Melody');
+        expect(chosen.choices.map(({ value }) => value).slice(0, 3)).toEqual([
+            OWN_CODE,
+            'store-1',
+            'store-2',
+        ]);
+        expect(chosen.follows).toEqual({ kind: 'script', name: 'Melody' });
+    });
+
+    it('say which example it follows', () => {
+        const chosen = codeChoicesOf(scripts, null, 'crt');
+
+        expect(chosen.current).toBe('example:crt');
+        expect(chosen.follows).toEqual({ kind: 'example', name: 'CRT' });
+    });
+
+    it('read a pick back as own code, an example or a script', () => {
+        expect(codePickOf(OWN_CODE)).toEqual({ kind: 'own' });
+        expect(codePickOf('example:glitch')).toEqual({ kind: 'example', example: 'glitch' });
+        expect(codePickOf('example:nothing')).toEqual({ kind: 'script', store: 'example:nothing' });
+        expect(codePickOf('store-1')).toEqual({ kind: 'script', store: 'store-1' });
+    });
+});
+
+describe('a Shader that follows an example', () => {
+    const shader = defaultPedal('shader');
+    const following = reducePedal(
+        reducePedal(shader, { kind: 'source', param: 'code', source: 'store-1' }),
+        { kind: 'example', example: 'ascii' },
+    );
+
+    it('draws the example and lets go of any script, keeping its own code', () => {
+        expect(codeOf(following)).toBe(SHADER_EXAMPLES.ascii.code);
+        expect(following.sources['code']).toBeNull();
+        expect(following.kind === 'shader' && following.code).toBe(codeOf(shader));
+    });
+
+    it('does not take typing while it follows, and a copy makes it its own', () => {
+        expect(reducePedal(following, { kind: 'code', code: 'typed' })).toBe(following);
+
+        const copied = reducePedal(following, { kind: 'own', code: 'copied' });
+
+        expect(codeOf(copied)).toBe('copied');
+        expect(copied.kind === 'shader' && copied.example).toBeNull();
+    });
+
+    it('lets go of the example when a script is followed', () => {
+        const scripted = reducePedal(following, {
+            kind: 'source',
+            param: 'code',
+            source: 'store-1',
+        });
+
+        expect(scripted.kind === 'shader' && scripted.example).toBeNull();
+    });
+
+    it('is read back from storage, and an unknown example is dropped', () => {
+        expect(parsePedal('shader', following)).toEqual(following);
+        expect(parsePedal('shader', { ...following, example: 'nothing' })).toMatchObject({
+            example: null,
+        });
     });
 });

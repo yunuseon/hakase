@@ -2816,10 +2816,24 @@ blueprints are the pedals' own.
   whenever the code wants it; a shader whose code calls `past(` has history
   (`hasHistory`), so an export warms its loop first.
 - Its window is the pedal window with a code area and the error under it, and
-  thirteen examples in its ⋯ (Swirl, Trails, Colour split, Wipe, Edges, Plasma,
-  Tunnel, Prism trails, Bloom, CRT, ASCII, Glitch and Dither),
-  each `.wgsl` under `src/shader-examples/` and loaded as one `code` command,
-  so one ⌘Z takes it back.
+  a **code** picker above it, the one place its code comes from (below); the
+  thirteen built-in examples (Swirl, Trails, Colour split, Wipe, Edges, Plasma,
+  Tunnel, Prism trails, Bloom, CRT, ASCII, Glitch and Dither) are each a
+  `.wgsl` under `src/shader-examples/`.
+
+**The code picker is the one place a Shader's code comes from**: its own
+code, a WGSL script, or a built-in example. It replaced a ⋯ menu of "Start
+from …" that pasted an example in, which made two places that put code into a
+Shader, one copying and one linking, with the examples in neither list. A
+followed example is a field of the document (`example`, set by the `example`
+command, which lets go of any script, as linking a script lets go of the
+example), and `codeOf` reads the example's text in its place, so the starters
+that follow one get its improvements. Its own `code` is kept underneath
+whatever it follows, and typing is refused while it follows anything.
+**Edit a copy** (`own`, one step) makes the followed text its own code and lets
+go, which is how an example is tweaked: two clicks where Start from was one,
+the price of one picker. A choice is read back by `codePickOf`; examples are
+listed after the scripts as `example · ASCII`, since the select has no groups.
 
 **A Shader can follow a script.** A script's fifth mode is `wgsl`, which is
 never run: it is code kept by name for Shaders to draw. A Shader's `code` is a
@@ -2832,7 +2846,7 @@ text into the pedal before anyone reads it, the chain, the window's `pedal$`
 and the check alike, so an edit in the script's window repaints every Shader
 following it; a script in another language reads as a comment, which draws
 black. While it follows, the Shader's text is read-only, with an **Edit**
-button; its own `code` is kept for when it is let go.
+button beside Edit a copy.
 
 **Edit brings up the state's own window.** The button sends an `edit` input
 naming the state, and `editTarget` (`workspace.ts`, pure) decides: a window

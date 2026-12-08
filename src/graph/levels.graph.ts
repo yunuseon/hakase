@@ -50,6 +50,7 @@ import { isImageKind, progressBinding, SOURCES, type Follow } from '../inputs.ts
 import { NONE, sameImage, type Image } from '../image.ts';
 import { sourceOf } from '../library.ts';
 import {
+    codeOf,
     defaultPedal,
     isPedalKind,
     isPicturePedal,
@@ -1006,11 +1007,11 @@ export const levelsOf = ({
                 distinctUntilChanged(),
             ),
         ]).pipe(
-            map(([pedal, code]) =>
-                pedal.kind === 'shader' && code !== null && code !== pedal.code
-                    ? { ...pedal, code }
-                    : pedal,
-            ),
+            map(([pedal, followed]) => {
+                const code = followed ?? codeOf(pedal);
+
+                return pedal.kind === 'shader' && code !== pedal.code ? { ...pedal, code } : pedal;
+            }),
             distinctUntilChanged(),
         );
 

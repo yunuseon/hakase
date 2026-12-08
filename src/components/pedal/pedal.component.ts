@@ -4,7 +4,7 @@ import { html } from 'lit-html';
 import { merge, type Observable } from 'rxjs';
 import { debounceTime, map, mergeMap, tap } from 'rxjs/operators';
 import { ref } from 'lit-html/directives/ref.js';
-import { displayValue, renderView, type RenderView } from '../../lib/lit.ts';
+import { displayValue, renderView, withValue, type RenderView } from '../../lib/lit.ts';
 import { styleSheet } from '../../lib/dom.ts';
 import { fromElementEvent$ } from '../../lib/rx.ts';
 import { controlsSheet, whys$ } from '../../shared/ui/controls.component.ts';
@@ -51,16 +51,31 @@ const TEMPLATE = (view: PedalView) =>
                               )}</hks-select
                           >
                       </label>
-                      <p class="follows" ?hidden=${view.code.from.follows === null} data-detail>
-                          Follows the script ${view.code.from.follows}.
-                          <button
-                              type="button"
-                              class="ui-button"
-                              data-edit=${view.code.from.current}
-                          >
-                              ${Icon(ICONS.edit)} Edit
-                          </button>
-                      </p>
+                      ${withValue(
+                          view.code.from.follows,
+                          follows =>
+                              html`<p class="follows" data-detail>
+                                  ${
+                                      follows.kind === 'script'
+                                          ? `Follows the script ${follows.name}.`
+                                          : `Follows the example ${follows.name}.`
+                                  }
+                                  ${
+                                      follows.kind === 'script'
+                                          ? html`<button
+                                                type="button"
+                                                class="ui-button"
+                                                data-edit=${view.code?.from.current ?? ''}
+                                            >
+                                                ${Icon(ICONS.edit)} Edit
+                                            </button>`
+                                          : null
+                                  }
+                                  <button type="button" class="ui-button" data-copy-code>
+                                      ${Icon(ICONS.fork)} Edit a copy
+                                  </button>
+                              </p>`,
+                      )}
                       <textarea
                           class="ui-field source"
                           ?readonly=${view.code.from.follows !== null}
@@ -85,6 +100,7 @@ export class HksPedal extends HTMLElement {
     readonly codes$: Observable<string>;
     readonly sources$: Observable<string>;
     readonly edits$: Observable<string>;
+    readonly copies$: Observable<void>;
 
     private readonly rendering: RenderView<PedalView>;
     private readonly shadow: ShadowRoot;
@@ -109,6 +125,13 @@ export class HksPedal extends HTMLElement {
 
                 return store === null || store === undefined ? [] : [store];
             }),
+        );
+        this.copies$ = fromElementEvent$(root, 'click').pipe(
+            mergeMap(({ target }) =>
+                target instanceof Element && target.closest('[data-copy-code]') !== null
+                    ? [undefined]
+                    : [],
+            ),
         );
         this.codes$ = fromElementEvent$(root, 'input').pipe(
             mergeMap(({ target }) => (target instanceof HTMLTextAreaElement ? [target.value] : [])),

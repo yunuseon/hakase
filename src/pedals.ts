@@ -1,4 +1,4 @@
-import swirl from './shader-examples/swirl.wgsl?raw';
+import { isShaderExample, SHADER_EXAMPLES, type ShaderExample } from './shader-examples.ts';
 import { themes } from './model/sketch/themes/registry.ts';
 
 const PICTURE_PEDAL_KINDS = [
@@ -237,11 +237,23 @@ type PedalCore = {
 
 export type Pedal =
     | (PedalCore & { readonly kind: Exclude<PedalKind, 'shader'> })
-    | (PedalCore & { readonly kind: 'shader'; readonly code: string });
+    | (PedalCore & {
+          readonly kind: 'shader';
+          readonly code: string;
+          readonly example: ShaderExample | null;
+      });
 
-export const DEFAULT_PEDAL_CODE = swirl;
+export const DEFAULT_PEDAL_CODE = SHADER_EXAMPLES.swirl.code;
 
-export const codeOf = (pedal: Pedal): string => (pedal.kind === 'shader' ? pedal.code : '');
+export const codeOf = (pedal: Pedal): string =>
+    pedal.kind !== 'shader'
+        ? ''
+        : pedal.example === null
+          ? pedal.code
+          : SHADER_EXAMPLES[pedal.example].code;
+
+export const exampleOf = (pedal: Pedal): ShaderExample | null =>
+    pedal.kind === 'shader' ? pedal.example : null;
 
 export const SHADER_CODE = 'code';
 
@@ -259,7 +271,7 @@ const coreOf = (kind: PedalKind): PedalCore => ({
 
 export const defaultPedal = (kind: PedalKind): Pedal =>
     kind === 'shader'
-        ? { kind, ...coreOf(kind), code: DEFAULT_PEDAL_CODE }
+        ? { kind, ...coreOf(kind), code: DEFAULT_PEDAL_CODE, example: null }
         : { kind, ...coreOf(kind) };
 
 // Read by entry, never record[name]: a name from storage could be "constructor", which every object has.
@@ -292,7 +304,9 @@ export type PedalCommand =
     | { readonly kind: 'value'; readonly name: string; readonly value: number }
     | { readonly kind: 'choice'; readonly choice: string }
     | { readonly kind: 'source'; readonly param: string; readonly source: string | null }
-    | { readonly kind: 'code'; readonly code: string };
+    | { readonly kind: 'code'; readonly code: string }
+    | { readonly kind: 'example'; readonly example: ShaderExample | null }
+    | { readonly kind: 'own'; readonly code: string };
 
 export const reducePedal = (pedal: Pedal, command: PedalCommand): Pedal => {
     switch (command.kind) {
@@ -314,15 +328,47 @@ export const reducePedal = (pedal: Pedal, command: PedalCommand): Pedal => {
                 !PEDALS[pedal.kind].choices.some(choice => choice === command.choice)
                 ? pedal
                 : { ...pedal, choice: command.choice };
-        case 'source':
-            return !paramsOf(pedal.kind).includes(command.param) ||
+        case 'source': {
+            if (
+                !paramsOf(pedal.kind).includes(command.param) ||
                 sourceOf(pedal, command.param) === command.source
-                ? pedal
-                : { ...pedal, sources: { ...pedal.sources, [command.param]: command.source } };
+            ) {
+                return pedal;
+            }
+
+            const sources = { ...pedal.sources, [command.param]: command.source };
+
+            return pedal.kind === 'shader' &&
+                command.param === SHADER_CODE &&
+                command.source !== null
+                ? { ...pedal, sources, example: null }
+                : { ...pedal, sources };
+        }
         case 'code':
-            return pedal.kind !== 'shader' || pedal.code === command.code
+            return pedal.kind !== 'shader' || pedal.example !== null || pedal.code === command.code
                 ? pedal
                 : { ...pedal, code: command.code };
+        case 'example':
+            return pedal.kind !== 'shader' ||
+                (pedal.example === command.example && sourceOf(pedal, SHADER_CODE) === null)
+                ? pedal
+                : {
+                      ...pedal,
+                      example: command.example,
+                      sources: { ...pedal.sources, [SHADER_CODE]: null },
+                  };
+        case 'own':
+            return pedal.kind !== 'shader' ||
+                (pedal.example === null &&
+                    sourceOf(pedal, SHADER_CODE) === null &&
+                    pedal.code === command.code)
+                ? pedal
+                : {
+                      ...pedal,
+                      code: command.code,
+                      example: null,
+                      sources: { ...pedal.sources, [SHADER_CODE]: null },
+                  };
     }
 };
 
@@ -337,6 +383,7 @@ export const parsePedal = (kind: PedalKind, value: unknown): Pedal => {
     const choice = entry(value, 'choice');
     const sources = entry(value, 'sources');
     const code = entry(value, 'code');
+    const example = entry(value, 'example');
     const core: PedalCore = {
         values: Object.fromEntries(
             PEDALS[kind].knobs.map(spec => {
@@ -370,7 +417,12 @@ export const parsePedal = (kind: PedalKind, value: unknown): Pedal => {
     };
 
     return kind === 'shader'
-        ? { kind, ...core, code: typeof code === 'string' ? code : DEFAULT_PEDAL_CODE }
+        ? {
+              kind,
+              ...core,
+              code: typeof code === 'string' ? code : DEFAULT_PEDAL_CODE,
+              example: isShaderExample(example) ? example : null,
+          }
         : { kind, ...core };
 };
 

@@ -639,6 +639,7 @@ export const PATCHES = {
                             ...pedal('shader', { k1: 0.25, k3: 0.45 }, { a: 'lines', k2: 'swing' }),
                             kind: 'shader',
                             code: SHADER_EXAMPLES.tunnel.code,
+                            example: 'tunnel',
                         },
                     ],
                     [
@@ -647,6 +648,7 @@ export const PATCHES = {
                             ...pedal('shader', { k1: 0.75, k2: 0.5, k3: 0.35 }, { a: 'tunnel' }),
                             kind: 'shader',
                             code: SHADER_EXAMPLES.prism.code,
+                            example: 'prism',
                         },
                     ],
                     [
@@ -659,6 +661,7 @@ export const PATCHES = {
                             ),
                             kind: 'shader',
                             code: SHADER_EXAMPLES.bloom.code,
+                            example: 'bloom',
                         },
                     ],
                     [
@@ -671,6 +674,7 @@ export const PATCHES = {
                             ),
                             kind: 'shader',
                             code: SHADER_EXAMPLES.crt.code,
+                            example: 'crt',
                         },
                     ],
                 ],
@@ -773,6 +777,7 @@ export const PATCHES = {
                             ),
                             kind: 'shader',
                             code: SHADER_EXAMPLES.ascii.code,
+                            example: 'ascii',
                         },
                     ],
                     [
@@ -785,6 +790,7 @@ export const PATCHES = {
                             ),
                             kind: 'shader',
                             code: SHADER_EXAMPLES.glitch.code,
+                            example: 'glitch',
                         },
                     ],
                     [
@@ -793,6 +799,7 @@ export const PATCHES = {
                             ...pedal('shader', { k1: 0.4, k3: 0.25 }, { a: 'glitch', k2: 'hum' }),
                             kind: 'shader',
                             code: SHADER_EXAMPLES.bloom.code,
+                            example: 'bloom',
                         },
                     ],
                     [
@@ -805,6 +812,7 @@ export const PATCHES = {
                             ),
                             kind: 'shader',
                             code: SHADER_EXAMPLES.crt.code,
+                            example: 'crt',
                         },
                     ],
                 ],
@@ -880,6 +888,7 @@ export const PATCHES = {
                             ...pedal('shader', { k1: 0.7, k2: 0.6, k3: 0.55 }, { a: 'slime' }),
                             kind: 'shader',
                             code: SHADER_EXAMPLES.trails.code,
+                            example: 'trails',
                         },
                     ],
                 ],

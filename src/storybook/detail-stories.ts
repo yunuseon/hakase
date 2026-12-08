@@ -352,6 +352,7 @@ export const detailStories: readonly Story[] = [
                                   from: codeChoicesOf(
                                       [{ id: 'store-7', name: 'Tunnel', wgsl: true }],
                                       null,
+                                      null,
                                   ),
                               }
                             : null,

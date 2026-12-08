@@ -23,7 +23,10 @@ export type PedalView = {
         readonly from: {
             readonly choices: readonly { readonly value: string; readonly label: string }[];
             readonly current: string;
-            readonly follows: string | null;
+            readonly follows: {
+                readonly kind: 'script' | 'example';
+                readonly name: string;
+            } | null;
         };
     } | null;
 };

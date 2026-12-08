@@ -14,12 +14,19 @@ import { pedalChangeOf, pedalSections, type PedalView } from '../components/peda
 import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
 import { PRESENT, presentMenu } from '../shared/present.ts';
 import { view$ } from '../engine/view.ts';
-import { codeOf, PEDALS, SHADER_CODE, sourceOf, valueOf, type PedalKind } from '../pedals.ts';
+import {
+    codeOf,
+    exampleOf,
+    PEDALS,
+    SHADER_CODE,
+    sourceOf,
+    valueOf,
+    type PedalKind,
+} from '../pedals.ts';
 import { knobLabelsOf } from '../components/sketch/gpu/sketch-program.ts';
 import { shaderChecked$ } from '../engine/view.ts';
-import { shaderExampleOf, shaderMenu } from '../shader-examples.ts';
 import { surfacing$ } from '../surfacing.ts';
-import { codeChoicesOf, isEffectKind, OWN_CODE } from '../pedal-code.ts';
+import { codeChoicesOf, codePickOf, isEffectKind } from '../pedal-code.ts';
 import type { MenuGroup } from '../shared/menu.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
@@ -135,6 +142,7 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                                           from: codeChoicesOf(
                                               from,
                                               sourceOf(document, SHADER_CODE),
+                                              exampleOf(document),
                                           ),
                                       },
                         })),
@@ -168,7 +176,7 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                             .connect$(
                                 of(
                                     writes
-                                        ? [...shaderMenu(spec.icon), presentMenu]
+                                        ? [presentMenu]
                                         : isEffectKind(kind)
                                           ? [asShaderMenu, presentMenu]
                                           : [presentMenu],
@@ -176,20 +184,27 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                                 'picture actions',
                             )
                             .pipe(ignoreElements()),
-                        merge(
-                            pedal.codes$,
-                            menu.picks$.pipe(
-                                mergeMap(({ id }) => {
-                                    const code = shaderExampleOf(id);
-
-                                    return code === null ? [] : [code];
-                                }),
-                            ),
-                        ).pipe(
+                        pedal.codes$.pipe(
                             map((code): AppInput => ({
                                 kind: 'pedal',
                                 command: { kind: 'code', code },
                             })),
+                        ),
+                        pedal.copies$.pipe(
+                            withLatestFrom(pedalView$),
+                            mergeMap(([, view]) =>
+                                view.code === null
+                                    ? []
+                                    : [
+                                          {
+                                              kind: 'pedal' as const,
+                                              command: {
+                                                  kind: 'own' as const,
+                                                  code: view.code.text,
+                                              },
+                                          },
+                                      ],
+                            ),
                         ),
                         surfacing$(properties, pedalView$.pipe(map(pedalSections))),
                         merge(properties.changes$, told$).pipe(
@@ -202,12 +217,25 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                         ),
                         pedal.sources$.pipe(
                             withLatestFrom(store$),
-                            map(([source, store]): AppInput => ({
-                                kind: 'modulate',
-                                store,
-                                param: SHADER_CODE,
-                                source: source === OWN_CODE ? null : source,
-                            })),
+                            map(([value, store]): AppInput => {
+                                const pick = codePickOf(value);
+
+                                return pick.kind === 'script'
+                                    ? {
+                                          kind: 'modulate',
+                                          store,
+                                          param: SHADER_CODE,
+                                          source: pick.store,
+                                      }
+                                    : {
+                                          kind: 'pedal',
+                                          command: {
+                                              kind: 'example',
+                                              example:
+                                                  pick.kind === 'example' ? pick.example : null,
+                                          },
+                                      };
+                            }),
                         ),
                         pedal.whys$.pipe(map((input): AppInput => ({ kind: 'why', input }))),
                         pedal.edits$.pipe(map((store): AppInput => ({ kind: 'edit', store }))),

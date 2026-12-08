@@ -1,3 +1,4 @@
+import { SHADER_EXAMPLES } from './shader-examples.ts';
 import type { Appearance } from './appearance.ts';
 import type { AppearanceName } from './appearances.ts';
 import type { Aspect } from './model/sketch/export.ts';
@@ -1537,6 +1538,14 @@ const labelOfDocument = (action: DocumentAction, before: Documents): string => {
             return `Drew wires as ${action.wires}`;
         case 'room':
             return `Set the room's ${action.field}`;
+        case 'pedals':
+            return action.command.kind === 'example'
+                ? action.command.example === null
+                    ? `Set ${storeName(before.registry, action.store)} to its own code`
+                    : `Set ${storeName(before.registry, action.store)} to follow the example ${SHADER_EXAMPLES[action.command.example].label}`
+                : action.command.kind === 'own'
+                  ? `Made a copy of ${storeName(before.registry, action.store)}'s code its own`
+                  : `Edited ${TITLES[action.kind]} ${storeName(before.registry, action.store)}`;
         default:
             return `Edited ${TITLES[action.kind]} ${storeName(before.registry, action.store)}`;
     }

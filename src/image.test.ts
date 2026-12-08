@@ -179,7 +179,11 @@ describe('image recipes', () => {
     it('remember the past only for a shader whose code reads it', () => {
         const shader = defaultPedal('shader');
         const reading = (code: string) =>
-            hasHistory(pedal('fx', [points('a')], { pedal: { ...shader, kind: 'shader', code } }));
+            hasHistory(
+                pedal('fx', [points('a')], {
+                    pedal: { ...shader, kind: 'shader', code, example: null },
+                }),
+            );
 
         expect(reading('fn picture(uv: vec2f) -> vec3f { return a(uv); }')).toBe(false);
         expect(reading('fn picture(uv: vec2f) -> vec3f { return past (uv); }')).toBe(true);

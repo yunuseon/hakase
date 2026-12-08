@@ -1,5 +1,11 @@
 import type { Script } from './model/script.ts';
 import type { StoreEntry, StoreId } from './stores.ts';
+import {
+    isShaderExample,
+    SHADER_EXAMPLE_NAMES,
+    SHADER_EXAMPLES,
+    type ShaderExample,
+} from './shader-examples.ts';
 import blur from './pedal-effects/blur.wgsl?raw';
 import colourmap from './pedal-effects/colourmap.wgsl?raw';
 import feedback from './pedal-effects/feedback.wgsl?raw';
@@ -102,6 +108,7 @@ export const shaderOf = (pedal: Pedal): Pedal | null => {
 
     return {
         kind: 'shader',
+        example: null,
         values: {
             ...base.values,
             ...Object.fromEntries(knobs.flatMap(({ value }) => (value === null ? [] : [value]))),
@@ -142,19 +149,49 @@ export const sameCodeScripts = (a: readonly CodeScript[], b: readonly CodeScript
 export type CodeChoices = {
     readonly choices: readonly { readonly value: string; readonly label: string }[];
     readonly current: string;
-    readonly follows: string | null;
+    readonly follows: { readonly kind: 'script' | 'example'; readonly name: string } | null;
+};
+
+const EXAMPLE = 'example:';
+
+export type CodePick =
+    | { readonly kind: 'own' }
+    | { readonly kind: 'example'; readonly example: ShaderExample }
+    | { readonly kind: 'script'; readonly store: StoreId };
+
+export const codePickOf = (value: string): CodePick => {
+    const example = value.startsWith(EXAMPLE) ? value.slice(EXAMPLE.length) : null;
+
+    return value === OWN_CODE
+        ? { kind: 'own' }
+        : isShaderExample(example)
+          ? { kind: 'example', example }
+          : { kind: 'script', store: value };
 };
 
 export const codeChoicesOf = (
     scripts: readonly CodeScript[],
     current: StoreId | null,
+    example: ShaderExample | null,
 ): CodeChoices => ({
     choices: [
         { value: OWN_CODE, label: 'its own code' },
         ...scripts
             .filter(({ id, wgsl }) => wgsl || id === current)
             .map(({ id, name }) => ({ value: id, label: name })),
+        ...SHADER_EXAMPLE_NAMES.map(name => ({
+            value: `${EXAMPLE}${name}`,
+            label: `example · ${SHADER_EXAMPLES[name].label}`,
+        })),
     ],
-    current: current ?? OWN_CODE,
-    follows: current === null ? null : (scripts.find(({ id }) => id === current)?.name ?? current),
+    current: current ?? (example === null ? OWN_CODE : `${EXAMPLE}${example}`),
+    follows:
+        current !== null
+            ? {
+                  kind: 'script',
+                  name: scripts.find(({ id }) => id === current)?.name ?? current,
+              }
+            : example !== null
+              ? { kind: 'example', name: SHADER_EXAMPLES[example].label }
+              : null,
 });
