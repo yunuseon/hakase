@@ -1993,6 +1993,12 @@ menu inside the window (above) listing the program's stores with how many window
 unused stores, and two icons in its header: **+** for a new empty store and
 a **fork** (a branch) for continuing on a copy of this one. The icons carry a
 `title` and an `aria-label`, because a glyph alone does not say which is which.
+**A state reads like a file.** The list opens with what kind of states they
+are (`picture states`, the program's port type, once, since every row shares
+it), and under each name a quiet line says what it reads and what reads it
+(`← Donut, Zoom · → Glitch`, `stateDetail`, from the links and the windows'
+follows, two names a side and then a count), so two states of one name, as a
+blueprint placed twice leaves, can be told apart by where they sit.
 **The current store's name is an input in its own row**: switching to it would
 do nothing, so a click there renames instead, Enter commits and Escape puts the
 old name back before the blur, so the blur changes nothing. The list is not

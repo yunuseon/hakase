@@ -242,6 +242,9 @@ const dataOf = (target: EventTarget | null, key: string): string | undefined =>
     (target instanceof Element ? target.closest(`[data-${key}]`) : null)?.getAttribute(
         `data-${key}`,
     ) ?? undefined;
+const detailOf = (detail: string | undefined) =>
+    withValue(detail, text => html`<span class="detail" title=${text}>${text}</span>`);
+
 const usersLabel = (users: number): string =>
     users === 0 ? 'unused' : users === 1 ? '1 window' : `${users} windows`;
 type SwitchRender = {
@@ -250,7 +253,7 @@ type SwitchRender = {
 };
 type FollowRender = { readonly follows: readonly FollowGroup[]; readonly expanded: string | null };
 const StoreOptions = (options: readonly StoreOption[]) =>
-    repeat(
+    html`${withValue(options[0]?.type, type => html`<li class="kind">${type} states</li>`)}${repeat(
         options.map(option => option.id),
         item => item,
         id =>
@@ -285,7 +288,8 @@ const StoreOptions = (options: readonly StoreOption[]) =>
                                                 }
                                             }
                                         })}
-                                    /><span class="users">${usersLabel(option.users)}</span>
+                                    /><span class="users">${usersLabel(option.users)}</span
+                                    >${detailOf(option.detail)}
                                 </div>`,
                             () =>
                                 html`<button type="button" class="pick" data-bind=${ifDefined(id)}>
@@ -294,12 +298,13 @@ const StoreOptions = (options: readonly StoreOption[]) =>
                                         style=${styleMap({ '--store': option.colour })}
                                     ></span
                                     ><span class="option-name">${option.name}</span
-                                    ><span class="users">${usersLabel(option.users)}</span>
+                                    ><span class="users">${usersLabel(option.users)}</span
+                                    >${detailOf(option.detail)}
                                 </button>`,
                         )}${when(option.users === 0, () => html`<button type="button" class="remove" data-remove=${ifDefined(id)} aria-label=${ifDefined(`delete ${option.name}`)}>×</button>`)}
                     </li>`,
             ),
-    );
+    )}`;
 const FollowOptions = (state: FollowRender) =>
     when(
         state.follows.length > 0,

@@ -1,3 +1,5 @@
+import { madeBy } from '../inputs.ts';
+import { stateDetail } from '../state-detail.ts';
 import { combineLatest, EMPTY, of, type Observable } from 'rxjs';
 import {
     distinctUntilChanged,
@@ -61,7 +63,8 @@ const sameOptions = (a: readonly StoreOption[] | null, b: readonly StoreOption[]
                 option.name === other.name &&
                 option.users === other.users &&
                 option.current === other.current &&
-                option.kept === other.kept
+                option.kept === other.kept &&
+                option.detail === other.detail
             );
         }));
 
@@ -193,8 +196,8 @@ export const windowsOf = ({
     const storeOptions$ = ({ id, program }: Process): Observable<readonly StoreOption[] | null> =>
         HOLDING[program] === null
             ? of(null)
-            : structure$.pipe(
-                  map(({ processes, stores }) => {
+            : combineLatest([structure$, links$.pipe(map(({ linked }) => linked))]).pipe(
+                  map(([{ processes, stores }, linked]) => {
                       const current = processes.find(process => process.id === id)?.store;
 
                       return stores
@@ -206,6 +209,8 @@ export const windowsOf = ({
                               users: usersOf(processes, store.id),
                               current: store.id === current,
                               kept: store.kept,
+                              detail: stateDetail(store.id, stores, processes, linked),
+                              type: madeBy(program) ?? program,
                           }));
                   }),
                   distinctUntilChanged(sameOptions),

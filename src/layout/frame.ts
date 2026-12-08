@@ -35,6 +35,8 @@ export type StoreOption = {
     readonly users: number;
     readonly current: boolean;
     readonly kept: boolean;
+    readonly detail?: string;
+    readonly type?: string;
 };
 
 export type FollowGroup = {
