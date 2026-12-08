@@ -398,6 +398,7 @@ describe('a picture converter', () => {
             'particles',
             'flock',
             'mould',
+            'life',
             'tracker',
             'colourmap',
             'kaleido',
