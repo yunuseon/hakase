@@ -120,7 +120,7 @@ describe('the scripts a Shader can follow', () => {
             { value: OWN_CODE, label: 'its own code' },
             { value: 'store-1', label: 'Tunnel' },
         ]);
-        expect(choices).toContainEqual({ value: 'example:ascii', label: 'example · ASCII' });
+        expect(choices).toContainEqual({ value: 'example:ascii', label: 'ASCII' });
         expect(current).toBe(OWN_CODE);
         expect(follows).toBeNull();
     });

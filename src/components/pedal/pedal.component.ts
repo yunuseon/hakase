@@ -58,7 +58,7 @@ const TEMPLATE = (view: PedalView) =>
                                   ${
                                       follows.kind === 'script'
                                           ? `Follows the script ${follows.name}.`
-                                          : `Follows the example ${follows.name}.`
+                                          : `Follows the built-in ${follows.name}.`
                                   }
                                   ${
                                       follows.kind === 'script'

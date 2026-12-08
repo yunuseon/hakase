@@ -2833,7 +2833,8 @@ whatever it follows, and typing is refused while it follows anything.
 **Edit a copy** (`own`, one step) makes the followed text its own code and lets
 go, which is how an example is tweaked: two clicks where Start from was one,
 the price of one picker. A choice is read back by `codePickOf`; examples are
-listed after the scripts as `example · ASCII`, since the select has no groups.
+listed after the scripts by their names alone, and the line under the picker
+says which kind it follows ("Follows the built-in CRT.").
 
 **A Shader can follow a script.** A script's fifth mode is `wgsl`, which is
 never run: it is code kept by name for Shaders to draw. A Shader's `code` is a

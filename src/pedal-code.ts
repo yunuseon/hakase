@@ -181,7 +181,7 @@ export const codeChoicesOf = (
             .map(({ id, name }) => ({ value: id, label: name })),
         ...SHADER_EXAMPLE_NAMES.map(name => ({
             value: `${EXAMPLE}${name}`,
-            label: `example · ${SHADER_EXAMPLES[name].label}`,
+            label: SHADER_EXAMPLES[name].label,
         })),
     ],
     current: current ?? (example === null ? OWN_CODE : `${EXAMPLE}${example}`),
