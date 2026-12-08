@@ -261,6 +261,7 @@ export const programDemo = (
                           kind: 'tracker',
                           store: 'storybook-tracker',
                           rows: tracker.rows,
+                          repeat: tracker.repeat,
                           theme: themes[tracker.theme],
                           cells: cellsOf(DEMO_LANES, tracker.rows),
                       })),

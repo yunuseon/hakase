@@ -1047,6 +1047,10 @@ export const levelsOf = ({
                 map(({ rows }) => rows),
                 distinctUntilChanged(),
             ),
+            repeat: tracker$.pipe(
+                map(({ repeat }) => repeat),
+                distinctUntilChanged(),
+            ),
             theme: tracker$.pipe(
                 map(({ theme }) => theme),
                 distinctUntilChanged(),
@@ -1055,10 +1059,11 @@ export const levelsOf = ({
             ),
             lanes: combineLatest(TRACKER_CHANNELS.map(param => laneIn(store, param, pace$, seen))),
         }).pipe(
-            map(({ rows, theme, lanes }): Image => ({
+            map(({ rows, repeat, theme, lanes }): Image => ({
                 kind: 'tracker',
                 store,
                 rows,
+                repeat,
                 theme,
                 cells: cellsOf(lanes, rows),
             })),

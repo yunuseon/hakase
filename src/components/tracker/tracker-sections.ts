@@ -1,5 +1,7 @@
 import {
+    isTrackerRepeat,
     isTrackerRows,
+    TRACKER_REPEATS,
     TRACKER_ROWS,
     type Tracker,
     type TrackerCommand,
@@ -19,6 +21,17 @@ export const trackerSections = (tracker: Tracker): readonly Section[] => [
         },
         {
             kind: 'choice',
+            id: 'repeat',
+            label: 'repeat',
+            value: String(tracker.repeat),
+            options: TRACKER_REPEATS.map(repeat => ({
+                value: String(repeat),
+                label: `×${repeat}`,
+            })),
+            hint: 'how many times the pattern plays in a loop of the clock it is read on',
+        },
+        {
+            kind: 'choice',
             id: 'theme',
             label: 'theme',
             value: tracker.theme,
@@ -35,6 +48,11 @@ export const trackerCommandOf = ({ id, value }: PropertyChange): TrackerCommand[
             const rows = Number(text);
 
             return isTrackerRows(rows) ? [{ kind: 'rows', rows }] : [];
+        }
+        case 'repeat': {
+            const repeat = Number(text);
+
+            return isTrackerRepeat(repeat) ? [{ kind: 'repeat', repeat }] : [];
         }
         case 'theme':
             return isThemeName(text) ? [{ kind: 'theme', theme: text }] : [];

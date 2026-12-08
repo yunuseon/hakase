@@ -11,6 +11,7 @@ import crt from './shader-examples/crt.wgsl?raw';
 import ascii from './shader-examples/ascii.wgsl?raw';
 import glitch from './shader-examples/glitch.wgsl?raw';
 import dither from './shader-examples/dither.wgsl?raw';
+import scroller from './shader-examples/scroller.wgsl?raw';
 
 export const SHADER_EXAMPLES = {
     swirl: { label: 'Swirl', code: swirl },
@@ -26,6 +27,7 @@ export const SHADER_EXAMPLES = {
     ascii: { label: 'ASCII', code: ascii },
     glitch: { label: 'Glitch', code: glitch },
     dither: { label: 'Dither', code: dither },
+    scroller: { label: 'Scroller', code: scroller },
 } as const;
 
 export type ShaderExample = keyof typeof SHADER_EXAMPLES;
@@ -44,6 +46,7 @@ export const SHADER_EXAMPLE_NAMES = [
     'ascii',
     'glitch',
     'dither',
+    'scroller',
 ] as const satisfies readonly ShaderExample[];
 
 export const isShaderExample = (name: unknown): name is ShaderExample =>

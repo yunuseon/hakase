@@ -6,6 +6,11 @@ type TrackerRows = (typeof TRACKER_ROWS)[number];
 export const isTrackerRows = (value: number): value is TrackerRows =>
     TRACKER_ROWS.some(rows => rows === value);
 
+export const TRACKER_REPEATS = [1, 2, 4] as const;
+type TrackerRepeat = (typeof TRACKER_REPEATS)[number];
+export const isTrackerRepeat = (value: number): value is TrackerRepeat =>
+    TRACKER_REPEATS.some(repeat => repeat === value);
+
 export const TRACKER_CHANNELS = ['a', 'b', 'c', 'd'] as const;
 type TrackerChannel = (typeof TRACKER_CHANNELS)[number];
 export const isTrackerSource = (value: string): value is TrackerChannel =>
@@ -13,18 +18,21 @@ export const isTrackerSource = (value: string): value is TrackerChannel =>
 
 export type Tracker = {
     readonly rows: TrackerRows;
+    readonly repeat: TrackerRepeat;
     readonly theme: ThemeName;
     readonly sources: Readonly<Record<TrackerChannel, string | null>>;
 };
 
 export const defaultTracker: Tracker = {
     rows: 64,
+    repeat: 1,
     theme: 'ice',
     sources: { a: null, b: null, c: null, d: null },
 };
 
 export type TrackerCommand =
     | { readonly kind: 'rows'; readonly rows: TrackerRows }
+    | { readonly kind: 'repeat'; readonly repeat: TrackerRepeat }
     | { readonly kind: 'theme'; readonly theme: ThemeName }
     | { readonly kind: 'source'; readonly param: TrackerChannel; readonly source: string | null };
 
@@ -32,6 +40,10 @@ export const reduceTracker = (tracker: Tracker, command: TrackerCommand): Tracke
     switch (command.kind) {
         case 'rows':
             return command.rows === tracker.rows ? tracker : { ...tracker, rows: command.rows };
+        case 'repeat':
+            return command.repeat === tracker.repeat
+                ? tracker
+                : { ...tracker, repeat: command.repeat };
         case 'theme':
             return command.theme === tracker.theme ? tracker : { ...tracker, theme: command.theme };
         case 'source':
@@ -50,6 +62,7 @@ export const parseTracker = (value: unknown): Tracker => {
     }
 
     const rows = field(value, 'rows');
+    const repeat = field(value, 'repeat');
     const theme = field(value, 'theme');
     const sources = field(value, 'sources');
     const source = (name: TrackerChannel) => {
@@ -60,6 +73,8 @@ export const parseTracker = (value: unknown): Tracker => {
 
     return {
         rows: typeof rows === 'number' && isTrackerRows(rows) ? rows : defaultTracker.rows,
+        repeat:
+            typeof repeat === 'number' && isTrackerRepeat(repeat) ? repeat : defaultTracker.repeat,
         theme: typeof theme === 'string' && isThemeName(theme) ? theme : defaultTracker.theme,
         sources: { a: source('a'), b: source('b'), c: source('c'), d: source('d') },
     };

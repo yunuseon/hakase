@@ -430,6 +430,19 @@ describe('starter blueprints', () => {
         expect(cellText(cells[16 * 4 + 2] ?? 0)).toBe('A#1 F');
     });
 
+    it('cuts the Intro in four parts on a show clock four times as long as its music', () => {
+        const { held, stores } = starter('starter-intro');
+        const clock = (id: string) => stores.find(store => store.id === id)?.clock?.duration ?? 0;
+        const signals = new Map(held.signals);
+        const part = (name: string) =>
+            [0, 1, 2, 3].map(quarter => signals.get(name)?.steps[quarter * 4] ?? -1);
+
+        expect(clock('show')).toBeCloseTo(clock('tempo') * 4);
+        expect(new Map(held.trackers).get('sheet')?.repeat).toBe(4);
+        expect(part('tunnel-in')).toEqual([0, 1, 1, 0]);
+        expect(part('sheet-in')).toEqual([0, 0, 1, 0]);
+    });
+
     it('sorts every starter into the gallery', () => {
         expect(new Set(STARTERS.map(({ id }) => id)).size).toBe(STARTERS.length);
         expect(

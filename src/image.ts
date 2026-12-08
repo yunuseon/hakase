@@ -89,6 +89,7 @@ export type TrackerImage = {
     readonly kind: 'tracker';
     readonly store: string;
     readonly rows: number;
+    readonly repeat: number;
     readonly theme: Theme;
     readonly cells: Uint32Array;
 };
@@ -149,6 +150,7 @@ export const sameImage = (a: Image, b: Image): boolean => {
                 b.kind === 'tracker' &&
                 a.store === b.store &&
                 a.rows === b.rows &&
+                a.repeat === b.repeat &&
                 sameTheme(a.theme, b.theme) &&
                 sameCells(a.cells, b.cells)
             );

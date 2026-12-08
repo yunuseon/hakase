@@ -1,7 +1,8 @@
 import { defaultTracker } from './model/tracker.ts';
 import { defaultSignal } from './shared/signal.ts';
 import { defaultTickets, type Ticket, type Tickets } from './shared/tickets.ts';
-import { defaultDrums, PRESETS } from './model/drums.ts';
+import { defaultDrums, PRESETS, type Drums } from './model/drums.ts';
+import { emptyScript } from './model/script.ts';
 import { defaultPanel } from './model/sketch/params.ts';
 import { unlinkedSketch } from './model/sketch/links.ts';
 import { defaultPen } from './model/pen.ts';
@@ -221,9 +222,58 @@ const STABS = rolled(
     })),
 );
 
+const SQUARE = voice({
+    instrument: 'chip lead',
+    scale: 'chromatic',
+    root: 62,
+    volume: 0.5,
+    send: 0.15,
+    plays: 'roll',
+    roll: sung(TUNE),
+});
+
+const PULSE = voice({
+    instrument: 'chip arp',
+    scale: 'chromatic',
+    root: 50,
+    volume: 0.3,
+    send: 0.2,
+    plays: 'roll',
+    roll: beaten(MINOR.map(root => root + 12)),
+});
+
+const TRIANGLE = voice({
+    instrument: 'chip bass',
+    scale: 'chromatic',
+    root: 38,
+    volume: 0.75,
+    send: 0.05,
+    plays: 'roll',
+    roll: bounced(MINOR.map(root => root - 12)),
+});
+
+const NOISE = {
+    ...defaultDrums,
+    kit: 'chip',
+    repeat: 4,
+    send: 0.1,
+    volume: 0.8,
+    pattern: PRESETS.chiptune,
+} as const satisfies Drums;
+
+const CHIP_LOOP = (16 * 60) / 140;
+
+const INTRO = `# Start the music and the show together, from the top, so they stay in step.
+stop Tempo
+stop Show
+play Tempo
+play Show`;
+
 const INK = playing('ink');
 const DECK = playing('deck');
 const REEL = playing('reel');
+const TEMPO = playing('tempo');
+const SHOW = playing('show');
 const GROW = playing('grow');
 const CREEP = playing('creep');
 const FLY = playing('fly');
@@ -576,7 +626,7 @@ export const PATCHES = {
             stores: [
                 {
                     ...own('reel', 'timeline', 'Reel'),
-                    clock: { duration: (16 * 60) / 140, looping: true },
+                    clock: { duration: CHIP_LOOP, looping: true },
                 },
                 own('sheet', 'tracker', 'Sheet'),
                 own('glow', 'shader', 'Glow'),
@@ -599,56 +649,11 @@ export const PATCHES = {
                     ],
                 ],
                 voices: [
-                    [
-                        'square',
-                        voice({
-                            instrument: 'chip lead',
-                            scale: 'chromatic',
-                            root: 62,
-                            volume: 0.5,
-                            send: 0.15,
-                            plays: 'roll',
-                            roll: sung(TUNE),
-                        }),
-                    ],
-                    [
-                        'pulse',
-                        voice({
-                            instrument: 'chip arp',
-                            scale: 'chromatic',
-                            root: 50,
-                            volume: 0.3,
-                            send: 0.2,
-                            plays: 'roll',
-                            roll: beaten(MINOR.map(root => root + 12)),
-                        }),
-                    ],
-                    [
-                        'triangle',
-                        voice({
-                            instrument: 'chip bass',
-                            scale: 'chromatic',
-                            root: 38,
-                            volume: 0.75,
-                            send: 0.05,
-                            plays: 'roll',
-                            roll: bounced(MINOR.map(root => root - 12)),
-                        }),
-                    ],
+                    ['square', SQUARE],
+                    ['pulse', PULSE],
+                    ['triangle', TRIANGLE],
                 ],
-                drums: [
-                    [
-                        'noise',
-                        {
-                            ...defaultDrums,
-                            kit: 'chip',
-                            repeat: 4,
-                            send: 0.1,
-                            volume: 0.8,
-                            pattern: PRESETS.chiptune,
-                        },
-                    ],
-                ],
+                drums: [['noise', NOISE]],
                 pedals: [
                     [
                         'glow',
@@ -1136,6 +1141,242 @@ export const PATCHES = {
                                 'shader',
                                 { k1: 0.45, k2: 0.6, k3: 0.3, k4: 0.75 },
                                 { a: 'glow' },
+                            ),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.crt.code,
+                            example: 'crt',
+                        },
+                    ],
+                ],
+            },
+            formulas: [],
+            links: [],
+        },
+        {
+            ...create('picture'),
+            id: 'starter-intro',
+            name: 'Intro',
+            summary:
+                'A demoscene intro in one loop of four parts: the ASCII doughnut, the tracker flying down a tunnel, the tracker flat on the screen, and the doughnut again, cut by two step signals on a show clock four times as long as the music, under a sine scroller of greetings and an old screen. Its script starts the music and the show together; an Output exports the whole of it.',
+            size: { width: 3096, height: 1760 },
+            windows: [
+                opened('tempo', 'timeline', 'tempo', { x: 24, y: 48, width: 360, height: 120 }),
+                opened('show', 'timeline', 'show', { x: 24, y: 184, width: 360, height: 120 }),
+                opened(
+                    'tunnel-in',
+                    'signal',
+                    'tunnel-in',
+                    { x: 24, y: 320, width: 360, height: 200 },
+                    SHOW,
+                ),
+                opened(
+                    'sheet-in',
+                    'signal',
+                    'sheet-in',
+                    { x: 24, y: 536, width: 360, height: 200 },
+                    SHOW,
+                ),
+                opened('run', 'script', 'run', { x: 24, y: 752, width: 360, height: 320 }, SHOW),
+                opened(
+                    'donut',
+                    'sketch',
+                    'donut',
+                    { x: 400, y: 48, width: 340, height: 452 },
+                    SHOW,
+                    {
+                        ...defaultSketch,
+                        formula: 'donut',
+                        theme: 'ice',
+                        panel: { ...defaultPanel, mode: 'surface', dimension: 72 },
+                    },
+                ),
+                opened(
+                    'ascii',
+                    'shader',
+                    'ascii',
+                    { x: 756, y: 48, width: 300, height: 600 },
+                    SHOW,
+                ),
+                opened(
+                    'sheet',
+                    'tracker',
+                    'sheet',
+                    { x: 1072, y: 48, width: 380, height: 600 },
+                    SHOW,
+                ),
+                opened(
+                    'tunnel',
+                    'shader',
+                    'tunnel',
+                    { x: 1468, y: 48, width: 300, height: 600 },
+                    SHOW,
+                ),
+                opened('cut', 'mix', 'cut', { x: 1784, y: 48, width: 300, height: 300 }, SHOW),
+                opened('flat', 'mix', 'flat', { x: 1784, y: 364, width: 300, height: 300 }, SHOW),
+                opened(
+                    'scroll',
+                    'shader',
+                    'scroll',
+                    { x: 2100, y: 48, width: 300, height: 600 },
+                    SHOW,
+                ),
+                opened(
+                    'screen',
+                    'shader',
+                    'screen',
+                    { x: 2416, y: 48, width: 300, height: 600 },
+                    SHOW,
+                ),
+                opened(
+                    'out',
+                    'output',
+                    'output',
+                    { x: 2732, y: 48, width: 340, height: 620 },
+                    { ...SHOW, in: { kind: 'shader', store: 'screen' } },
+                ),
+                opened('kit', 'drums', 'kit', { x: 400, y: 1096, width: 560, height: 400 }, TEMPO),
+                opened('mix', 'mixer', 'mix', { x: 400, y: 1512, width: 560, height: 224 }),
+                opened(
+                    'melody',
+                    'voice',
+                    'melody',
+                    { x: 976, y: 1096, width: 400, height: 480 },
+                    TEMPO,
+                ),
+                opened(
+                    'chords',
+                    'voice',
+                    'chords',
+                    { x: 1392, y: 1096, width: 400, height: 480 },
+                    TEMPO,
+                ),
+                opened(
+                    'bassline',
+                    'voice',
+                    'bassline',
+                    { x: 1808, y: 1096, width: 400, height: 480 },
+                    TEMPO,
+                ),
+            ],
+            stores: [
+                {
+                    ...own('tempo', 'timeline', 'Tempo'),
+                    clock: { duration: CHIP_LOOP, looping: true },
+                },
+                {
+                    ...own('show', 'timeline', 'Show'),
+                    clock: { duration: CHIP_LOOP * 4, looping: true },
+                },
+                own('tunnel-in', 'signal', 'Tunnel in'),
+                own('sheet-in', 'signal', 'Sheet in'),
+                own('run', 'script', 'Run the intro'),
+                own('donut', 'sketch', 'Doughnut'),
+                own('ascii', 'shader', 'Glyphs'),
+                own('sheet', 'tracker', 'Pattern'),
+                own('tunnel', 'shader', 'Tunnel'),
+                own('cut', 'mix', 'Cut'),
+                own('flat', 'mix', 'Flat'),
+                own('scroll', 'shader', 'Scroller'),
+                own('screen', 'shader', 'Tube'),
+                own('kit', 'drums', 'Kit'),
+                own('melody', 'voice', 'Melody'),
+                own('chords', 'voice', 'Chords'),
+                own('bassline', 'voice', 'Bassline'),
+            ],
+            held: {
+                ...held,
+                signals: [
+                    [
+                        'tunnel-in',
+                        {
+                            ...defaultSignal,
+                            shape: 'steps',
+                            rate: 1,
+                            glide: 0.15,
+                            steps: [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0],
+                        },
+                    ],
+                    [
+                        'sheet-in',
+                        {
+                            ...defaultSignal,
+                            shape: 'steps',
+                            rate: 1,
+                            glide: 0.15,
+                            steps: [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0],
+                        },
+                    ],
+                ],
+                scripts: [['run', { ...emptyScript, text: INTRO }]],
+                trackers: [
+                    [
+                        'sheet',
+                        {
+                            ...defaultTracker,
+                            theme: 'phosphor',
+                            repeat: 4,
+                            sources: { a: 'melody', b: 'chords', c: 'bassline', d: 'kit' },
+                        },
+                    ],
+                ],
+                voices: [
+                    ['melody', SQUARE],
+                    ['chords', PULSE],
+                    ['bassline', TRIANGLE],
+                ],
+                drums: [['kit', NOISE]],
+                pedals: [
+                    [
+                        'ascii',
+                        {
+                            ...pedal('shader', { k1: 0.3, k2: 0, k3: 0, k4: 0.3 }, { a: 'donut' }),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.ascii.code,
+                            example: 'ascii',
+                        },
+                    ],
+                    [
+                        'tunnel',
+                        {
+                            ...pedal('shader', { k1: 0.5, k2: 0.6, k3: 0.7 }, { a: 'sheet' }),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.tunnel.code,
+                            example: 'tunnel',
+                        },
+                    ],
+                    [
+                        'cut',
+                        pedal(
+                            'mix',
+                            { amount: 0 },
+                            { a: 'ascii', b: 'tunnel', amount: 'tunnel-in' },
+                        ),
+                    ],
+                    [
+                        'flat',
+                        pedal('mix', { amount: 0 }, { a: 'cut', b: 'sheet', amount: 'sheet-in' }),
+                    ],
+                    [
+                        'scroll',
+                        {
+                            ...pedal(
+                                'shader',
+                                { k1: 0.45, k2: 0.6, k3: 0.25, k4: 0.25 },
+                                { a: 'flat' },
+                                'ember',
+                            ),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.scroller.code,
+                            example: 'scroller',
+                        },
+                    ],
+                    [
+                        'screen',
+                        {
+                            ...pedal(
+                                'shader',
+                                { k1: 0.4, k2: 0.55, k3: 0.3, k4: 0.7 },
+                                { a: 'scroll' },
                             ),
                             kind: 'shader',
                             code: SHADER_EXAMPLES.crt.code,

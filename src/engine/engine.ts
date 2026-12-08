@@ -1511,7 +1511,7 @@ export const cook = (engine: Engine, image: Image, moment: Moment, now: number):
                 } else if (stage.kind === 'tracker') {
                     tracked(engine.device, engine.tracker, {
                         image: stage,
-                        t: moment.t,
+                        t: (moment.t * stage.repeat) % 1,
                         into: into(entry.output),
                         width: moment.width,
                         height: moment.height,

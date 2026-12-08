@@ -16,7 +16,7 @@ fn fullscreen(@builtin(vertex_index) id: u32) -> @builtin(position) vec4f {
     return vec4f(corner * 2.0 - 1.0, 0.0, 1.0);
 }
 
-// 3 x 5 pixels a glyph, top row in the high bits: 0-9, A-G, # - . | K T S R H O X.
+// 3 x 5 pixels a glyph, top row in the low bits: 0-9, A-G, # - . | K T S R H O X.
 const GLYPHS = array<u32, 28>(
     31599u, 29874u, 30862u, 25230u, 5101u, 25511u, 31715u, 9359u, 31727u, 25583u,
     23530u, 27566u, 14627u, 27502u, 31143u, 18855u, 15203u, 24445u, 448u, 8192u,

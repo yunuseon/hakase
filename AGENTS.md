@@ -2851,9 +2851,13 @@ blueprints are the pedals' own.
   (`hasHistory`), so an export warms its loop first.
 - Its window is the pedal window with a code area and the error under it, and
   a **code** picker above it, the one place its code comes from (below); the
-  thirteen built-in examples (Swirl, Trails, Colour split, Wipe, Edges, Plasma,
-  Tunnel, Prism trails, Bloom, CRT, ASCII, Glitch and Dither) are each a
-  `.wgsl` under `src/shader-examples/`.
+  fourteen built-in examples (Swirl, Trails, Colour split, Wipe, Edges, Plasma,
+  Tunnel, Prism trails, Bloom, CRT, ASCII, Glitch, Dither and Scroller) are
+  each a `.wgsl` under `src/shader-examples/`. **Scroller** is the demoscene's
+  sine scroller: a message in a 3 × 5 pixel font, written into the shader as
+  character codes, sliding across in a whole number of passes a loop (so it
+  loops) with every letter bobbing on a sine and shadowed, coloured along
+  the theme.
 
 **The code picker is the one place a Shader's code comes from**: its own
 code, a WGSL script, or a built-in example. It replaced a ⋯ menu of "Start
@@ -3327,7 +3331,7 @@ the window's ⋯ are Starlings, School and Gather.
 inputs `a` to `d` (taking `sound`, but only a voice or a drum machine: an
 effect has no notes of its own), as rows of text scrolling past a fixed
 cursor row, one row a step of the loop (16, 32 or 64). A private stage
-document (`Tracker` in `model/tracker.ts`: rows, theme, sources), and its
+document (`Tracker` in `model/tracker.ts`: rows, repeat, theme, sources), and its
 recipe `TrackerImage` carries the pattern already worked out, so the engine
 draws text and knows nothing of music:
 
@@ -3349,6 +3353,31 @@ draws text and knows nothing of music:
 - `patternIn` (levels graph) builds the recipe from the lanes, and
   `sameImage` compares cells by value, so an unchanged pattern is not drawn
   again.
+
+## The intro
+
+**Intro is a demoscene intro in one loop of a picture chain**, not a camera
+tour: a flight across the canvas could not be exported, and a chain can. It
+was planned as a script flying between windows and was built this way
+instead. Four parts, a quarter each: the ASCII doughnut, the tracker wrapped
+round the Tunnel shader, the tracker flat, the doughnut again, so the end
+cuts back to the start. Two Mix pedals cut between them, their amounts
+following two steps signals with a little glide, the Scroller and the CRT
+over all of it, into an Output.
+
+- **Two clocks, one four times the other.** The music (Tracker's chiptune,
+  shared as `SQUARE`, `PULSE`, `TRIANGLE` and `NOISE` in `patches.ts`) loops
+  on `Tempo`, 4 bars at 140 bpm; the show on `Show`, four of those. A signal's
+  rate is a whole number of cycles a loop, so a cut slower than the music's
+  loop needs the slower clock.
+- **A picture is drawn at its reader's moment**, so a tracker read by a chain
+  on the show clock would scroll a quarter as fast as the music it shows. A
+  tracker therefore has a **repeat** (×1, ×2, ×4), its pattern played that
+  many times a loop, as a drum machine's is; the intro's is ×4, and its own
+  window is on the show clock too.
+- **Its script starts both clocks together** (`stop`, then `play`, both in
+  one run), which is what keeps them in step: a clock started on its own
+  would drift by however far apart the two plays landed.
 
 ## Slime mould
 
@@ -3803,7 +3832,7 @@ more key (`--launcher-keys`).
   starters and a component may not be reached from the core; it takes blueprints
   by their shape (`Placeable`), so it imports neither.
 
-**Some blueprints come with the app**, 31 of them, chosen so each shows
+**Some blueprints come with the app**, 32 of them, chosen so each shows
 something the others do not. `STARTERS` in `src/starters.ts` gathers them in
 the gallery's order from three files: the original showcases there, the newer
 patches in `src/patches.ts` and the recipes in `src/recipes.ts`, all built from
@@ -3839,7 +3868,7 @@ and a medium.
   chiptune: Am, F, C and G on the chip kit, a triangle bass bouncing in
   octaves, a pulse arpeggio on every beat, and a lead that plays the
   doughnut itself, a ring round it scanned as its wave, bitcrushed to 5
-  bits); Particles,
+  bits) and **Intro** (below); Particles,
   Murmuration and Slime mould for motion.
 - **Learn**, one idea each: **LFO on a knob**, **Strobe** (a pattern gate on a
   colour map's amount), **Picture to melody** (brightness gridded to sixteen
