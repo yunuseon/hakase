@@ -32,6 +32,7 @@ import type { Particles } from './model/particles.ts';
 import type { Tracker } from './model/tracker.ts';
 import type { Flock } from './model/flock.ts';
 import type { Mould } from './model/mould.ts';
+import type { Life } from './model/life.ts';
 import type { PropertyChange, Section } from './shared/properties.ts';
 import type { TerminalView } from './components/terminal/terminal.ts';
 import type { Room } from './model/room.ts';
@@ -114,6 +115,7 @@ export type AppState = {
     readonly flock$: Observable<Flock>;
     readonly tracker$: Observable<Tracker>;
     readonly mould$: Observable<Mould>;
+    readonly life$: Observable<Life>;
     readonly gate$: Observable<Gate>;
     readonly conversion$: Observable<Conversion>;
     readonly scriptLevel$: Observable<ScriptLevel>;

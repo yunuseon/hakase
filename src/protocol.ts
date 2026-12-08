@@ -25,6 +25,7 @@ import type { ParticlesCommand } from './model/particles.ts';
 import type { TrackerCommand } from './model/tracker.ts';
 import type { FlockCommand } from './model/flock.ts';
 import type { MouldCommand } from './model/mould.ts';
+import type { LifeCommand } from './model/life.ts';
 import type { RoomField } from './model/room.ts';
 import type { VoiceCommand } from './model/voice.ts';
 import type { DrumsCommand } from './model/drums.ts';
@@ -54,6 +55,7 @@ export const PROGRAM_IDS = [
     'particles',
     'flock',
     'mould',
+    'life',
     'tracker',
     'voice',
     'drums',
@@ -165,6 +167,7 @@ export type AppInput =
     | { readonly kind: 'particles'; readonly command: ParticlesCommand }
     | { readonly kind: 'flock'; readonly command: FlockCommand }
     | { readonly kind: 'mould'; readonly command: MouldCommand }
+    | { readonly kind: 'life'; readonly command: LifeCommand }
     | { readonly kind: 'tracker'; readonly command: TrackerCommand }
     | { readonly kind: 'voice'; readonly command: VoiceCommand }
     | { readonly kind: 'drums'; readonly command: DrumsCommand }

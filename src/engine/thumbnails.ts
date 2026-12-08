@@ -45,6 +45,7 @@ const replays = (image: Image): boolean =>
             stage.kind === 'traced' ||
             stage.kind === 'flock' ||
             stage.kind === 'mould' ||
+            stage.kind === 'life' ||
             (stage.kind === 'points' && evolves(stage.source)),
     );
 

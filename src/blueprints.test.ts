@@ -122,6 +122,7 @@ const scene = (extra: readonly Process[] = []): Documents => {
         particles: new Map(),
         flocks: new Map(),
         moulds: new Map(),
+        lives: new Map(),
         trackers: new Map(),
         voices: new Map([
             [

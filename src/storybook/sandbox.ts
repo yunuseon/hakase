@@ -21,6 +21,7 @@ import { defaultParticles, reduceParticles } from '../model/particles.ts';
 import { defaultFlock, reduceFlock } from '../model/flock.ts';
 import { defaultTracker, reduceTracker } from '../model/tracker.ts';
 import { defaultMould, reduceMould } from '../model/mould.ts';
+import { defaultLife, reduceLife } from '../model/life.ts';
 import { DEFAULT_ROOM, reduceRoom } from '../model/room.ts';
 import { initialClock, reduceTransport } from '../shared/playhead.ts';
 import type { Appearance } from '../appearance.ts';
@@ -93,6 +94,7 @@ export const sandboxSeed = (settings: Settings | undefined, empty = false) => ({
     particles: defaultParticles,
     flock: defaultFlock,
     mould: defaultMould,
+    life: defaultLife,
     tracker: defaultTracker,
     clock: initialClock,
     library: emptyLibrary,
@@ -163,6 +165,8 @@ export const reduceSandbox = (state: Sandbox, input: SandboxInput): Sandbox => {
             return { ...state, flock: reduceFlock(state.flock, input.command) };
         case 'mould':
             return { ...state, mould: reduceMould(state.mould, input.command) };
+        case 'life':
+            return { ...state, life: reduceLife(state.life, input.command) };
         case 'tracker':
             return { ...state, tracker: reduceTracker(state.tracker, input.command) };
         case 'library':

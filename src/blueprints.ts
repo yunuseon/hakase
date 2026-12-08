@@ -11,6 +11,7 @@ import { parseParticles, type Particles } from './model/particles.ts';
 import { parseTracker, type Tracker } from './model/tracker.ts';
 import { parseFlock, type Flock } from './model/flock.ts';
 import { parseMould, type Mould } from './model/mould.ts';
+import { parseLife, type Life } from './model/life.ts';
 import { formulas as registry } from './model/sketch/formulas/registry.ts';
 import { parseTickets } from './shared/tickets.ts';
 import { parseVoice, type Voice } from './model/voice.ts';
@@ -74,6 +75,7 @@ type HeldKind =
     | 'particles'
     | 'flocks'
     | 'moulds'
+    | 'lives'
     | 'trackers'
     | 'voices'
     | 'drums'
@@ -161,6 +163,7 @@ const linkedOf = ({
     particles,
     flocks,
     moulds,
+    lives,
     trackers,
     voices,
     drums,
@@ -180,6 +183,7 @@ const linkedOf = ({
         ...particles,
         ...flocks,
         ...moulds,
+        ...lives,
         ...trackers,
         ...voices,
         ...drums,
@@ -298,6 +302,7 @@ export const blueprintOf = (
             particles: picked(documents.particles, stores),
             flocks: picked(documents.flocks, stores),
             moulds: picked(documents.moulds, stores),
+            lives: picked(documents.lives, stores),
             trackers: picked(documents.trackers, stores),
             voices: picked(documents.voices, stores),
             drums: picked(documents.drums, stores),
@@ -549,6 +554,19 @@ export const placed = (
                 exposure: sourceOf(mould.sources.exposure),
             },
         })),
+        lives: into(documents.lives, held.lives, (life): Life => ({
+            ...life,
+            sources: {
+                in: sourceOf(life.sources.in),
+                drop: sourceOf(life.sources.drop),
+                density: sourceOf(life.sources.density),
+                feed: sourceOf(life.sources.feed),
+                threshold: sourceOf(life.sources.threshold),
+                splash: sourceOf(life.sources.splash),
+                glow: sourceOf(life.sources.glow),
+                trail: sourceOf(life.sources.trail),
+            },
+        })),
         voices: into(documents.voices, held.voices, (voice): Voice => ({
             ...voice,
             sources: {
@@ -705,6 +723,7 @@ const blueprintFrom = (value: unknown, inputsFor: InputsFor): Blueprint[] => {
                 particles: entriesOf(heldOf('particles'), parseParticles),
                 flocks: entriesOf(heldOf('flocks'), parseFlock),
                 moulds: entriesOf(heldOf('moulds'), parseMould),
+                lives: entriesOf(heldOf('lives'), parseLife),
                 trackers: entriesOf(heldOf('trackers'), parseTracker),
                 voices: entriesOf(heldOf('voices'), parseVoice),
                 drums: entriesOf(heldOf('drums'), parseDrums),

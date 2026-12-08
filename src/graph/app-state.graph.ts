@@ -83,6 +83,7 @@ type StoreKey =
     | 'particles$'
     | 'flock$'
     | 'mould$'
+    | 'life$'
     | 'tracker$'
     | 'gate$'
     | 'conversion$'
@@ -156,6 +157,7 @@ export const scopedOf = ({
     particlesIn,
     flockIn,
     mouldIn,
+    lifeIn,
     trackerIn,
     voiceIn,
     drumsIn,
@@ -362,6 +364,7 @@ export const scopedOf = ({
         particles: particlesIn,
         flock: flockIn,
         mould: mouldIn,
+        life: lifeIn,
         tracker: trackerIn,
         voice: voiceIn,
         drums: drumsIn,
@@ -541,6 +544,7 @@ export const scopedOf = ({
             particles$: named('particles', narrowed(particlesIn)),
             flock$: named('flock', narrowed(flockIn)),
             mould$: named('mould', narrowed(mouldIn)),
+            life$: named('life', narrowed(lifeIn)),
             tracker$: named('tracker', narrowed(trackerIn)),
             gate$: named('gate', narrowed(gateIn)),
             conversion$: named(

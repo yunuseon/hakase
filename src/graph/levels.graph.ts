@@ -20,6 +20,7 @@ import { defaultScene, type SceneKnob } from '../model/scene.ts';
 import { defaultParticles, type ParticleDrive, type ParticleMode } from '../model/particles.ts';
 import { defaultFlock, type FlockDrive } from '../model/flock.ts';
 import { defaultMould, type MouldDrive } from '../model/mould.ts';
+import { defaultLife, type LifeDrive } from '../model/life.ts';
 import {
     defaultVoice,
     pitchCurve,
@@ -136,6 +137,7 @@ type Reads = Pick<
     | 'particles$'
     | 'flocks$'
     | 'moulds$'
+    | 'lives$'
     | 'trackers$'
     | 'voices$'
     | 'drums$'
@@ -168,6 +170,7 @@ export const levelsOf = ({
     particles$,
     flocks$,
     moulds$,
+    lives$,
     trackers$,
     voices$,
     drums$,
@@ -198,6 +201,7 @@ export const levelsOf = ({
     const particlesIn = inStore(particles$, defaultParticles);
     const flockIn = inStore(flocks$, defaultFlock);
     const mouldIn = inStore(moulds$, defaultMould);
+    const lifeIn = inStore(lives$, defaultLife);
     const trackerIn = inStore(trackers$, defaultTracker);
     const voiceIn = inStore(voices$, defaultVoice);
     const drumsIn = inStore(drums$, defaultDrums);
@@ -1007,6 +1011,41 @@ export const levelsOf = ({
         }).pipe(map((parts): Image => ({ kind: 'mould', store, ...parts })));
     };
 
+    const generationIn = (
+        store: StoreId,
+        pace$: Observable<Pace>,
+        seen: Seen,
+    ): Observable<Image> => {
+        const life$ = lifeIn(store);
+        const drive = (param: LifeDrive | 'drop') => drivenIn(store, param, pace$, seen);
+
+        return combineLatest({
+            life: life$,
+            theme: life$.pipe(
+                map(({ theme }) => theme),
+                distinctUntilChanged(),
+                switchMap(name => palettes$.pipe(map(all => all.get(name)?.value ?? themes[name]))),
+                distinctUntilChanged(),
+            ),
+            drivers: combineLatest({
+                drop: drive('drop'),
+                density: drive('density'),
+                feed: drive('feed'),
+                threshold: drive('threshold'),
+                splash: drive('splash'),
+                glow: drive('glow'),
+                trail: drive('trail'),
+            }),
+            input: linkIn(store, 'in').pipe(
+                switchMap(binding =>
+                    binding !== null && isImageKind(binding.kind)
+                        ? imageIn(binding.store, pace$, seen)
+                        : of(NONE),
+                ),
+            ),
+        }).pipe(map((parts): Image => ({ kind: 'life', store, ...parts })));
+    };
+
     const laneIn = (
         store: StoreId,
         param: string,
@@ -1091,11 +1130,13 @@ export const levelsOf = ({
                                 ? flightIn(store, pace$, new Set([...seen, store]))
                                 : owner === 'mould'
                                   ? colonyIn(store, pace$, new Set([...seen, store]))
-                                  : owner === 'tracker'
-                                    ? patternIn(store, pace$, new Set([...seen, store]))
-                                    : owner !== null && isPicturePedal(owner)
-                                      ? stageIn(store, owner, pace$, new Set([...seen, store]))
-                                      : of(NONE),
+                                  : owner === 'life'
+                                    ? generationIn(store, pace$, new Set([...seen, store]))
+                                    : owner === 'tracker'
+                                      ? patternIn(store, pace$, new Set([...seen, store]))
+                                      : owner !== null && isPicturePedal(owner)
+                                        ? stageIn(store, owner, pace$, new Set([...seen, store]))
+                                        : of(NONE),
                   ),
                   distinctUntilChanged(sameImage),
               );
@@ -1180,6 +1221,7 @@ export const levelsOf = ({
         particlesIn,
         flockIn,
         mouldIn,
+        lifeIn,
         trackerIn,
         voiceIn,
         drumsIn,

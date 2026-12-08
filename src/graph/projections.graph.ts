@@ -109,6 +109,10 @@ export const projectionsOf = (history$: Observable<History>) => {
         map(({ moulds }) => moulds),
         distinctUntilChanged(),
     );
+    const lives$ = documents$.pipe(
+        map(({ lives }) => lives),
+        distinctUntilChanged(),
+    );
     const trackers$ = documents$.pipe(
         map(({ trackers }) => trackers),
         distinctUntilChanged(),
@@ -150,6 +154,7 @@ export const projectionsOf = (history$: Observable<History>) => {
                 a.particles === b.particles &&
                 a.flocks === b.flocks &&
                 a.moulds === b.moulds &&
+                a.lives === b.lives &&
                 a.trackers === b.trackers &&
                 a.voices === b.voices &&
                 a.drums === b.drums &&
@@ -255,6 +260,7 @@ export const projectionsOf = (history$: Observable<History>) => {
         particles$,
         flocks$,
         moulds$,
+        lives$,
         trackers$,
         voices$,
         drums$,

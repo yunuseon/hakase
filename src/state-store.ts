@@ -6,6 +6,7 @@ import { parseParticles, type Particles } from './model/particles.ts';
 import { parseTracker, type Tracker } from './model/tracker.ts';
 import { parseFlock, type Flock } from './model/flock.ts';
 import { parseMould, type Mould } from './model/mould.ts';
+import { parseLife, type Life } from './model/life.ts';
 import { DEFAULT_ROOM, parseRoom, type Room } from './model/room.ts';
 import { parseVoice, type Voice } from './model/voice.ts';
 import { parseDrums, type Drums } from './model/drums.ts';
@@ -88,6 +89,7 @@ export type Snapshot = {
     readonly particles: ReadonlyMap<StoreId, Particles>;
     readonly flocks: ReadonlyMap<StoreId, Flock>;
     readonly moulds: ReadonlyMap<StoreId, Mould>;
+    readonly lives: ReadonlyMap<StoreId, Life>;
     readonly trackers: ReadonlyMap<StoreId, Tracker>;
     readonly voices: ReadonlyMap<StoreId, Voice>;
     readonly drums: ReadonlyMap<StoreId, Drums>;
@@ -228,6 +230,7 @@ const fresh: Restored = {
     particles: new Map(),
     flocks: new Map(),
     moulds: new Map(),
+    lives: new Map(),
     trackers: new Map(),
     voices: new Map(),
     drums: new Map(),
@@ -393,6 +396,7 @@ const parsedSnapshot = (stored: unknown, inputsFor: InputsFor): Restored => {
         particles: byStore(field(stored, 'particles'), 'particles', parseParticles),
         flocks: byStore(field(stored, 'flocks'), 'flock', parseFlock),
         moulds: byStore(field(stored, 'moulds'), 'mould', parseMould),
+        lives: byStore(field(stored, 'lives'), 'life', parseLife),
         trackers: byStore(field(stored, 'trackers'), 'tracker', parseTracker),
         voices: byStore(field(stored, 'voices'), 'voice', parseVoice),
         drums: byStore(field(stored, 'drums'), 'drums', parseDrums),
@@ -472,6 +476,7 @@ export const serialised = (snapshot: Snapshot): unknown => {
         particles: saved(snapshot.particles),
         flocks: saved(snapshot.flocks),
         moulds: saved(snapshot.moulds),
+        lives: saved(snapshot.lives),
         trackers: saved(snapshot.trackers),
         voices: saved(snapshot.voices),
         drums: saved(snapshot.drums),

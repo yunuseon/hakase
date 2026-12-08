@@ -22,6 +22,7 @@ import { particlesProgram } from './programs/particles.program.ts';
 import { flockProgram } from './programs/flock.program.ts';
 import { trackerProgram } from './programs/tracker.program.ts';
 import { mouldProgram } from './programs/mould.program.ts';
+import { lifeProgram } from './programs/life.program.ts';
 import { voiceProgram } from './programs/voice.program.ts';
 import { drumsProgram } from './programs/drums.program.ts';
 import { mixerProgram } from './programs/mixer.program.ts';
@@ -57,6 +58,7 @@ export const programs = {
     flock: flockProgram,
     tracker: trackerProgram,
     mould: mouldProgram,
+    life: lifeProgram,
     voice: voiceProgram,
     drums: drumsProgram,
     mixer: mixerProgram,

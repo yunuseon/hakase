@@ -66,6 +66,13 @@ import {
     type Mould,
     type MouldCommand,
 } from './model/mould.ts';
+import {
+    defaultLife,
+    isLifeSource,
+    reduceLife,
+    type Life,
+    type LifeCommand,
+} from './model/life.ts';
 import { defaultDrums, reduceDrums, type Drums, type DrumsCommand } from './model/drums.ts';
 import type { FocusLink } from './model/focus.ts';
 import { defaultPedal, isPedalKind, reducePedal, type Pedal, type PedalCommand } from './pedals.ts';
@@ -199,6 +206,7 @@ export type Documents = {
     readonly particles: ReadonlyMap<StoreId, Particles>;
     readonly flocks: ReadonlyMap<StoreId, Flock>;
     readonly moulds: ReadonlyMap<StoreId, Mould>;
+    readonly lives: ReadonlyMap<StoreId, Life>;
     readonly trackers: ReadonlyMap<StoreId, Tracker>;
     readonly voices: ReadonlyMap<StoreId, Voice>;
     readonly drums: ReadonlyMap<StoreId, Drums>;
@@ -235,6 +243,7 @@ type StoreCommands = {
     readonly particles: ParticlesCommand;
     readonly flocks: FlockCommand;
     readonly moulds: MouldCommand;
+    readonly lives: LifeCommand;
     readonly trackers: TrackerCommand;
     readonly voices: VoiceCommand;
     readonly drums: DrumsCommand;
@@ -343,6 +352,7 @@ const withEvent = (documents: Documents, event: StoreEvent): Documents => ({
     particles: storeEvent(documents.particles, event),
     flocks: storeEvent(documents.flocks, event),
     moulds: storeEvent(documents.moulds, event),
+    lives: storeEvent(documents.lives, event),
     trackers: storeEvent(documents.trackers, event),
     voices: storeEvent(documents.voices, event),
     drums: storeEvent(documents.drums, event),
@@ -362,6 +372,7 @@ export const linkedOf = ({
     particles,
     flocks,
     moulds,
+    lives,
     trackers,
     voices,
     drums,
@@ -380,6 +391,7 @@ export const linkedOf = ({
     | 'particles'
     | 'flocks'
     | 'moulds'
+    | 'lives'
     | 'trackers'
     | 'voices'
     | 'drums'
@@ -398,6 +410,7 @@ export const linkedOf = ({
         ...particles,
         ...flocks,
         ...moulds,
+        ...lives,
         ...trackers,
         ...voices,
         ...drums,
@@ -563,6 +576,14 @@ const linked = (
                 ? reduce(
                       documents,
                       { kind: 'moulds', store, command: { kind: 'source', param, source } },
+                      seq,
+                  )
+                : documents;
+        case 'life':
+            return isLifeSource(param)
+                ? reduce(
+                      documents,
+                      { kind: 'lives', store, command: { kind: 'source', param, source } },
                       seq,
                   )
                 : documents;
@@ -1115,6 +1136,18 @@ const reduceDocuments =
                         seq,
                     ),
                 };
+            case 'lives':
+                return {
+                    ...documents,
+                    lives: commanded(
+                        documents.lives,
+                        action.store,
+                        defaultLife,
+                        reduceLife,
+                        action.command,
+                        seq,
+                    ),
+                };
             case 'voices':
                 return {
                     ...documents,
@@ -1388,6 +1421,7 @@ const JOINING: Readonly<Record<StoreDocument, readonly string[]>> = {
     particles: ['set'],
     flocks: ['set'],
     moulds: ['set'],
+    lives: ['set'],
     trackers: [],
     voices: ['decay', 'glide', 'volume', 'scan'],
     drums: ['swing', 'volume'],
@@ -1490,6 +1524,7 @@ const TITLES: Readonly<Record<StoreDocument, string>> = {
     particles: 'particles',
     flocks: 'flock',
     moulds: 'slime mould',
+    lives: 'life',
     trackers: 'tracker',
     voices: 'voice',
     drums: 'drum machine',

@@ -34,6 +34,7 @@ type SceneBinding = { readonly kind: 'scene'; readonly store: StoreId };
 type ParticlesBinding = { readonly kind: 'particles'; readonly store: StoreId };
 type FlockBinding = { readonly kind: 'flock'; readonly store: StoreId };
 type MouldBinding = { readonly kind: 'mould'; readonly store: StoreId };
+type LifeBinding = { readonly kind: 'life'; readonly store: StoreId };
 type TrackerBinding = { readonly kind: 'tracker'; readonly store: StoreId };
 type PedalBinding = { readonly kind: PedalKind; readonly store: StoreId };
 type GateBinding = { readonly kind: GateKind; readonly store: StoreId };
@@ -56,6 +57,7 @@ export type Follow =
     | ParticlesBinding
     | FlockBinding
     | MouldBinding
+    | LifeBinding
     | TrackerBinding
     | PedalBinding
     | GateBinding
@@ -217,6 +219,14 @@ const mouldSource = {
     access: 'read',
 } as const;
 
+const lifeSource = {
+    kind: 'life',
+    makes: 'picture',
+    program: 'life',
+    title: 'Life',
+    access: 'read',
+} as const;
+
 const trackerSource = {
     kind: 'tracker',
     makes: 'picture',
@@ -247,6 +257,7 @@ const IMAGE_SOURCES = [
     particlesSource,
     flockSource,
     mouldSource,
+    lifeSource,
     trackerSource,
     pedalSource('colourmap'),
     pedalSource('kaleido'),
@@ -659,6 +670,17 @@ export const mouldInputs = {
     exposure: driveInput('exposure', 'exposure', 'Trail', [0.05, 4]),
 };
 
+export const lifeInputs = {
+    in: { ...imageStoreInput('in'), title: 'picture' },
+    drop: bitInput('drop'),
+    density: driveInput('density', 'density', 'Life', [0, 1]),
+    feed: driveInput('feed', 'feed', 'Life', [0, 1]),
+    threshold: driveInput('threshold', 'threshold', 'Life', [0, 1]),
+    splash: driveInput('splash', 'splash', 'Life', [1, 16]),
+    glow: driveInput('glow', 'glow', 'Look', [0, 1]),
+    trail: driveInput('trail', 'trail', 'Look', [0, 1]),
+};
+
 export const gateInputs = (kind: GateKind): Readonly<Record<string, StoreInput>> => {
     const entries: readonly (readonly [string, StoreInput])[] = [
         ...GATES[kind].bits.map(param => [param, bitInput(param)] as const),
@@ -792,6 +814,8 @@ export const sourceProgram = (kind: Follow['kind']) => {
             return flockSource.program;
         case 'mould':
             return mouldSource.program;
+        case 'life':
+            return lifeSource.program;
         case 'tracker':
             return trackerSource.program;
         case 'colourmap':
@@ -875,6 +899,8 @@ export const progressBinding = (kind: string, store: StoreId) => {
         case 'flock':
             return { kind, store };
         case 'mould':
+            return { kind, store };
+        case 'life':
             return { kind, store };
         case 'tracker':
             return { kind, store };

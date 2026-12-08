@@ -60,6 +60,7 @@ export const previewSideOf = (workspace: Workspace, viewport: Extent, ratio: num
                 process.program === 'particles' ||
                 process.program === 'flock' ||
                 process.program === 'mould' ||
+                process.program === 'life' ||
                 isPedalKind(process.program),
         )
         .map(boxOf)

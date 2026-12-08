@@ -32,6 +32,7 @@ import {
     type ParticlesImage,
     type FlockImage,
     type MouldImage,
+    type LifeImage,
     type PedalImage,
     type PointsImage,
     type Stage,
@@ -95,6 +96,15 @@ import {
     type Colony,
     type MouldPass,
 } from './mould.ts';
+import {
+    createGeneration,
+    createLifePass,
+    lived,
+    releaseGeneration,
+    releaseLifePass,
+    type Generation,
+    type LifePass,
+} from './life.ts';
 import {
     createFloatTarget,
     createMultisampled,
@@ -249,6 +259,8 @@ export type Engine = {
     readonly flights: Map<string, { readonly flight: Flight; field: Field | null }>;
     readonly mould: MouldPass;
     readonly colonies: Map<string, { readonly colony: Colony; field: Field | null }>;
+    readonly life: LifePass;
+    readonly generations: Map<string, { readonly generation: Generation; field: Field | null }>;
     readonly blank: Target;
     readonly ink: InkPass;
     readonly sheets: Map<string, Sheet>;
@@ -392,6 +404,8 @@ export const createEngine = async (): Promise<Engine> => {
         flights: new Map(),
         mould: createMouldPass(device),
         colonies: new Map(),
+        life: createLifePass(device),
+        generations: new Map(),
         blank,
         ink: createInkPass(device, FORMAT),
         sheets: new Map(),
@@ -414,6 +428,10 @@ export const releaseEngine = (engine: Engine): void => {
     releaseParticlePass(engine.particles);
     releaseFlockPass(engine.flock);
     releaseMouldPass(engine.mould);
+    releaseLifePass(engine.life);
+    engine.generations.forEach(({ generation }) => {
+        releaseGeneration(generation);
+    });
     engine.colonies.forEach(({ colony }) => {
         releaseColony(colony);
     });
@@ -508,6 +526,54 @@ const drawMould = (
     });
 };
 
+const LIFE_BUDGET = 64;
+
+const drawLife = (
+    engine: Engine,
+    entry: Entry,
+    image: LifeImage,
+    moment: Moment,
+    now: number,
+): void => {
+    const key = keyOf(image.store, moment.lane);
+    const held = engine.generations.get(key) ?? {
+        generation: createGeneration(engine.device),
+        field: null,
+    };
+    engine.generations.set(key, held);
+    held.generation.used = now;
+    const field =
+        image.input.kind === 'none'
+            ? null
+            : fieldFor(
+                  engine,
+                  held.field,
+                  image.input,
+                  { width: FIELD_SIDE, height: FIELD_SIDE },
+                  moment,
+                  now,
+              );
+    held.field = field;
+
+    lived(engine.device, engine.life, held.generation, {
+        image,
+        t: moment.t,
+        seconds: moment.seconds,
+        into: into(entry.output),
+        width: moment.width,
+        height: moment.height,
+        palette: paletteOf(engine, entry, image.theme),
+        nearest: engine.samplers.nearest,
+        bilinear: engine.samplers.bilinear,
+        field: field === null ? null : { view: field.view, layers: FIELD_LAYERS },
+        budget: moment.budget === null ? null : moment.budget * LIFE_BUDGET,
+        frame:
+            typeof document.timeline.currentTime === 'number'
+                ? document.timeline.currentTime
+                : null,
+    });
+};
+
 const keyOf = (store: string, lane: string): string => (lane === '' ? store : `${store}#${lane}`);
 
 // A program that lands later is drawn by every stage, not only its own: a feedback's past was built on frames that had no picture yet.
@@ -527,6 +593,11 @@ const recompiled = (engine: Engine): void => {
         held.field?.texture.destroy();
         held.field = null;
         held.colony.image = null;
+    });
+    engine.generations.forEach(held => {
+        held.field?.texture.destroy();
+        held.field = null;
+        held.generation.image = null;
     });
     engine.events.dispatchEvent(new Event(COMPILED));
 };
@@ -925,7 +996,12 @@ export const readyFor = (engine: Engine, image: Image, lane: string): Promise<vo
                 return engine.traces.get(key)?.pending ?? Promise.resolve();
             }
 
-            if (stage.kind === 'particles' || stage.kind === 'flock' || stage.kind === 'mould') {
+            if (
+                stage.kind === 'particles' ||
+                stage.kind === 'flock' ||
+                stage.kind === 'mould' ||
+                stage.kind === 'life'
+            ) {
                 return readyFor(engine, stage.input, FIELD_LANE);
             }
 
@@ -1393,6 +1469,16 @@ const forget = (engine: Engine, now: number): void => {
             engine.sources.delete(key);
         }
     });
+    engine.generations.forEach((held, key) => {
+        if (
+            now - held.generation.used > FORGET_MS &&
+            ![...engine.entries.keys()].some(each => each.startsWith(`${key}@`))
+        ) {
+            releaseGeneration(held.generation);
+            held.field?.texture.destroy();
+            engine.generations.delete(key);
+        }
+    });
     engine.colonies.forEach((held, key) => {
         if (
             now - held.colony.used > FORGET_MS &&
@@ -1458,7 +1544,9 @@ const catching = (engine: Engine, stage: Stage, lane: string): boolean =>
     (stage.kind === 'flock' &&
         engine.flights.get(keyOf(stage.store, lane))?.flight.behind === true) ||
     (stage.kind === 'mould' &&
-        engine.colonies.get(keyOf(stage.store, lane))?.colony.behind === true);
+        engine.colonies.get(keyOf(stage.store, lane))?.colony.behind === true) ||
+    (stage.kind === 'life' &&
+        engine.generations.get(keyOf(stage.store, lane))?.generation.behind === true);
 
 export const behindIn = (engine: Engine, image: Image, lane: string): boolean =>
     drawnStagesOf(image).some(stage => catching(engine, stage, lane));
@@ -1506,6 +1594,8 @@ export const cook = (engine: Engine, image: Image, moment: Moment, now: number):
                     drawFlock(engine, entry, stage, moment, now);
                 } else if (stage.kind === 'mould') {
                     drawMould(engine, entry, stage, moment, now);
+                } else if (stage.kind === 'life') {
+                    drawLife(engine, entry, stage, moment, now);
                 } else if (stage.kind === 'points') {
                     drawPoints(engine, entry, stage, moment);
                 } else if (stage.kind === 'tracker') {
@@ -1667,7 +1757,8 @@ export const backdropOf = (image: Image): readonly [number, number, number] => {
         image.kind !== 'traced' &&
         image.kind !== 'particles' &&
         image.kind !== 'flock' &&
-        image.kind !== 'mould'
+        image.kind !== 'mould' &&
+        image.kind !== 'life'
     ) {
         return [0, 0, 0];
     }

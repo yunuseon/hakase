@@ -29,6 +29,7 @@ import {
     type Mould,
     type MouldDrive,
 } from './model/mould.ts';
+import { fittedLife, LIFE_DRIVES, LIFE_STEERING, type Life, type LifeDrive } from './model/life.ts';
 
 export type PointsImage = {
     readonly kind: 'points';
@@ -85,6 +86,15 @@ export type MouldImage = {
     readonly input: Image;
 };
 
+export type LifeImage = {
+    readonly kind: 'life';
+    readonly store: string;
+    readonly life: Life;
+    readonly theme: Theme;
+    readonly drivers: Readonly<Record<LifeDrive | 'drop', Driver | null>>;
+    readonly input: Image;
+};
+
 export type TrackerImage = {
     readonly kind: 'tracker';
     readonly store: string;
@@ -101,6 +111,7 @@ export type Stage =
     | ParticlesImage
     | FlockImage
     | MouldImage
+    | LifeImage
     | TrackerImage;
 
 export type Image = { readonly kind: 'none' } | Stage;
@@ -172,6 +183,17 @@ export const sameImage = (a: Image, b: Image): boolean => {
                 MOULD_DRIVES.every(drive => sameDriver(a.drivers[drive], b.drivers[drive])) &&
                 sameImage(a.input, b.input)
             );
+        case 'life':
+            return (
+                b.kind === 'life' &&
+                a.store === b.store &&
+                a.life === b.life &&
+                sameTheme(a.theme, b.theme) &&
+                [...LIFE_DRIVES, 'drop' as const].every(drive =>
+                    sameDriver(a.drivers[drive], b.drivers[drive]),
+                ) &&
+                sameImage(a.input, b.input)
+            );
         case 'pedal':
             return (
                 b.kind === 'pedal' &&
@@ -201,7 +223,10 @@ export const stagesOf = (image: Image): readonly Stage[] => {
 
         return node.kind === 'pedal'
             ? [...node.inputs.reduce(visit, stages), node]
-            : node.kind === 'particles' || node.kind === 'flock' || node.kind === 'mould'
+            : node.kind === 'particles' ||
+                node.kind === 'flock' ||
+                node.kind === 'mould' ||
+                node.kind === 'life'
               ? [...visit(stages, node.input), node]
               : [...stages, node];
     };
@@ -251,6 +276,7 @@ export const stillOf = (image: Image): Image => {
         case 'particles':
         case 'flock':
         case 'mould':
+        case 'life':
             return { ...image, input: stillOf(image.input) };
     }
 };
@@ -299,6 +325,25 @@ export const sameColony = (a: MouldImage, b: MouldImage, seconds: number, was: n
         field => a.mould[field] === b.mould[field],
     ) &&
     MOULD_STEERING.every(drive => sameDriver(a.drivers[drive], b.drivers[drive])) &&
+    sameImage(a.input, b.input);
+
+export const lifeAt = (image: LifeImage, drive: LifeDrive, t: number): number => {
+    const driver = image.drivers[drive];
+
+    return driver === null ? image.life[drive] : fittedLife(drive, driverAt(driver, t));
+};
+
+export const sameGeneration = (a: LifeImage, b: LifeImage, seconds: number, was: number): boolean =>
+    seconds === was &&
+    a.store === b.store &&
+    a.life.rule === b.life.rule &&
+    a.life.seed === b.life.seed &&
+    (['grain', 'rate', 'warm', ...LIFE_STEERING] as const).every(
+        field => a.life[field] === b.life[field],
+    ) &&
+    [...LIFE_STEERING, 'drop' as const].every(drive =>
+        sameDriver(a.drivers[drive], b.drivers[drive]),
+    ) &&
     sameImage(a.input, b.input);
 
 export const sceneKnobAt = (image: TracedImage, knob: SceneKnob, t: number): number => {

@@ -29,6 +29,7 @@ export const held = {
     flocks: [],
     trackers: [],
     moulds: [],
+    lives: [],
     voices: [],
     drums: [],
     pedals: [],
