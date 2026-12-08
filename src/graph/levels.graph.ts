@@ -1032,6 +1032,7 @@ export const levelsOf = ({
                 density: drive('density'),
                 feed: drive('feed'),
                 threshold: drive('threshold'),
+                starve: drive('starve'),
                 splash: drive('splash'),
                 glow: drive('glow'),
                 trail: drive('trail'),

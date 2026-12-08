@@ -676,6 +676,7 @@ export const lifeInputs = {
     density: driveInput('density', 'density', 'Life', [0, 1]),
     feed: driveInput('feed', 'feed', 'Life', [0, 1]),
     threshold: driveInput('threshold', 'threshold', 'Life', [0, 1]),
+    starve: driveInput('starve', 'starve', 'Life', [0, 1]),
     splash: driveInput('splash', 'splash', 'Life', [1, 16]),
     glow: driveInput('glow', 'glow', 'Look', [0, 1]),
     trail: driveInput('trail', 'trail', 'Look', [0, 1]),

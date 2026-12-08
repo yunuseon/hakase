@@ -77,8 +77,14 @@ describe('starter blueprints', () => {
             parseBlueprints(JSON.parse(JSON.stringify({ items: STARTERS })), inputsFor).items,
         ).toEqual(
             STARTERS.map(
-                ({ summary: _, kind: _kind, medium: _medium, end: _end, ...blueprint }) =>
-                    blueprint,
+                ({
+                    summary: _,
+                    kind: _kind,
+                    medium: _medium,
+                    end: _end,
+                    lead: _lead,
+                    ...blueprint
+                }) => blueprint,
             ),
         );
         expect(new Set(STARTERS.map(({ id }) => id)).size).toBe(STARTERS.length);
@@ -442,6 +448,20 @@ describe('starter blueprints', () => {
         expect(new Map(held.trackers).get('sheet')?.repeat).toBe(4);
         expect(part('tunnel-in')).toEqual([0, 1, 1, 0]);
         expect(part('sheet-in')).toEqual([0, 0, 1, 0]);
+    });
+
+    it('shapes Life by the doughnut, drops cells on the drums and plays the board', () => {
+        const { held, stores } = starter('starter-life');
+        const cells = new Map(held.lives).get('cells');
+        const lead = new Map(held.voices).get('lead');
+        const kit = new Map(held.drums).get('kit');
+        const clock = stores.find(store => store.id === 'world')?.clock;
+
+        expect(cells?.sources).toMatchObject({ in: 'ascii', drop: 'drops' });
+        expect(cells?.starve).toBeGreaterThan(0);
+        expect(lead?.sources).toMatchObject({ pitch: 'births', volume: 'crowd', timbre: 'cells' });
+        expect(kit?.pattern.kick).toHaveLength(32);
+        expect(((clock?.ticks ?? 0) * 60) / (clock?.duration ?? 1)).toBeCloseTo(140);
     });
 
     it('sorts every starter into the gallery', () => {

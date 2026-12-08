@@ -36,6 +36,7 @@ const drivenOf = (
         density: line('density'),
         feed: line('feed'),
         threshold: line('threshold'),
+        starve: line('starve'),
         splash: line('splash'),
         glow: line('glow'),
         trail: line('trail'),

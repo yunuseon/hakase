@@ -279,6 +279,7 @@ export const programDemo = (
                                 density: null,
                                 feed: null,
                                 threshold: null,
+                                starve: null,
                                 splash: null,
                                 glow: null,
                                 trail: null,

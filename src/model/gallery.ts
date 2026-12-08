@@ -41,6 +41,7 @@ export type Shelved = Placeable & {
     readonly summary: string;
     readonly kind: StarterKind;
     readonly medium: Medium | null;
+    readonly lead?: boolean;
 };
 
 type GalleryState = { readonly tab: GalleryTab; readonly medium: Medium | null };
@@ -71,6 +72,7 @@ type GalleryCard = {
     readonly sizeClass: SizeClass;
     readonly count: number;
     readonly medium: Medium | null;
+    readonly lead: boolean;
     readonly size: { readonly width: number; readonly height: number };
     readonly windows: readonly {
         readonly x: number;
@@ -103,6 +105,7 @@ const cardOf = (
     summary: string,
     medium: Medium | null,
     onto: string | null = null,
+    lead = false,
 ): GalleryCard => ({
     id: blueprint.id,
     name: blueprint.name,
@@ -111,6 +114,7 @@ const cardOf = (
     sizeClass: sizeClassOf(blueprint.windows.length),
     count: blueprint.windows.length,
     medium,
+    lead,
     size: blueprint.size,
     windows: blueprint.windows.map(({ frame }) => ({
         x: frame.x,
@@ -122,6 +126,7 @@ const cardOf = (
 
 const bySize = (a: GalleryCard, b: GalleryCard) =>
     Number(a.onto === null) - Number(b.onto === null) ||
+    Number(b.lead) - Number(a.lead) ||
     SIZES.indexOf(a.sizeClass) - SIZES.indexOf(b.sizeClass);
 
 export const galleryView = (
@@ -139,7 +144,13 @@ export const galleryView = (
                       const onto = attaching.get(starter.id);
 
                       return onto === undefined
-                          ? cardOf(starter, starter.summary, starter.medium)
+                          ? cardOf(
+                                starter,
+                                starter.summary,
+                                starter.medium,
+                                null,
+                                starter.lead === true,
+                            )
                           : cardOf(
                                 { ...onto.blueprint, id: starter.id, name: starter.name },
                                 starter.summary,

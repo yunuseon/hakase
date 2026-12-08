@@ -62,7 +62,9 @@ export const lifeSections = (view: LifeView): readonly Section[] => {
             choice('seed', life.seed, LIFE_SEEDS),
             ...(life.seed === 'empty' ? [] : [ranged(view, 'density')]),
             ranged(view, 'splash', 'drop size'),
-            ...(view.pictured ? [ranged(view, 'feed'), ranged(view, 'threshold')] : []),
+            ...(view.pictured
+                ? [ranged(view, 'feed'), ranged(view, 'starve'), ranged(view, 'threshold')]
+                : []),
         ]),
         section('time', 'Time', [
             ranged(view, 'grain', 'cells'),

@@ -562,6 +562,7 @@ export const placed = (
                 density: sourceOf(life.sources.density),
                 feed: sourceOf(life.sources.feed),
                 threshold: sourceOf(life.sources.threshold),
+                starve: sourceOf(life.sources.starve),
                 splash: sourceOf(life.sources.splash),
                 glow: sourceOf(life.sources.glow),
                 trail: sourceOf(life.sources.trail),

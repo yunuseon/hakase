@@ -15,18 +15,20 @@ describe('the gallery', () => {
         ]);
     });
 
-    it('lists a tab smallest first, and filters Create by medium', () => {
+    it('opens on its lead, lists the rest smallest first, and filters Create by medium', () => {
         const create = galleryView(startGallery, STARTERS, []);
         const order = ['small', 'medium', 'large'];
 
-        expect(create.cards.length).toBeGreaterThan(0);
+        expect(create.cards[0]?.id).toBe('starter-life');
         expect(
-            create.cards.every(
-                (card, index, cards) =>
-                    index === 0 ||
-                    order.indexOf(card.sizeClass) >=
-                        order.indexOf(cards[index - 1]?.sizeClass ?? 'small'),
-            ),
+            create.cards
+                .slice(1)
+                .every(
+                    (card, index, cards) =>
+                        index === 0 ||
+                        order.indexOf(card.sizeClass) >=
+                            order.indexOf(cards[index - 1]?.sizeClass ?? 'small'),
+                ),
         ).toBe(true);
         expect(create.media).toEqual(['sound', 'picture', 'motion']);
 

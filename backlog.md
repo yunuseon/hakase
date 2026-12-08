@@ -5,19 +5,6 @@ says what done looks like. When an item lands, delete it here and describe the
 result in `AGENTS.md`, which says how the app _is_; this file says what is
 next. An idea that is not decided yet belongs in a conversation, not here.
 
-## Retro: a living screen
-
-Decided after Phosphor's chiptune; pictures that sound, the tracker and the intro are built:
-
-1. **The Game of Life, as the showpiece.** Conway's life as an evolving
-   formula, seeded from a picture (the ASCII doughnut's glyphs), drum hits
-   dropping live cells, drawn through the old screen with cells that glow as
-   they are born and fade as they die, and its population heard as the music
-   (births strike notes). It is the one to shine: polish its look and sound
-   until it is the starter the gallery opens on. Done looks like a starter
-   that is worth watching for a minute without touching it, loops seamlessly
-   and replays exactly.
-
 ## Scripts, and what they make possible
 
 Decided after the terminal sessions: the command language becomes something

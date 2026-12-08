@@ -3429,6 +3429,60 @@ drifting noise it is pulled towards (the noise a store with no window, for
 Murmuration's reason), a slow sine on its decay so the veins linger and thin,
 through a Shader pedal running the Trails example, into an Output.
 
+## Life
+
+**Life is a picture stage of cells born, kept and lost by a rule** (`life`,
+Make), a private stage document (`Life` in `model/life.ts`, folded by
+`reduceLife`) like a slime mould's, and it makes a `picture`. Its recipe is
+`LifeImage`, assembled by `generationIn` in the levels graph; the engine draws
+it in `lived` (`engine/life.ts`, `shaders/life.wgsl`, `life-draw.wgsl`). It was
+planned as an evolving formula and built as a stage instead: an evolving
+formula replays from its start at every loop and jumps back to it at the wrap,
+where a stage shares the flock's replay and dissolves into a ghost of its own
+start, so the loop closes on itself.
+
+- **A rule is two masks of neighbour counts** (`LIFE_RULES`, `ruleMasks`):
+  life, highlife, seeds, day & night, morley, maze, coral and amoeba, a
+  choice, since a rule decides which step is which. `lifeStep` is the same rule
+  on the CPU, pure, which is how the tests check a blinker turns and a glider
+  laps the torus.
+- **One `f32` a cell, ping-ponged**: a live cell holds its age (1 and up), a
+  dead one minus the steps since it died, a never-lived one `NEVER`, so the
+  drawing knows what is newborn and what has just died with no second buffer.
+  Two entries a step, `seed` and `grow`, on the shared replay (warm-up,
+  checkpoints, a budget and a draft while it catches up, the ghost), with
+  `LIFE_BUDGET` (64) times a flock's, counted in cells.
+- **The picture shapes it**, read from its field over the loop as particles,
+  flocks and moulds read it: a `picture` seed starts cells only where it is
+  brighter than `threshold`; **feed** gives a dark cell over a bright place a
+  chance of birth each step (a tenth of the feed), and **starve** gives a live
+  cell over a dark place a chance of dying (a quarter of it), so with both the
+  board takes the picture's shape and keeps changing inside it. Without
+  starve, the Life starter's doughnut was gone within a loop.
+- **A drop is a bit input**: a step in which the bit rose anywhere since the
+  last step (`dropSlot`, over the curve's slots, so a hit shorter than a step
+  still lands) sets about half the cells within **splash** of a hashed spot
+  alive. `sound → bit` on a drum machine's hits drops them on the beat.
+- **What it reads is a curve over the loop** (`LIFE_STEERING`: density, feed,
+  threshold, splash, starve, and the drop bit after them), so a driven board
+  still replays exactly. Glow and trail only change the drawing; cells, rate,
+  warm-up and fade stay fixed.
+- **The drawing is a pixel grid of rounded cells** with a **gap** between
+  them: a newborn flashes at the top of the ramp and settles over `glow`, a
+  dead cell fades and shrinks over `trail`, each through the theme, `phosphor`
+  by default.
+- At 96 cells a side it holds 60 fps playing with the Life starter's fifteen
+  other windows. Checked: a scrub away and back draws the same bytes.
+
+The **Life** starter is the gallery's lead: the ASCII doughnut seeds, feeds
+and starves a 96-cell board while a chip kit's hits drop splashes of cells, all
+through a bloom and the old screen into an Output, on a clock of eight bars at
+140 bpm (32 ticks). The board plays its own song: its motion, gridded to 32
+slots, is the pitch of a `scan pluck` lead whose wave is a ring of the board
+itself and its brightness how loud; a chip bass and arpeggio follow a steps
+signal through Dm, Bb, C and A, the bass struck by a second one. The examples in the window's ⋯ are Conway,
+Highlife, Day & night, Coral and Fed.
+
 ## Logic
 
 Gates are the smallest programs there are: each is a window over a one-bit
@@ -3823,7 +3877,8 @@ more key (`--launcher-keys`).
   saved, and a new tab forgets the chip.
 - **Size is read off the window count, never written**: small up to 4 windows,
   medium up to 9, large beyond (`sizeClassOf`), and each tab lists smallest
-  first. It was first meant to be recipe, patch and piece, but a recipe with its
+  first, after its **lead**: a starter marked `lead` is put first whatever its
+  size, and Life is the one the gallery opens on. It was first meant to be recipe, patch and piece, but a recipe with its
   timeline is as many windows as Murmuration, so which is a recipe is what the
   Learn tab says, and size is only size.
 - **The palette places them too**: `Place …` for every starter and saved
@@ -3832,7 +3887,7 @@ more key (`--launcher-keys`).
   starters and a component may not be reached from the core; it takes blueprints
   by their shape (`Placeable`), so it imports neither.
 
-**Some blueprints come with the app**, 32 of them, chosen so each shows
+**Some blueprints come with the app**, 33 of them, chosen so each shows
 something the others do not. `STARTERS` in `src/starters.ts` gathers them in
 the gallery's order from three files: the original showcases there, the newer
 patches in `src/patches.ts` and the recipes in `src/recipes.ts`, all built from
@@ -3854,7 +3909,7 @@ and a medium.
   through a filter a sine sweeps, the mixer), Canon in D, Noise song, Light
   band and **Tracker** (a D minor chiptune on four channels named square,
   pulse, triangle and noise, scrolling up a green screen as a tracker, through
-  a bloom and an old screen) for sound; **Reaction** (Coral through a colour map into an Output,
+  a bloom and an old screen) for sound; **Life** (below, first of all), **Reaction** (Coral through a colour map into an Output,
   its feed on a sine), **Pen plotter** (two sines draw a Lissajous figure a
   relief reads as paint), Still life, Pedalboard, Light show and **Neon tunnel**
   (four Shader pedals in a row: a dotted spiral wrapped round a tunnel flying

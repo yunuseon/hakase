@@ -34,7 +34,8 @@ const DENSITY = 0u;
 const FEED = 1u;
 const THRESHOLD = 2u;
 const SPLASH = 3u;
-const DROP = 4u;
+const STARVE = 4u;
+const DROP = 5u;
 const SEED_PICTURE = 1u;
 const SEED_EMPTY = 2u;
 
@@ -172,6 +173,10 @@ fn grow(@builtin(global_invocation_id) id: vec3u) {
 
     if !next && curve(FEED, moment) > 0.0 && bright(cell, moment) {
         next = random(i, now * 3u + 1u) < curve(FEED, moment) * 0.1;
+    }
+
+    if next && curve(STARVE, moment) > 0.0 && settings.pictured != 0u && !bright(cell, moment) {
+        next = random(i, now * 5u + 2u) >= curve(STARVE, moment) * 0.25;
     }
 
     if !next {

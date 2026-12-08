@@ -7,6 +7,7 @@ import { defaultPanel } from './model/sketch/params.ts';
 import { unlinkedSketch } from './model/sketch/links.ts';
 import { defaultPen } from './model/pen.ts';
 import { defaultMould } from './model/mould.ts';
+import { defaultLife } from './model/life.ts';
 import { SHADER_EXAMPLES } from './shader-examples.ts';
 import { emptyRoll, HARD, reduceRoll, SOFT, type RollNote } from './model/roll.ts';
 import { GATES } from './gates.ts';
@@ -15,6 +16,8 @@ import { defaultSketch } from './settings.ts';
 import {
     bits,
     gate,
+    hits,
+    reading,
     held,
     opened,
     own,
@@ -268,6 +271,32 @@ stop Tempo
 stop Show
 play Tempo
 play Show`;
+
+const WORLD = playing('world');
+
+const twoBars = (row: string) => hits(row.repeat(2));
+
+const GENERATIONS: Drums = {
+    ...defaultDrums,
+    kit: 'chip',
+    steps: 32,
+    repeat: 4,
+    send: 0.12,
+    volume: 0.7,
+    pattern: {
+        kick: twoBars('X.....X...X.....'),
+        snare: hits('....X.......X.......X.......X.xx'),
+        clap: hits('.'.repeat(28) + '..X.'),
+        rim: hits('.'.repeat(32)),
+        hat: twoBars('x.x.x.x.x.x.x.x.'),
+        open: hits('.'.repeat(14) + 'X.' + '.'.repeat(16)),
+        shaker: hits('.'.repeat(32)),
+        tom: hits('.'.repeat(24) + '..x..x.x'),
+        bell: hits('.'.repeat(32)),
+    },
+};
+
+const CHORDS_OF_LIFE = [0, -4, -2, -5] as const;
 
 const INK = playing('ink');
 const DECK = playing('deck');
@@ -684,6 +713,259 @@ export const PATCHES = {
         },
     ],
     picture: [
+        {
+            ...create('picture'),
+            lead: true,
+            id: 'starter-life',
+            name: 'Life',
+            summary:
+                'The Game of Life in the shape of the spinning ASCII doughnut: its glyphs seed the cells, feed them as it turns and starve whatever strays into the dark, while every drum hit drops a splash of new cells. Cells flash green as they are born and fade as they die, through a bloom and an old screen. Life plays its own song: how much changes picks the notes of a lead whose wave is a ring of the board itself, and how many live sets how loud. Replayed exactly, and the loop closes on itself.',
+            size: { width: 2068, height: 1336 },
+            windows: [
+                opened('world', 'timeline', 'world', { x: 24, y: 48, width: 360, height: 120 }),
+                opened(
+                    'donut',
+                    'sketch',
+                    'donut',
+                    { x: 24, y: 184, width: 360, height: 452 },
+                    WORLD,
+                    {
+                        ...defaultSketch,
+                        formula: 'donut',
+                        theme: 'ice',
+                        panel: { ...defaultPanel, mode: 'surface', dimension: 72 },
+                    },
+                ),
+                opened(
+                    'ascii',
+                    'shader',
+                    'ascii',
+                    { x: 400, y: 48, width: 300, height: 588 },
+                    WORLD,
+                ),
+                opened('cells', 'life', 'cells', { x: 716, y: 48, width: 420, height: 588 }, WORLD),
+                opened(
+                    'glow',
+                    'shader',
+                    'glow',
+                    { x: 1152, y: 48, width: 300, height: 588 },
+                    WORLD,
+                ),
+                opened(
+                    'tube',
+                    'shader',
+                    'tube',
+                    { x: 1468, y: 48, width: 300, height: 588 },
+                    WORLD,
+                ),
+                opened(
+                    'out',
+                    'output',
+                    'output',
+                    { x: 1784, y: 48, width: 260, height: 588 },
+                    { ...WORLD, in: { kind: 'shader', store: 'tube' } },
+                ),
+                opened('kit', 'drums', 'kit', { x: 24, y: 652, width: 560, height: 400 }, WORLD),
+                opened(
+                    'drops',
+                    'sound-bit',
+                    'drops',
+                    { x: 24, y: 1068, width: 320, height: 244 },
+                    WORLD,
+                ),
+                opened('mix', 'mixer', 'mix', { x: 360, y: 1068, width: 520, height: 244 }),
+                opened(
+                    'births',
+                    'picture-level',
+                    'births',
+                    { x: 600, y: 652, width: 320, height: 400 },
+                    WORLD,
+                ),
+                opened(
+                    'crowd',
+                    'picture-level',
+                    'crowd',
+                    { x: 936, y: 652, width: 320, height: 400 },
+                    WORLD,
+                ),
+                opened(
+                    'lead',
+                    'voice',
+                    'lead',
+                    { x: 1272, y: 652, width: 380, height: 480 },
+                    WORLD,
+                ),
+                opened(
+                    'chords',
+                    'signal',
+                    'chords',
+                    { x: 1668, y: 652, width: 376, height: 200 },
+                    WORLD,
+                ),
+                opened(
+                    'thump',
+                    'signal',
+                    'thump',
+                    { x: 1668, y: 868, width: 376, height: 200 },
+                    WORLD,
+                ),
+                opened(
+                    'bass',
+                    'voice',
+                    'bass',
+                    { x: 896, y: 1148, width: 380, height: 180 },
+                    WORLD,
+                ),
+                opened('arp', 'voice', 'arp', { x: 1292, y: 1148, width: 380, height: 180 }, WORLD),
+            ],
+            stores: [
+                {
+                    ...own('world', 'timeline', 'Life'),
+                    clock: { duration: CHIP_LOOP * 2, looping: true, ticks: 32 },
+                },
+                own('donut', 'sketch', 'Donut'),
+                own('ascii', 'shader', 'ASCII'),
+                own('cells', 'life', 'Cells'),
+                own('glow', 'shader', 'Glow'),
+                own('tube', 'shader', 'Tube'),
+                own('kit', 'drums', 'Kit'),
+                own('drops', 'sound-bit', 'Drops'),
+                own('births', 'picture-level', 'Births'),
+                own('crowd', 'picture-level', 'Crowd'),
+                own('lead', 'voice', 'Lead'),
+                own('chords', 'signal', 'Chords'),
+                own('thump', 'signal', 'Thump'),
+                own('bass', 'voice', 'Bass'),
+                own('arp', 'voice', 'Arp'),
+            ],
+            held: {
+                ...held,
+                lives: [
+                    [
+                        'cells',
+                        {
+                            ...defaultLife,
+                            seed: 'picture',
+                            density: 0.85,
+                            feed: 0.4,
+                            starve: 0.25,
+                            threshold: 0.06,
+                            splash: 3,
+                            sources: { ...defaultLife.sources, in: 'ascii', drop: 'drops' },
+                        },
+                    ],
+                ],
+                signals: [
+                    ['chords', tune([...CHORDS_OF_LIFE], 2)],
+                    [
+                        'thump',
+                        {
+                            ...defaultSignal,
+                            shape: 'steps',
+                            rate: 16,
+                            offset: 0.5,
+                            depth: 0.5,
+                            steps: [1, 0, 0.45, 0, 0.8, 0, 0.45, 0.3],
+                        },
+                    ],
+                ],
+                converters: [
+                    [
+                        'drops',
+                        {
+                            ...CONVERTER_DEFAULTS['sound-bit'],
+                            choice: 'hit',
+                            sources: { in: 'kit', time: null },
+                        },
+                    ],
+                    [
+                        'births',
+                        reading('cells', 'motion', { low: 0, high: 1.25, fit: true, grid: 32 }),
+                    ],
+                    [
+                        'crowd',
+                        reading('cells', 'brightness', {
+                            low: 0.35,
+                            high: 1,
+                            fit: true,
+                            smooth: 0.2,
+                        }),
+                    ],
+                ],
+                voices: [
+                    [
+                        'lead',
+                        voice({
+                            instrument: 'scan pluck',
+                            scale: 'minor',
+                            root: 62,
+                            volume: 0.5,
+                            send: 0.25,
+                            scan: 0.5,
+                            sources: sources({ pitch: 'births', volume: 'crowd', timbre: 'cells' }),
+                        }),
+                    ],
+                    [
+                        'bass',
+                        voice({
+                            instrument: 'chip bass',
+                            scale: 'chromatic',
+                            root: 38,
+                            volume: 0.7,
+                            send: 0.05,
+                            sources: sources({ pitch: 'chords', volume: 'thump' }),
+                        }),
+                    ],
+                    [
+                        'arp',
+                        voice({
+                            instrument: 'chip arp',
+                            scale: 'chromatic',
+                            root: 62,
+                            volume: 0.22,
+                            send: 0.2,
+                            sources: sources({ pitch: 'chords' }),
+                        }),
+                    ],
+                ],
+                drums: [['kit', GENERATIONS]],
+                pedals: [
+                    [
+                        'ascii',
+                        {
+                            ...pedal('shader', { k1: 0.35, k2: 0, k3: 0, k4: 0.3 }, { a: 'donut' }),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.ascii.code,
+                            example: 'ascii',
+                        },
+                    ],
+                    [
+                        'glow',
+                        {
+                            ...pedal('shader', { k1: 0.45, k2: 0.55, k3: 0.25 }, { a: 'cells' }),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.bloom.code,
+                            example: 'bloom',
+                        },
+                    ],
+                    [
+                        'tube',
+                        {
+                            ...pedal(
+                                'shader',
+                                { k1: 0.45, k2: 0.6, k3: 0.3, k4: 0.75 },
+                                { a: 'glow' },
+                            ),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.crt.code,
+                            example: 'crt',
+                        },
+                    ],
+                ],
+            },
+            formulas: [],
+            links: [],
+        },
         {
             ...create('picture'),
             id: 'starter-reaction',

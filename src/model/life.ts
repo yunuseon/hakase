@@ -49,7 +49,8 @@ export const lifeStep = (cells: Uint8Array, side: number, rule: LifeRule): Uint8
         for (let dy = -1; dy <= 1; dy++) {
             for (let dx = -1; dx <= 1; dx++) {
                 if (dx !== 0 || dy !== 0) {
-                    around += cells[((y + dy + side) % side) * side + ((x + dx + side) % side)] ?? 0;
+                    around +=
+                        cells[((y + dy + side) % side) * side + ((x + dx + side) % side)] ?? 0;
                 }
             }
         }
@@ -70,6 +71,7 @@ export const LIFE_FIELDS = {
     density: range(0, 1, 0.01),
     feed: range(0, 1, 0.01),
     threshold: range(0, 1, 0.01),
+    starve: range(0, 1, 0.01),
     splash: range(1, 16, 0.5),
     glow: range(0, 1, 0.01),
     trail: range(0, 1, 0.01),
@@ -84,6 +86,7 @@ const LIFE_FIELD_NAMES = [
     'density',
     'feed',
     'threshold',
+    'starve',
     'splash',
     'glow',
     'trail',
@@ -92,7 +95,7 @@ const LIFE_FIELD_NAMES = [
 export const isLifeField = (value: string): value is LifeField =>
     LIFE_FIELD_NAMES.some(name => name === value);
 
-export const LIFE_STEERING = ['density', 'feed', 'threshold', 'splash'] as const;
+export const LIFE_STEERING = ['density', 'feed', 'threshold', 'splash', 'starve'] as const;
 export const LIFE_DRIVES = [...LIFE_STEERING, 'glow', 'trail'] as const;
 export type LifeDrive = (typeof LIFE_DRIVES)[number];
 
@@ -114,6 +117,7 @@ const NO_SOURCES = {
     density: null,
     feed: null,
     threshold: null,
+    starve: null,
     splash: null,
     glow: null,
     trail: null,
@@ -130,6 +134,7 @@ export const defaultLife: Life = {
     density: 0.3,
     feed: 0,
     threshold: 0.5,
+    starve: 0,
     splash: 4,
     glow: 0.5,
     trail: 0.4,
@@ -179,6 +184,7 @@ export const LIFE_EXAMPLES = [
         seed: 'picture',
         feed: 0.25,
         threshold: 0.4,
+        starve: 0.4,
         density: 0.6,
     }),
 ] as const satisfies readonly LifeExample[];
@@ -264,6 +270,7 @@ export const parseLife = (value: unknown): Life => {
         density: number('density'),
         feed: number('feed'),
         threshold: number('threshold'),
+        starve: number('starve'),
         splash: number('splash'),
         glow: number('glow'),
         trail: number('trail'),
@@ -274,6 +281,7 @@ export const parseLife = (value: unknown): Life => {
             density: source('density'),
             feed: source('feed'),
             threshold: source('threshold'),
+            starve: source('starve'),
             splash: source('splash'),
             glow: source('glow'),
             trail: source('trail'),
