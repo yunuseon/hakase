@@ -5,6 +5,32 @@ says what done looks like. When an item lands, delete it here and describe the
 result in `AGENTS.md`, which says how the app _is_; this file says what is
 next. An idea that is not decided yet belongs in a conversation, not here.
 
+## Retro: pictures that sound, a tracker, a demo, a living screen
+
+Decided after Phosphor's chiptune, in this order:
+
+1. **Pictures that make sound.** A voice can play a picture: a ring around
+   the picture's centre is read as one cycle of its wave, at every moment of
+   the loop, so a spinning doughnut sings its own shape. The rings are read on
+   the GPU in the picture → level pass and turned into harmonics by a pure,
+   tested function. Done looks like Phosphor's lead playing the doughnut's
+   ring, its timbre turning with it.
+2. **A tracker.** A pattern of notes shown as text scrolling up the old
+   screen, the way '90s trackers looked, played by the voices it lists. Done
+   looks like a starter whose music and whose picture are the same pattern.
+3. **A demoscene intro.** A starter with a script of cues that flies the
+   camera between Phosphor, the tunnel and the tracker in time with the
+   chiptune, presented full screen and exported by an Output. Done looks like
+   a 30-second piece that plays the same every time it runs.
+4. **The Game of Life, as the showpiece.** Conway's life as an evolving
+   formula, seeded from a picture (the ASCII doughnut's glyphs), drum hits
+   dropping live cells, drawn through the old screen with cells that glow as
+   they are born and fade as they die, and its population heard as the music
+   (births strike notes). It is the one to shine: polish its look and sound
+   until it is the starter the gallery opens on. Done looks like a starter
+   that is worth watching for a minute without touching it, loops seamlessly
+   and replays exactly.
+
 ## Scripts, and what they make possible
 
 Decided after the terminal sessions: the command language becomes something
