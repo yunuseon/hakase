@@ -55,9 +55,6 @@ const TEMPLATE = () =>
                 </p>
             </section>
             <div class="pane scene" data-pane="scene" hidden></div>
-            <div class="pane animation" data-pane="animation" hidden>
-                <slot name="animation"></slot>
-            </div>
         </div>`;
 
 type PresetOption = {

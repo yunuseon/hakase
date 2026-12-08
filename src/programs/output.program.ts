@@ -153,7 +153,6 @@ export const outputProgram = {
                         seconds,
                         size,
                         settings,
-                        framed: false,
                     })),
                 );
 

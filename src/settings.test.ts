@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_ORBIT } from './model/sketch/space.ts';
-import { controlsView, defaultSketch, withControl } from './settings.ts';
+import {
+    controlsView,
+    defaultSketch,
+    headlessOf,
+    parseSettings,
+    viewOnly,
+    withControl,
+    withHeadless,
+} from './settings.ts';
 
 describe('withControl', () => {
     const turned = { ...defaultSketch, orbit: { ...DEFAULT_ORBIT, yaw: 1.2 } };
@@ -24,5 +32,29 @@ describe('controlsView', () => {
         expect(
             controlsView({ ...defaultSketch, orbit: { ...DEFAULT_ORBIT, yaw: 1 } }).changed.camera,
         ).toBe(true);
+    });
+});
+
+describe('headless pictures', () => {
+    it('hides a picture window with no settings, and a sketch keeps its own', () => {
+        const pedal = withHeadless(undefined, true);
+        const sketch = withHeadless(defaultSketch, true);
+
+        expect(headlessOf(pedal)).toBe(true);
+        expect(sketch).toEqual({ ...defaultSketch, headless: true });
+        expect(parseSettings(JSON.parse(JSON.stringify(pedal)))).toEqual(pedal);
+        expect(parseSettings(JSON.parse(JSON.stringify(sketch)))).toEqual(sketch);
+    });
+
+    it('is a view, never an undo step', () => {
+        expect(viewOnly(undefined, withHeadless(undefined, true))).toBe(true);
+        expect(viewOnly(defaultSketch, withHeadless(defaultSketch, true))).toBe(true);
+    });
+
+    it('reads a saved Animation tab as Parameters', () => {
+        expect(parseSettings({ ...defaultSketch, tab: 'animation' })).toMatchObject({
+            tab: 'parameters',
+            headless: false,
+        });
     });
 });

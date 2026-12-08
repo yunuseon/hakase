@@ -13,25 +13,18 @@ import { section, textOf, type PropertyChange, type Section } from '../../../sha
 const named = (values: readonly (string | number)[], unit = '') =>
     values.map(value => ({ value: String(value), label: `${value}${unit}` }));
 
-export const exportSections = (
-    settings: ExportSettings,
-    aspect: Aspect | null,
-): readonly Section[] => [
+export const exportSections = (settings: ExportSettings, aspect: Aspect): readonly Section[] => [
     section(
         'export',
         null,
         [
-            ...(aspect === null
-                ? []
-                : [
-                      {
-                          kind: 'choice' as const,
-                          id: 'aspect',
-                          label: 'aspect',
-                          value: aspect,
-                          options: named(ASPECTS),
-                      },
-                  ]),
+            {
+                kind: 'choice',
+                id: 'aspect',
+                label: 'aspect',
+                value: aspect,
+                options: named(ASPECTS),
+            },
             {
                 kind: 'choice',
                 id: 'format',

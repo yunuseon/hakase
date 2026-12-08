@@ -1,9 +1,10 @@
 import { declarations } from '../declarations.ts';
-import { merge, of } from 'rxjs';
+import { merge } from 'rxjs';
 import { filter, ignoreElements, map, mergeMap } from 'rxjs/operators';
 import { trackerCommandOf, trackerSections } from '../components/tracker/tracker-sections.ts';
 import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
-import { PRESENT, presentMenu } from '../shared/present.ts';
+import { PRESENT, pictureMenus } from '../shared/present.ts';
+import { headless$, headlessToggles$, unlessHeadless } from './headless.ts';
 import { view$ } from '../engine/view.ts';
 import { surfacing$ } from '../surfacing.ts';
 import type { Program } from '../program.ts';
@@ -29,21 +30,31 @@ export const trackerProgram = {
         return {
             element: view,
             actions: menu,
-            run$: ({ tracker$, image$, clock$, zoom$, aspect$, previewSide$ }, { told$ }) =>
-                merge(
+            run$: (
+                { tracker$, image$, clock$, zoom$, aspect$, previewSide$ },
+                { told$, settings$ },
+            ) => {
+                const headless = headless$(settings$);
+
+                return merge(
+                    headlessToggles$(menu.picks$, settings$),
                     view
                         .connect$(
-                            view$(
-                                image$,
-                                chainShowing$(
-                                    clock$,
-                                    aspect$,
-                                    presentedSide$(previewSide$, view.presenting$),
-                                    view.sizes$,
-                                    viewRatio$(presentedZoom$(zoom$, view.presenting$)),
-                                ),
-                            ).pipe(map(shownOf('No pattern.'))),
+                            unlessHeadless(
+                                headless,
+                                view$(
+                                    image$,
+                                    chainShowing$(
+                                        clock$,
+                                        aspect$,
+                                        presentedSide$(previewSide$, view.presenting$),
+                                        view.sizes$,
+                                        viewRatio$(presentedZoom$(zoom$, view.presenting$)),
+                                    ),
+                                ).pipe(map(shownOf('No pattern.'))),
+                            ),
                             menu.picks$.pipe(filter(({ id }) => id === PRESENT)),
+                            headless,
                         )
                         .pipe(ignoreElements()),
                     surfacing$(properties, tracker$.pipe(map(trackerSections))),
@@ -51,8 +62,11 @@ export const trackerProgram = {
                         mergeMap(trackerCommandOf),
                         map((command): AppInput => ({ kind: 'tracker', command })),
                     ),
-                    menu.connect$(of([presentMenu]), 'tracker actions').pipe(ignoreElements()),
-                ),
+                    menu
+                        .connect$(headless.pipe(map(pictureMenus)), 'tracker actions')
+                        .pipe(ignoreElements()),
+                );
+            },
         };
     },
 } satisfies Program<'tracker'>;

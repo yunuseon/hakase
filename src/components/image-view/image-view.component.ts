@@ -68,11 +68,21 @@ export class HksImageView extends HTMLElement {
         );
     }
 
-    connect$(shown$: Observable<Shown>, present$: Observable<unknown> = EMPTY): Observable<void> {
+    connect$(
+        shown$: Observable<Shown>,
+        present$: Observable<unknown> = EMPTY,
+        headless$: Observable<boolean> = of(false),
+    ): Observable<void> {
         const context = this.canvas.getContext('bitmaprenderer');
 
         return merge(
             this.rendering.lifetime$,
+            headless$.pipe(
+                tap(headless => {
+                    this.viewport.hidden = headless;
+                }),
+                map(() => undefined),
+            ),
             present$.pipe(
                 tap(() => {
                     void this.viewport.requestFullscreen().catch(() => undefined);

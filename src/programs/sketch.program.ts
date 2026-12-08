@@ -1,18 +1,14 @@
 import { declarations } from '../declarations.ts';
-import { asapScheduler, combineLatest, EMPTY, merge, of, type Observable } from 'rxjs';
+import { combineLatest, EMPTY, merge, of } from 'rxjs';
 import {
     distinctUntilChanged,
-    exhaustMap,
     filter,
     ignoreElements,
     map,
     mergeMap,
-    observeOn,
-    share,
     shareReplay,
     startWith,
     switchMap,
-    takeUntil,
     withLatestFrom,
 } from 'rxjs/operators';
 import { reduceOrbit, type OrbitAction } from '../model/sketch/space.ts';
@@ -26,25 +22,6 @@ import {
 } from '../components/sketch/controls/sketch-sections.ts';
 import type { AppInput } from '../protocol.ts';
 import { liveReadouts } from '../model/sketch/controls.ts';
-import { filmstrip$ } from '../engine/thumbnails.ts';
-import type {
-    ExportStatus,
-    SavedFile,
-} from '../components/sketch/export/export-panel.component.ts';
-import { statusOf } from '../components/sketch/export/export.ts';
-import { imageExport$, imageStill$ } from '../engine/export.ts';
-import {
-    followed,
-    markerX,
-    frameAtX,
-    isZoom,
-    sameLayout,
-    stripGeometry,
-    tilesIn,
-    zoomedStrip,
-    type ZoomGesture,
-} from '../components/sketch/animation.ts';
-import { exportPixels, frameCount, withExportChange } from '../model/sketch/export.ts';
 import {
     centre,
     DRIVES,
@@ -53,11 +30,11 @@ import {
     type SketchParams,
 } from '../model/sketch/params.ts';
 import { asSketch, controlsView, withControl, type SketchSettings } from '../settings.ts';
-import { devicePixelRatio$ } from '../lib/rx.ts';
 import { presentedZoom$, viewRatio$, windowShowing$ } from '../engine/moment.ts';
-import { PRESENT, presentMenu } from '../shared/present.ts';
+import { OPEN_OUTPUT, outputMenu, PRESENT, pictureMenus } from '../shared/present.ts';
 import { checked$, view$ } from '../engine/view.ts';
-import { shownOf } from './output.program.ts';
+import { outputProgram, shownOf } from './output.program.ts';
+import { headless$, headlessToggles$, unlessHeadless } from './headless.ts';
 import type { Size } from '../layout/frame.ts';
 
 const sameSize = (a: Size, b: Size): boolean => a.width === b.width && a.height === b.height;
@@ -67,21 +44,13 @@ export const sketchProgram = {
     size: { width: 640, height: 820 },
     minimum: { width: 220, height: 180 },
     launch: async () => {
-        const [
-            { HksFpsCounter },
-            { HksSketch },
-            { HksSketchControls },
-            { HksFrameStrip },
-            { HksExportPanel },
-            { HksMenu },
-        ] = await Promise.all([
-            import('../components/fps-counter/fps-counter.component.ts'),
-            import('../components/sketch/sketch.component.ts'),
-            import('../components/sketch/controls/sketch-controls.component.ts'),
-            import('../components/sketch/strip/frame-strip.component.ts'),
-            import('../components/sketch/export/export-panel.component.ts'),
-            import('../shared/ui/menu.component.ts'),
-        ]);
+        const [{ HksFpsCounter }, { HksSketch }, { HksSketchControls }, { HksMenu }] =
+            await Promise.all([
+                import('../components/fps-counter/fps-counter.component.ts'),
+                import('../components/sketch/sketch.component.ts'),
+                import('../components/sketch/controls/sketch-controls.component.ts'),
+                import('../shared/ui/menu.component.ts'),
+            ]);
         const sketch = new HksSketch();
         const menu = new HksMenu();
 
@@ -90,12 +59,6 @@ export const sketchProgram = {
 
         const controls = new HksSketchControls();
         controls.slot = 'controls';
-
-        const strip = new HksFrameStrip();
-        strip.slot = 'animation';
-        const exporter = new HksExportPanel();
-        exporter.slot = 'animation';
-        controls.append(strip, exporter);
 
         sketch.append(fpsCounter, controls);
 
@@ -166,136 +129,7 @@ export const sketchProgram = {
                     ),
                 ).pipe(map(shownOf('This window shows no sketch.')));
 
-                const exportSettings$ = settings$.pipe(
-                    map(settings => settings.export),
-                    distinctUntilChanged(),
-                );
-
-                const frames$ = combineLatest([state.duration$, exportSettings$]).pipe(
-                    map(([seconds, { fps }]) => frameCount(seconds, fps)),
-                    distinctUntilChanged(),
-                );
-
-                const geometry$ = combineLatest([
-                    frames$,
-                    settings$.pipe(
-                        map(({ stripLevel }) => stripLevel),
-                        distinctUntilChanged(),
-                    ),
-                    size$,
-                ]).pipe(
-                    map(([frames, level, size]) => stripGeometry(frames, level, size)),
-                    shareReplay({ bufferSize: 1, refCount: true }),
-                );
-
-                const visible$ = strip.visible$.pipe(
-                    shareReplay({ bufferSize: 1, refCount: true }),
-                );
-
-                const layout$ = combineLatest([visible$, geometry$]).pipe(
-                    map(([visible, geometry]) => ({ geometry, range: tilesIn(visible, geometry) })),
-                    distinctUntilChanged(sameLayout),
-                    shareReplay({ bufferSize: 1, refCount: true }),
-                );
-
-                const tab$ = settings$.pipe(
-                    map(({ tab }) => tab),
-                    distinctUntilChanged(),
-                );
-
-                const stripZooms$ = merge(
-                    strip.zooms$.pipe(
-                        filter(isZoom),
-                        map((zoom): ZoomGesture => ({ kind: 'step', zoom })),
-                    ),
-                    strip.pinches$.pipe(
-                        map(({ factor, x }): ZoomGesture => ({ kind: 'pinch', factor, x })),
-                    ),
-                ).pipe(
-                    withLatestFrom(geometry$, visible$),
-                    map(([gesture, geometry, visible]) => zoomedStrip(gesture, geometry, visible)),
-                    share(),
-                );
-
-                // Only while playing: a paused strip belongs to whoever is scrolling it.
-                const follow$ = playhead$.pipe(
-                    withLatestFrom(geometry$, visible$, state.playing$, tab$),
-                    mergeMap(([t, geometry, visible, playing, tab]) => {
-                        const left =
-                            playing && tab === 'animation'
-                                ? followed(markerX(t, geometry), visible)
-                                : null;
-
-                        return left === null ? EMPTY : of(left);
-                    }),
-                );
-
-                // A context of their own only while the tab is open: a closed tab holds no GPU at all.
-                const thumbnailed$ = tab$.pipe(
-                    switchMap(tab =>
-                        tab === 'animation'
-                            ? filmstrip$(
-                                  points$,
-                                  size$.pipe(map(size => ({ frame: size, shape: size }))),
-                                  state.duration$,
-                                  devicePixelRatio$,
-                                  layout$,
-                              )
-                            : EMPTY,
-                    ),
-                );
-
-                const request$ = combineLatest([
-                    points$,
-                    state.duration$,
-                    size$,
-                    exportSettings$,
-                ]).pipe(
-                    map(([image, seconds, size, settings]) => ({
-                        image,
-                        seconds,
-                        size,
-                        settings,
-                        framed: true,
-                    })),
-                );
-
-                // exhaustMap: a second click while exporting is ignored, not a second export.
-                const exported$ = merge(
-                    exporter.starts$.pipe(
-                        withLatestFrom(request$),
-                        exhaustMap(([, request]) =>
-                            imageExport$(request).pipe(takeUntil(exporter.cancels$)),
-                        ),
-                    ),
-                    exporter.stills$.pipe(
-                        withLatestFrom(request$, playhead$),
-                        exhaustMap(([, request, t]) => imageStill$(request, t)),
-                    ),
-                ).pipe(share());
-
-                const status$ = merge(
-                    exported$.pipe(map(statusOf)),
-                    exporter.cancels$.pipe(map((): ExportStatus => ({ kind: 'idle' }))),
-                ).pipe(startWith({ kind: 'idle' as const }));
-
-                const files$: Observable<SavedFile> = exported$.pipe(
-                    mergeMap(event => (event.kind === 'file' ? of(event) : EMPTY)),
-                    withLatestFrom(formula$),
-                    map(([{ blob, extension }, formula]) => ({
-                        blob,
-                        name: `hakase-${formula}.${extension}`,
-                    })),
-                );
-
-                const summary$ = combineLatest([size$, exportSettings$, frames$]).pipe(
-                    map(([size, settings, frames]) => {
-                        const { width, height } = exportPixels(size, settings.size);
-
-                        return `${width} × ${height} · ${frames} frames`;
-                    }),
-                );
-
+                const headless = headless$(stored$);
                 const changed = (settings: SketchSettings): AppInput => ({
                     kind: 'settings',
                     settings,
@@ -337,10 +171,29 @@ export const sketchProgram = {
                 );
 
                 return merge(
+                    headlessToggles$(menu.picks$, stored$),
                     sketch
-                        .connect$(shown$, menu.picks$.pipe(filter(({ id }) => id === PRESENT)))
+                        .connect$(
+                            unlessHeadless(headless, shown$),
+                            menu.picks$.pipe(filter(({ id }) => id === PRESENT)),
+                            headless,
+                        )
                         .pipe(ignoreElements()),
-                    menu.connect$(of([presentMenu]), 'sketch actions').pipe(ignoreElements()),
+                    menu
+                        .connect$(
+                            headless.pipe(
+                                map(hidden => [
+                                    outputMenu(declarations.output.icon),
+                                    ...pictureMenus(hidden),
+                                ]),
+                            ),
+                            'sketch actions',
+                        )
+                        .pipe(ignoreElements()),
+                    menu.picks$.pipe(
+                        filter(({ id }) => id === OPEN_OUTPUT),
+                        map((): AppInput => ({ kind: 'open-output', size: outputProgram.size })),
+                    ),
                     surface$,
                     fpsCounter.connect$(playhead$).pipe(ignoreElements()),
                     controls
@@ -360,32 +213,6 @@ export const sketchProgram = {
                         )
                         .pipe(ignoreElements()),
                     controls.whys$.pipe(map((input): AppInput => ({ kind: 'why', input }))),
-                    strip
-                        .connect$(
-                            layout$,
-                            playhead$,
-                            thumbnailed$,
-                            merge(
-                                follow$,
-                                stripZooms$.pipe(
-                                    map(({ left }) => left),
-                                    // After the fold has laid out the new level: before it, the track still has its old width and clamps the scroll.
-                                    observeOn(asapScheduler),
-                                ),
-                            ),
-                        )
-                        .pipe(ignoreElements()),
-                    exporter
-                        .connect$(exportSettings$, summary$, status$, files$, of(null))
-                        .pipe(ignoreElements()),
-                    strip.seeks$.pipe(
-                        withLatestFrom(geometry$),
-                        map(([{ phase, x }, geometry]): AppInput => ({
-                            kind: 'scrub',
-                            phase,
-                            at: frameAtX(x, geometry) / geometry.frames,
-                        })),
-                    ),
                     merge(
                         merge(controls.changes$, told$.pipe(mergeMap(controlChangeOf))).pipe(
                             withLatestFrom(settings$),
@@ -399,17 +226,6 @@ export const sketchProgram = {
                             map(([action, current]) => ({
                                 ...current,
                                 orbit: reduceOrbit(current.orbit, action),
-                            })),
-                        ),
-                        stripZooms$.pipe(
-                            withLatestFrom(settings$),
-                            map(([{ level }, current]) => ({ ...current, stripLevel: level })),
-                        ),
-                        exporter.changes$.pipe(
-                            withLatestFrom(settings$),
-                            map(([change, current]) => ({
-                                ...current,
-                                export: withExportChange(current.export, change),
                             })),
                         ),
                     ).pipe(map(changed)),

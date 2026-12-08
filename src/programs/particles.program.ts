@@ -1,5 +1,5 @@
 import { declarations } from '../declarations.ts';
-import { combineLatest, merge, of } from 'rxjs';
+import { combineLatest, merge } from 'rxjs';
 import {
     distinctUntilChanged,
     filter,
@@ -16,7 +16,8 @@ import {
     type ParticlesView,
 } from '../components/particles/particle-sections.ts';
 import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
-import { PRESENT, presentMenu } from '../shared/present.ts';
+import { PRESENT, pictureMenus } from '../shared/present.ts';
+import { headless$, headlessToggles$, unlessHeadless } from './headless.ts';
 import { view$ } from '../engine/view.ts';
 import {
     PARTICLE_DRIVES,
@@ -86,8 +87,9 @@ export const particlesProgram = {
                     aspect$,
                     previewSide$,
                 },
-                { told$ },
+                { told$, settings$ },
             ) => {
+                const headless = headless$(settings$);
                 const driven$ = combineLatest(
                     [...PARTICLE_DRIVES, ...PARTICLE_MODES].map(drive =>
                         linkedDriver$(drive).pipe(
@@ -105,19 +107,24 @@ export const particlesProgram = {
                 );
 
                 return merge(
+                    headlessToggles$(menu.picks$, settings$),
                     view
                         .connect$(
-                            view$(
-                                image$,
-                                chainShowing$(
-                                    clock$,
-                                    aspect$,
-                                    presentedSide$(previewSide$, view.presenting$),
-                                    view.sizes$,
-                                    viewRatio$(presentedZoom$(zoom$, view.presenting$)),
-                                ),
-                            ).pipe(map(shownOf('No particles.'))),
+                            unlessHeadless(
+                                headless,
+                                view$(
+                                    image$,
+                                    chainShowing$(
+                                        clock$,
+                                        aspect$,
+                                        presentedSide$(previewSide$, view.presenting$),
+                                        view.sizes$,
+                                        viewRatio$(presentedZoom$(zoom$, view.presenting$)),
+                                    ),
+                                ).pipe(map(shownOf('No particles.'))),
+                            ),
                             menu.picks$.pipe(filter(({ id }) => id === PRESENT)),
+                            headless,
                         )
                         .pipe(ignoreElements()),
                     surfacing$(properties, particlesView$.pipe(map(particleSections))),
@@ -127,7 +134,12 @@ export const particlesProgram = {
                     ),
                     menu
                         .connect$(
-                            of([...particlesMenu(declarations.particles.icon), presentMenu]),
+                            headless.pipe(
+                                map(hidden => [
+                                    ...particlesMenu(declarations.particles.icon),
+                                    ...pictureMenus(hidden),
+                                ]),
+                            ),
                             'particles actions',
                         )
                         .pipe(ignoreElements()),

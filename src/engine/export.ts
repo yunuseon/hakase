@@ -17,7 +17,6 @@ type ImageExport = {
     readonly seconds: number;
     readonly size: Size;
     readonly settings: ExportSettings;
-    readonly framed: boolean;
 };
 
 const ownEngine$: Observable<Engine> = defer(() => from(createEngine())).pipe(
@@ -40,7 +39,7 @@ const readyEngine$ = (image: Image): Observable<Engine> =>
 
 const frameAt = (
     engine: Engine,
-    { image, seconds, size, framed }: ImageExport,
+    { image, seconds }: ImageExport,
     pixels: Size,
     t: number,
     pass: number,
@@ -56,7 +55,7 @@ const frameAt = (
             ...pixels,
             pointer: centre,
             pass,
-            frame: framed ? size : null,
+            frame: null,
             dotScale: 1,
             lane: 'export',
             samples: samplesWanted(image, 'export'),

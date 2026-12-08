@@ -192,6 +192,10 @@ export type AppInput =
           >;
       }
     | {
+          readonly kind: 'open-output';
+          readonly size: { readonly width: number; readonly height: number };
+      }
+    | {
           readonly kind: 'as-shader';
           readonly minimum: { readonly width: number; readonly height: number };
       }

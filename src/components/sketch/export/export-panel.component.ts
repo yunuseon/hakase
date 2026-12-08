@@ -86,9 +86,8 @@ export class HksExportPanel extends HTMLElement {
         summary$: Observable<string>,
         status$: Observable<ExportStatus>,
         files$: Observable<SavedFile>,
-        aspect$: Observable<Aspect | null>,
+        aspect$: Observable<Aspect>,
     ): Observable<void> {
-        // Only a chain's picture has the app's aspect; a sketch's window frames its own.
         const sections$ = combineLatest([settings$, aspect$]).pipe(
             map(([settings, aspect]) => exportSections(settings, aspect)),
         );

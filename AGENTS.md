@@ -826,8 +826,7 @@ bug, firing once with the stale half.
 
 `hks-sketch` exposes two slots: `status` for the fps readout, laid over the canvas
 top left and hidden while no frames are drawn (a paused sketch said `0 fps`, a
-status with nothing to report), and `controls` for the parameter bar, **below** the canvas. The
-controls in turn expose an `animation` slot for their second tab. The bar sat
+status with nothing to report), and `controls` for the parameter bar, **below** the canvas. The bar sat
 over the drawing once and was in the way of the one thing a sketch exists to show;
 only a readout that small may cover it. Draw mode
 is a three-way radio group, still real `<input type="radio">`s, so the keyboard and
@@ -2749,8 +2748,7 @@ unchanged comes from the cache.
 
 **A chain's picture has the app's aspect, not a window's.** The aspect is a
 document like the look (`Documents.aspect`, one of `ASPECTS`, 1:1 by default),
-saved and undoable, and picked in any Output's export panel; the panel hides
-the row for a sketch, which its window frames. Every window showing a chain
+saved and undoable, and picked in any Output's export panel. Every window showing a chain
 (a pedal, an Output) asks for it at that aspect and one preview size
 (`chainShowing$`), so the moment and therefore every stage's target is the same
 for all of them, and a chain is drawn once a frame
@@ -5083,9 +5081,9 @@ picking it opens the drop-down and says the line there, so the reply is seen.
 
 ## Animation and export
 
-A sketch's controls have three tabs, **Parameters**, **Scene** and **Animation**,
-and the tab is a setting like any other (`SketchSettings.tab`), saved with the
-window. Each tab holds only what is its own:
+A sketch's controls have two tabs, **Parameters** and **Scene**, and the tab is
+a setting like any other (`SketchSettings.tab`), saved with the window. Each tab
+holds only what is its own:
 
 - **Parameters** is the formula's own numbers and nothing else: one row per knob
   the compiled formula reads, under the name its comment line `// k1: feed rate`
@@ -5100,7 +5098,29 @@ window. Each tab holds only what is its own:
   `sketch-sections.ts`), so the component's own API did not change; a group's
   reset is its section's action, and a driven range's pill reads
   `follows · 3.6`.
-- **Animation** is the strip and the export.
+
+**Output is the one exporter.** A sketch had a third tab, Animation, with its
+own frame strip and export: the Output's job twice. Its ⋯ now has **Open in
+Output** (`open-output`, one documents action and one undo step, like
+`as-shader`): an Output launched beside the window, reading its picture on its
+clock (`openOutput` in `documents.ts`, which any picture window could send).
+A saved `animation` tab reads as Parameters (`isTab`) and a saved `stripLevel`
+and `export` are dropped; the strip's zoom and the export settings are the
+Output's own (`OutputSettings`). Nothing but Output imports the strip or the
+export panel. The Output frames a sketch as any chain, at the app's aspect and
+`REFERENCE_SIDE`, not by the sketch window's shape.
+
+**Any picture window can go headless.** The sketch, Scene, every picture pedal,
+Particles, Flock, Slime mould, Life and the tracker carry **Hide picture** in
+their ⋯ (`pictureMenus`, `shared/present.ts`): a view-only setting
+(`headless` on `SketchSettings`, and `PictureSettings`, `{ kind: 'picture',
+headless }`, for the windows that had none; `headlessOf`, `withHeadless`)
+that hides the stage and leaves the controls, so a patch can run as modules
+into one or more big Outputs. The window stops cooking its own view while
+hidden (`unlessHeadless` in `programs/headless.ts`), and every chain that reads
+it still draws it, since a picture is a recipe of its store. Gestures stay on
+a picture's own stage: an Output cannot know which stage of a chain a drag
+means, so a headless sketch is orbited by showing it again.
 
 **Every control belongs to exactly one group, and a group resets as a whole.**
 `GROUPS` is the closed list, `resetGroup(panel, group)` the pure reset, and a
@@ -5115,15 +5135,14 @@ The **Formula and theme sit above both**, in the header row
 beside the tab switch, as an inline section of a third `hks-properties`
 (`headSections`: rows side by side, each wrapping on its own, the formula a
 select once its choices outgrow the row), because they decide what the sketch shows and so what the
-animation exports; inside Parameters they read as drawing settings. The
-Animation tab is two components the program slots into the controls'
-`animation` slot: `hks-frame-strip`, a Photoshop-style frame strip, and
-`hks-export-panel`, the export settings with **Export** and **Save frame**. The
-controls know neither; `sketch.program.ts` composes them.
+animation exports; inside Parameters they read as drawing settings. An Output
+holds the animation: `hks-frame-strip`, a Photoshop-style frame strip, and
+`hks-export-panel`, the export settings with **Export** and **Save frame**,
+slotted into its image view by `output.program.ts`.
 
 **One cell is one exported frame.** The strip's frame count is
 `frameCount(duration, export fps)`, so changing the export's frame rate changes
-the strip. Zoom is a continuous **level**, `SketchSettings.stripLevel`: log2 of
+the strip. Zoom is a continuous **level**, `OutputSettings.stripLevel`: log2 of
 frames per tile at the base tile width, so 0 is one frame per tile. A tile stands
 for `2^ceil(level)` frames, and between whole levels it **widens** rather than
 splitting, so a pinch is smooth and every tile still holds a whole picture,
@@ -5189,20 +5208,19 @@ Its host has `contain: inline-size`, which is load-bearing: without it the
 thousands-of-pixels track sets the controls' intrinsic width, and the strip
 pushes past the window instead of scrolling inside it.
 
-**A sketch's strip and export are an Output's.** Both draw the sketch's own
-recipe through the engine (`filmstrip$`, `imageExport$`), the strip in the
-shared engine while the Animation tab is open and an export in an engine of its
-own while it runs. That is what decouples export from the screen: resolution is
-the export's own (480 to 2160 px on the long side, aspect from the sketch,
+**A strip and an export draw a recipe.** Both draw the picture through the
+engine (`filmstrip$`, `imageExport$`), the strip in the shared engine and an
+export in an engine of its own while it runs. That is what decouples export from the screen: resolution is
+the export's own (480 to 2160 px on the long side, at the app's aspect,
 rounded even because VP8 and VP9 reject odd sizes), the canvas zoom no longer
 matters, the sketch keeps playing while you export, and no capture clock
 overrides the playhead.
 
-**A sketch is framed by its window, a pedal by the reference side.** A moment's
+**A sketch is framed by its window, a chain by the reference side.** A moment's
 `frame` is the sketch-unit size the picture stands for: the window's for the
-live view, its strip and its export (`framed: true`), so an export at 2160 px
-scales the dots up with the picture; `null` for a pedal or an Output, which
-frame every sketch in a chain at `REFERENCE_SIDE`.
+sketch's own live view; `null` for a pedal, an Output, a strip and an export,
+which frame every sketch at `REFERENCE_SIDE`, so an export at 2160 px scales
+the dots up with the picture.
 
 **A thumbnail is the frame scaled down, never reframed.** It renders with the
 sketch's own parameters, size included, fitted into its tile and centred

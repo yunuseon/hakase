@@ -1,5 +1,5 @@
 import { declarations } from '../declarations.ts';
-import { combineLatest, merge, of } from 'rxjs';
+import { combineLatest, merge } from 'rxjs';
 import {
     distinctUntilChanged,
     filter,
@@ -16,7 +16,8 @@ import {
     type LifeView,
 } from '../components/life/life-sections.ts';
 import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
-import { PRESENT, presentMenu } from '../shared/present.ts';
+import { PRESENT, pictureMenus } from '../shared/present.ts';
+import { headless$, headlessToggles$, unlessHeadless } from './headless.ts';
 import { view$ } from '../engine/view.ts';
 import { LIFE_DRIVES, type LifeDrive } from '../model/life.ts';
 import { surfacing$ } from '../surfacing.ts';
@@ -74,8 +75,9 @@ export const lifeProgram = {
                     aspect$,
                     previewSide$,
                 },
-                { told$ },
+                { told$, settings$ },
             ) => {
+                const headless = headless$(settings$);
                 const driven$ = combineLatest(
                     LIFE_DRIVES.map(drive =>
                         linkedDriver$(drive).pipe(
@@ -98,19 +100,24 @@ export const lifeProgram = {
                 );
 
                 return merge(
+                    headlessToggles$(menu.picks$, settings$),
                     view
                         .connect$(
-                            view$(
-                                image$,
-                                chainShowing$(
-                                    clock$,
-                                    aspect$,
-                                    presentedSide$(previewSide$, view.presenting$),
-                                    view.sizes$,
-                                    viewRatio$(presentedZoom$(zoom$, view.presenting$)),
-                                ),
-                            ).pipe(map(shownOf('No life.'))),
+                            unlessHeadless(
+                                headless,
+                                view$(
+                                    image$,
+                                    chainShowing$(
+                                        clock$,
+                                        aspect$,
+                                        presentedSide$(previewSide$, view.presenting$),
+                                        view.sizes$,
+                                        viewRatio$(presentedZoom$(zoom$, view.presenting$)),
+                                    ),
+                                ).pipe(map(shownOf('No life.'))),
+                            ),
                             menu.picks$.pipe(filter(({ id }) => id === PRESENT)),
+                            headless,
                         )
                         .pipe(ignoreElements()),
                     surfacing$(properties, lifeView$.pipe(map(lifeSections))),
@@ -120,7 +127,12 @@ export const lifeProgram = {
                     ),
                     menu
                         .connect$(
-                            of([...lifeMenu(declarations.life.icon), presentMenu]),
+                            headless.pipe(
+                                map(hidden => [
+                                    ...lifeMenu(declarations.life.icon),
+                                    ...pictureMenus(hidden),
+                                ]),
+                            ),
                             'life actions',
                         )
                         .pipe(ignoreElements()),

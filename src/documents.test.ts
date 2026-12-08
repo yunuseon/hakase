@@ -446,6 +446,38 @@ describe('editing an effect as a shader', () => {
     });
 });
 
+describe('opening a picture in an Output', () => {
+    const before = fresh();
+    const sketch = before.present.workspace.processes.find(({ program }) => program === 'sketch');
+    const history = run(before, [
+        { kind: 'open-output', id: sketch?.id ?? '', size: { width: 480, height: 620 } },
+    ]);
+    const output = history.present.workspace.processes.find(({ program }) => program === 'output');
+
+    it('places an Output beside the window, reading its picture on its clock, in one step', () => {
+        expect(Object.entries(output?.follows ?? {})).toEqual([
+            ...Object.entries(sketch?.follows ?? {}),
+            ['in', { kind: 'sketch', store: sketch?.store }],
+        ]);
+        expect(output?.frame.x).toBeGreaterThan(sketch?.frame.x ?? Infinity);
+        expect(history.steps).toHaveLength(before.steps.length + 1);
+        expect(labels(history).at(-1)).toMatch(/in an Output$/);
+        expect(run(history, [{ kind: 'undo' }]).present).toEqual(before.present);
+    });
+
+    it('leaves a window that makes no picture alone', () => {
+        const timeline = before.present.workspace.processes.find(
+            ({ program }) => program === 'timeline',
+        );
+
+        expect(
+            run(before, [
+                { kind: 'open-output', id: timeline?.id ?? '', size: { width: 1, height: 1 } },
+            ]).present,
+        ).toBe(before.present);
+    });
+});
+
 describe('links', () => {
     const launched = (
         program:

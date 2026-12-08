@@ -56,9 +56,23 @@ export type SketchSettings = {
     readonly panel: Panel;
     readonly orbit: Orbit;
     readonly tab: Tab;
-    readonly stripLevel: number;
-    readonly export: ExportSettings;
+    readonly headless: boolean;
 };
+
+type PictureSettings = {
+    readonly kind: 'picture';
+    readonly headless: boolean;
+};
+
+const defaultPicture: PictureSettings = { kind: 'picture', headless: false };
+
+export const headlessOf = (settings: Settings | undefined): boolean =>
+    settings?.kind === 'sketch' || settings?.kind === 'picture' ? settings.headless : false;
+
+export const withHeadless = (settings: Settings | undefined, headless: boolean): Settings =>
+    settings?.kind === 'sketch'
+        ? { ...settings, headless }
+        : { ...(settings?.kind === 'picture' ? settings : defaultPicture), headless };
 
 type FormulaEditorSettings = {
     readonly kind: 'formula';
@@ -163,6 +177,7 @@ export type Settings =
     | StateMapSettings
     | PlotSettings
     | OutputSettings
+    | PictureSettings
     | PaintSettings
     | TicketsSettings;
 
@@ -176,8 +191,7 @@ export const defaultSketch: SketchSettings = {
     panel: defaultPanel,
     orbit: DEFAULT_ORBIT,
     tab: 'parameters',
-    stripLevel: 2,
-    export: defaultExport,
+    headless: false,
 };
 
 export const viewOnly = (stored: Settings | undefined, after: Settings) => {
@@ -194,11 +208,7 @@ export const viewOnly = (stored: Settings | undefined, after: Settings) => {
         return (
             before.formula === after.formula &&
             before.theme === after.theme &&
-            samePanel(before.panel, after.panel) &&
-            before.export.fps === after.export.fps &&
-            before.export.size === after.export.size &&
-            before.export.format === after.export.format &&
-            before.export.quality === after.export.quality
+            samePanel(before.panel, after.panel)
         );
     }
 
@@ -381,7 +391,7 @@ const tabFrom = (value: unknown): Tab =>
     typeof value === 'string' && isTab(value) ? value : defaultSketch.tab;
 
 const stripLevelFrom = (value: unknown): number =>
-    typeof value === 'number' && isLevel(value) ? value : defaultSketch.stripLevel;
+    typeof value === 'number' && isLevel(value) ? value : defaultOutput.stripLevel;
 
 const formulaFrom = (value: unknown): FormulaId | null =>
     typeof value === 'string' && isFormulaId(value) ? value : null;
@@ -403,9 +413,10 @@ export const parseSettings = (value: unknown): Settings | null => {
                 panel: panelFrom(field(value, 'panel')),
                 orbit: orbitFrom(field(value, 'orbit')),
                 tab: tabFrom(field(value, 'tab')),
-                stripLevel: stripLevelFrom(field(value, 'stripLevel')),
-                export: exportFrom(field(value, 'export')),
+                headless: field(value, 'headless') === true,
             };
+        case 'picture':
+            return { kind: 'picture', headless: field(value, 'headless') === true };
         case 'formula':
             return {
                 kind: 'formula',

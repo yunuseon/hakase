@@ -22,6 +22,7 @@ import { flockProgram } from '../programs/flock.program.ts';
 import { trackerProgram } from '../programs/tracker.program.ts';
 import { mouldProgram } from '../programs/mould.program.ts';
 import { lifeProgram } from '../programs/life.program.ts';
+import { outputProgram } from '../programs/output.program.ts';
 import { blueprintsProgram } from '../programs/blueprints.program.ts';
 import { progressProgram } from '../programs/progress.program.ts';
 import { plotProgram } from '../programs/plot.program.ts';
@@ -255,6 +256,14 @@ const specs: readonly Spec[] = [
         variants: normal,
     },
     {
+        program: outputProgram,
+        title: 'Output',
+        elements: ['hks-image-view', 'hks-frame-strip', 'hks-export-panel'],
+        description:
+            'The one exporter: shows the picture its cable carries, its frames in a strip and the export settings. The preview has nothing plugged in.',
+        variants: normal,
+    },
+    {
         program: trackerProgram,
         title: 'Tracker',
         elements: ['hks-image-view', 'hks-properties'],
@@ -264,16 +273,10 @@ const specs: readonly Spec[] = [
     },
     {
         program: sketchProgram,
-        title: 'Sketch & animation',
-        elements: [
-            'hks-sketch',
-            'hks-sketch-controls',
-            'hks-frame-strip',
-            'hks-export-panel',
-            'hks-fps-counter',
-        ],
+        title: 'Sketch',
+        elements: ['hks-sketch', 'hks-sketch-controls', 'hks-fps-counter'],
         description:
-            'The real WebGL renderer with its parameter panel, frame strip, export controls and status counter. Only the selected story holds GPU resources.',
+            'The real WebGPU renderer with its parameter panel and status counter. Its frames and export belong to an Output, opened from the ⋯; headless, the picture folds away and the controls stay. Only the selected story holds GPU resources.',
         variants: [
             { id: 'dots', title: 'Dots' },
             {
@@ -286,6 +289,7 @@ const specs: readonly Spec[] = [
                 title: 'Surface',
                 settings: { ...defaultSketch, panel: { ...defaultSketch.panel, mode: 'surface' } },
             },
+            { id: 'headless', title: 'Headless', settings: { ...defaultSketch, headless: true } },
         ],
     },
     {

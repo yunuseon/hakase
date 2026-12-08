@@ -1,5 +1,5 @@
 import { declarations } from '../declarations.ts';
-import { combineLatest, merge, of } from 'rxjs';
+import { combineLatest, merge } from 'rxjs';
 import {
     distinctUntilChanged,
     filter,
@@ -16,7 +16,8 @@ import {
     type FlockView,
 } from '../components/flock/flock-sections.ts';
 import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
-import { PRESENT, presentMenu } from '../shared/present.ts';
+import { PRESENT, pictureMenus } from '../shared/present.ts';
+import { headless$, headlessToggles$, unlessHeadless } from './headless.ts';
 import { view$ } from '../engine/view.ts';
 import { FLOCK_DRIVES, type FlockDrive } from '../model/flock.ts';
 import { surfacing$ } from '../surfacing.ts';
@@ -78,8 +79,9 @@ export const flockProgram = {
                     aspect$,
                     previewSide$,
                 },
-                { told$ },
+                { told$, settings$ },
             ) => {
+                const headless = headless$(settings$);
                 const driven$ = combineLatest(
                     FLOCK_DRIVES.map(drive =>
                         linkedDriver$(drive).pipe(
@@ -102,19 +104,24 @@ export const flockProgram = {
                 );
 
                 return merge(
+                    headlessToggles$(menu.picks$, settings$),
                     view
                         .connect$(
-                            view$(
-                                image$,
-                                chainShowing$(
-                                    clock$,
-                                    aspect$,
-                                    presentedSide$(previewSide$, view.presenting$),
-                                    view.sizes$,
-                                    viewRatio$(presentedZoom$(zoom$, view.presenting$)),
-                                ),
-                            ).pipe(map(shownOf('No flock.'))),
+                            unlessHeadless(
+                                headless,
+                                view$(
+                                    image$,
+                                    chainShowing$(
+                                        clock$,
+                                        aspect$,
+                                        presentedSide$(previewSide$, view.presenting$),
+                                        view.sizes$,
+                                        viewRatio$(presentedZoom$(zoom$, view.presenting$)),
+                                    ),
+                                ).pipe(map(shownOf('No flock.'))),
+                            ),
                             menu.picks$.pipe(filter(({ id }) => id === PRESENT)),
+                            headless,
                         )
                         .pipe(ignoreElements()),
                     surfacing$(properties, flockView$.pipe(map(flockSections))),
@@ -124,7 +131,12 @@ export const flockProgram = {
                     ),
                     menu
                         .connect$(
-                            of([...flockMenu(declarations.flock.icon), presentMenu]),
+                            headless.pipe(
+                                map(hidden => [
+                                    ...flockMenu(declarations.flock.icon),
+                                    ...pictureMenus(hidden),
+                                ]),
+                            ),
                             'flock actions',
                         )
                         .pipe(ignoreElements()),

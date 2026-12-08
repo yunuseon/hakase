@@ -270,6 +270,7 @@ export type DocumentAction =
     | { readonly kind: 'box'; readonly ids: readonly ProcessId[] }
     | { readonly kind: 'unbox'; readonly id: ProcessId }
     | { readonly kind: 'as-shader'; readonly id: ProcessId; readonly minimum: Size }
+    | { readonly kind: 'open-output'; readonly id: ProcessId; readonly size: Size }
     | {
           readonly kind: 'shared-script';
           readonly launch: Extract<WorkspaceAction, { readonly kind: 'launch' }>;
@@ -766,6 +767,98 @@ const converted = (
               );
 
     return opened === documents || reading === placed || fed === reading ? documents : fed;
+};
+
+const OUTPUT_GAP = 48;
+
+const openOutput = (
+    inputsFor: InputsFor,
+    documents: Documents,
+    id: ProcessId,
+    size: Size,
+    seq: number,
+): Documents => {
+    const target = documents.workspace.processes.find(process => process.id === id);
+
+    if (target === undefined) {
+        return documents;
+    }
+
+    const reduce = reduceDocuments(inputsFor);
+    const opened = reduce(
+        documents,
+        {
+            kind: 'workspace',
+            action: {
+                kind: 'launch',
+                program: 'output',
+                size,
+                viewport: { width: size.width * 2, height: size.height * 2 },
+            },
+        },
+        seq,
+    );
+    const output = opened.workspace.processes.at(-1);
+
+    if (opened === documents || output === undefined || output.program !== 'output') {
+        return documents;
+    }
+
+    const box = target.measured ?? target.frame;
+    const placed: Documents = {
+        ...opened,
+        workspace: {
+            ...opened.workspace,
+            processes: opened.workspace.processes.map(process =>
+                process.id === output.id
+                    ? {
+                          ...process,
+                          frame: {
+                              x: target.frame.x + box.width + OUTPUT_GAP,
+                              y: target.frame.y,
+                              z: 0,
+                              ...size,
+                          },
+                          measured: size,
+                      }
+                    : process,
+            ),
+        },
+    };
+    const fed = reduce(
+        placed,
+        {
+            kind: 'workspace',
+            action: {
+                kind: 'follow',
+                id: output.id,
+                input: 'in',
+                source: target.program,
+                store: target.store,
+            },
+        },
+        seq,
+    );
+    const clock = bindingsOf(target.follows).find(([input]) => input === 'playback')?.[1];
+    const clocked =
+        clock === undefined
+            ? fed
+            : reduce(
+                  fed,
+                  {
+                      kind: 'workspace',
+                      action: {
+                          kind: 'follow',
+                          id: output.id,
+                          input: 'playback',
+                          source: clock.kind,
+                          store: clock.store,
+                      },
+                  },
+                  seq,
+              );
+
+    return fed === placed ? documents : clocked;
 };
 
 const bindingsOf = (follows: Bindings): [string, Follow][] => Object.entries(follows);
@@ -1299,6 +1392,8 @@ const reduceDocuments =
                 return converted(inputsFor, documents, action, seq);
             case 'as-shader':
                 return asShader(inputsFor, documents, action.id, action.minimum, seq);
+            case 'open-output':
+                return openOutput(inputsFor, documents, action.id, action.size, seq);
             case 'library': {
                 const library = reduceLibrary(documents.library, action.command);
 
@@ -1452,6 +1547,7 @@ export const stepOfDocument = (action: DocumentAction, before: Documents): StepK
         case 'box':
         case 'unbox':
         case 'as-shader':
+        case 'open-output':
         case 'shared-script':
             return { key: action.kind, joins: false };
         case 'blueprints':
@@ -1582,6 +1678,8 @@ const labelOfDocument = (action: DocumentAction, before: Documents): string => {
             return `Made a component of ${action.ids.length} programs`;
         case 'shared-script':
             return 'Opened a shared script';
+        case 'open-output':
+            return `Opened ${storeName(before.registry, before.workspace.processes.find(({ id }) => id === action.id)?.store ?? '')} in an Output`;
         case 'as-shader':
             return `Rewrote ${storeName(before.registry, before.workspace.processes.find(({ id }) => id === action.id)?.store ?? '')} as a shader`;
         case 'unbox':

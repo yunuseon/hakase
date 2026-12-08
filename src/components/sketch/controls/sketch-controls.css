@@ -48,7 +48,3 @@
     margin: var(--space-1) 0;
     color: var(--muted);
 }
-
-.animation {
-    gap: var(--space-2);
-}

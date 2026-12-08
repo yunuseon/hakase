@@ -12,7 +12,8 @@ import {
 } from 'rxjs/operators';
 import { pedalChangeOf, pedalSections, type PedalView } from '../components/pedal/pedal.ts';
 import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
-import { PRESENT, presentMenu } from '../shared/present.ts';
+import { PRESENT, pictureMenus } from '../shared/present.ts';
+import { headless$, headlessToggles$, unlessHeadless } from './headless.ts';
 import { view$ } from '../engine/view.ts';
 import {
     codeOf,
@@ -81,8 +82,9 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                         previewSide$,
                         codeScripts$,
                     },
-                    { told$, store$ },
+                    { told$, store$, settings$ },
                 ) => {
+                    const headless = headless$(settings$);
                     const driven$ = combineLatest(
                         spec.knobs.map(({ name }) =>
                             linkedDriver$(name).pipe(
@@ -150,36 +152,41 @@ export const pedalProgram = <K extends PedalKind>(kind: K) => {
                     );
 
                     return merge(
+                        headlessToggles$(menu.picks$, settings$),
                         view
                             .connect$(
-                                view$(
-                                    image$,
-                                    chainShowing$(
-                                        clock$,
-                                        aspect$,
-                                        presentedSide$(previewSide$, view.presenting$),
-                                        view.sizes$,
-                                        viewRatio$(presentedZoom$(zoom$, view.presenting$)),
-                                    ),
-                                ).pipe(
-                                    map(
-                                        shownOf(
-                                            'Nothing plugged in. In state mode, wire a picture into in.',
+                                unlessHeadless(
+                                    headless,
+                                    view$(
+                                        image$,
+                                        chainShowing$(
+                                            clock$,
+                                            aspect$,
+                                            presentedSide$(previewSide$, view.presenting$),
+                                            view.sizes$,
+                                            viewRatio$(presentedZoom$(zoom$, view.presenting$)),
+                                        ),
+                                    ).pipe(
+                                        map(
+                                            shownOf(
+                                                'Nothing plugged in. In state mode, wire a picture into in.',
+                                            ),
                                         ),
                                     ),
                                 ),
                                 menu.picks$.pipe(filter(({ id }) => id === PRESENT)),
+                                headless,
                             )
                             .pipe(ignoreElements()),
                         pedal.connect$(pedalView$).pipe(ignoreElements()),
                         menu
                             .connect$(
-                                of(
-                                    writes
-                                        ? [presentMenu]
-                                        : isEffectKind(kind)
-                                          ? [asShaderMenu, presentMenu]
-                                          : [presentMenu],
+                                headless.pipe(
+                                    map(hidden =>
+                                        writes || !isEffectKind(kind)
+                                            ? pictureMenus(hidden)
+                                            : [asShaderMenu, ...pictureMenus(hidden)],
+                                    ),
                                 ),
                                 'picture actions',
                             )

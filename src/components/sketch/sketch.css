@@ -9,6 +9,11 @@
     overscroll-behavior: contain;
 }
 
+/* Headless: the picture is drawn only where something reads it, and the controls take the window. */
+.viewport[hidden] {
+    display: none;
+}
+
 .viewport {
     position: relative;
     flex: 1;

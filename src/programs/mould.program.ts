@@ -1,5 +1,5 @@
 import { declarations } from '../declarations.ts';
-import { combineLatest, merge, of } from 'rxjs';
+import { combineLatest, merge } from 'rxjs';
 import {
     distinctUntilChanged,
     filter,
@@ -16,7 +16,8 @@ import {
     type MouldView,
 } from '../components/mould/mould-sections.ts';
 import { chainShowing$, presentedSide$, presentedZoom$, viewRatio$ } from '../engine/moment.ts';
-import { PRESENT, presentMenu } from '../shared/present.ts';
+import { PRESENT, pictureMenus } from '../shared/present.ts';
+import { headless$, headlessToggles$, unlessHeadless } from './headless.ts';
 import { view$ } from '../engine/view.ts';
 import { MOULD_DRIVES, type MouldDrive } from '../model/mould.ts';
 import { surfacing$ } from '../surfacing.ts';
@@ -77,8 +78,9 @@ export const mouldProgram = {
                     aspect$,
                     previewSide$,
                 },
-                { told$ },
+                { told$, settings$ },
             ) => {
+                const headless = headless$(settings$);
                 const driven$ = combineLatest(
                     MOULD_DRIVES.map(drive =>
                         linkedDriver$(drive).pipe(
@@ -101,19 +103,24 @@ export const mouldProgram = {
                 );
 
                 return merge(
+                    headlessToggles$(menu.picks$, settings$),
                     view
                         .connect$(
-                            view$(
-                                image$,
-                                chainShowing$(
-                                    clock$,
-                                    aspect$,
-                                    presentedSide$(previewSide$, view.presenting$),
-                                    view.sizes$,
-                                    viewRatio$(presentedZoom$(zoom$, view.presenting$)),
-                                ),
-                            ).pipe(map(shownOf('No mould.'))),
+                            unlessHeadless(
+                                headless,
+                                view$(
+                                    image$,
+                                    chainShowing$(
+                                        clock$,
+                                        aspect$,
+                                        presentedSide$(previewSide$, view.presenting$),
+                                        view.sizes$,
+                                        viewRatio$(presentedZoom$(zoom$, view.presenting$)),
+                                    ),
+                                ).pipe(map(shownOf('No mould.'))),
+                            ),
                             menu.picks$.pipe(filter(({ id }) => id === PRESENT)),
+                            headless,
                         )
                         .pipe(ignoreElements()),
                     surfacing$(properties, mouldView$.pipe(map(mouldSections))),
@@ -123,7 +130,12 @@ export const mouldProgram = {
                     ),
                     menu
                         .connect$(
-                            of([...mouldMenu(declarations.mould.icon), presentMenu]),
+                            headless.pipe(
+                                map(hidden => [
+                                    ...mouldMenu(declarations.mould.icon),
+                                    ...pictureMenus(hidden),
+                                ]),
+                            ),
                             'slime mould actions',
                         )
                         .pipe(ignoreElements()),
