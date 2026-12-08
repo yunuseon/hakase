@@ -120,6 +120,7 @@ const STABS = rolled(
 );
 
 const INK = playing('ink');
+const DECK = playing('deck');
 const GROW = playing('grow');
 const CREEP = playing('creep');
 const FLY = playing('fly');
@@ -667,6 +668,140 @@ export const PATCHES = {
                                 'shader',
                                 { k1: 0.35, k2: 0.5, k3: 0.25, k4: 0.7 },
                                 { a: 'bloom' },
+                            ),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.crt.code,
+                        },
+                    ],
+                ],
+            },
+            formulas: [],
+            links: [],
+        },
+        {
+            ...create('picture'),
+            id: 'starter-phosphor',
+            name: 'Phosphor',
+            summary:
+                'The spinning ASCII doughnut, in green phosphor: a torus tumbles and catches a lamp, and each cell of the screen picks one of ten glyphs by how bright it is there, drawn from bitmaps in the shader. A triangle swings how many columns there are, a step pattern tears the picture in bursts, a bloom hums with a sine, and an old screen bends it all, into an Output.',
+            size: { width: 2384, height: 712 },
+            windows: [
+                opened('deck', 'timeline', 'deck', { x: 24, y: 48, width: 360, height: 120 }),
+                opened('hum', 'signal', 'hum', { x: 24, y: 184, width: 360, height: 160 }, DECK),
+                opened('zoom', 'signal', 'zoom', { x: 24, y: 360, width: 360, height: 160 }, DECK),
+                opened(
+                    'burst',
+                    'signal',
+                    'burst',
+                    { x: 24, y: 536, width: 360, height: 160 },
+                    DECK,
+                ),
+                opened(
+                    'donut',
+                    'sketch',
+                    'donut',
+                    { x: 400, y: 48, width: 340, height: 452 },
+                    DECK,
+                    {
+                        ...defaultSketch,
+                        formula: 'donut',
+                        theme: 'ice',
+                        panel: { ...defaultPanel, mode: 'surface', dimension: 72 },
+                    },
+                ),
+                opened(
+                    'ascii',
+                    'shader',
+                    'ascii',
+                    { x: 756, y: 48, width: 300, height: 600 },
+                    DECK,
+                ),
+                opened(
+                    'glitch',
+                    'shader',
+                    'glitch',
+                    { x: 1072, y: 48, width: 300, height: 600 },
+                    DECK,
+                ),
+                opened('glow', 'shader', 'glow', { x: 1388, y: 48, width: 300, height: 600 }, DECK),
+                opened('tube', 'shader', 'tube', { x: 1704, y: 48, width: 300, height: 600 }, DECK),
+                opened(
+                    'out',
+                    'output',
+                    'output',
+                    { x: 2020, y: 48, width: 340, height: 620 },
+                    { ...DECK, in: { kind: 'shader', store: 'tube' } },
+                ),
+            ],
+            stores: [
+                { ...own('deck', 'timeline', 'Phosphor'), clock: { duration: 8, looping: true } },
+                own('hum', 'signal', 'Hum'),
+                own('zoom', 'signal', 'Zoom'),
+                own('burst', 'signal', 'Burst'),
+                own('donut', 'sketch', 'Donut'),
+                own('ascii', 'shader', 'ASCII'),
+                own('glitch', 'shader', 'Glitch'),
+                own('glow', 'shader', 'Glow'),
+                own('tube', 'shader', 'Tube'),
+            ],
+            held: {
+                ...held,
+                signals: [
+                    ['hum', { ...defaultSignal, shape: 'sine', rate: 4, offset: 0.6, depth: 0.25 }],
+                    [
+                        'zoom',
+                        { ...defaultSignal, shape: 'triangle', rate: 1, offset: 0.35, depth: 0.2 },
+                    ],
+                    [
+                        'burst',
+                        {
+                            ...defaultSignal,
+                            shape: 'steps',
+                            rate: 1,
+                            steps: [0, 0, 0, 0.8, 0, 0, 0, 0, 0, 0, 0.4, 0, 0, 0, 1, 0.3],
+                        },
+                    ],
+                ],
+                pedals: [
+                    [
+                        'ascii',
+                        {
+                            ...pedal(
+                                'shader',
+                                { k2: 0, k3: 0, k4: 0.3 },
+                                { a: 'donut', k1: 'zoom' },
+                            ),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.ascii.code,
+                        },
+                    ],
+                    [
+                        'glitch',
+                        {
+                            ...pedal(
+                                'shader',
+                                { k2: 0.5, k3: 0.4, k4: 0.3 },
+                                { a: 'ascii', k1: 'burst' },
+                            ),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.glitch.code,
+                        },
+                    ],
+                    [
+                        'glow',
+                        {
+                            ...pedal('shader', { k1: 0.4, k3: 0.25 }, { a: 'glitch', k2: 'hum' }),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.bloom.code,
+                        },
+                    ],
+                    [
+                        'tube',
+                        {
+                            ...pedal(
+                                'shader',
+                                { k1: 0.45, k2: 0.6, k3: 0.3, k4: 0.75 },
+                                { a: 'glow' },
                             ),
                             kind: 'shader',
                             code: SHADER_EXAMPLES.crt.code,

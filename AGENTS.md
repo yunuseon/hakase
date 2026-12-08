@@ -2810,8 +2810,8 @@ blueprints are the pedals' own.
   whenever the code wants it; a shader whose code calls `past(` has history
   (`hasHistory`), so an export warms its loop first.
 - Its window is the pedal window with a code area and the error under it, and
-  ten examples in its ⋯ (Swirl, Trails, Colour split, Wipe, Edges, Plasma,
-  Tunnel, Prism trails, Bloom and CRT),
+  thirteen examples in its ⋯ (Swirl, Trails, Colour split, Wipe, Edges, Plasma,
+  Tunnel, Prism trails, Bloom, CRT, ASCII, Glitch and Dither),
   each `.wgsl` under `src/shader-examples/` and loaded as one `code` command,
   so one ⌘Z takes it back.
 
@@ -3716,7 +3716,7 @@ more key (`--launcher-keys`).
   starters and a component may not be reached from the core; it takes blueprints
   by their shape (`Placeable`), so it imports neither.
 
-**Some blueprints come with the app**, 29 of them, chosen so each shows
+**Some blueprints come with the app**, 30 of them, chosen so each shows
 something the others do not. `STARTERS` in `src/starters.ts` gathers them in
 the gallery's order from three files: the original showcases there, the newer
 patches in `src/patches.ts` and the recipes in `src/recipes.ts`, all built from
@@ -3741,8 +3741,13 @@ and a medium.
   relief reads as paint), Still life, Pedalboard, Light show and **Neon tunnel**
   (four Shader pedals in a row: a dotted spiral wrapped round a tunnel flying
   past, lit in a hue that circles the wheel so rings of colour stream out of
-  it, a bloom a sine swells, and a curved, scanned old screen) for pictures;
-  Particles, Murmuration and Slime mould for motion.
+  it, a bloom a sine swells, and a curved, scanned old screen)
+  and **Phosphor** (the spinning ASCII doughnut: the `donut` formula, a
+  plain torus tumbling about two axes and tinted by the light it catches, as
+  the original computed it, read by the ASCII Shader into ten glyphs drawn
+  from 5 × 6 bitmaps packed one to an integer, torn in bursts by a step
+  pattern on Glitch, glowing with a sine and bent by the CRT); Particles,
+  Murmuration and Slime mould for motion.
 - **Learn**, one idea each: **LFO on a knob**, **Strobe** (a pattern gate on a
   colour map's amount), **Picture to melody** (brightness gridded to sixteen
   steps as a marimba's pitch), **Echo send**, **Day light** (a signal read on a

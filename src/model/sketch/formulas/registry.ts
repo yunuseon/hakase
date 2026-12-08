@@ -19,6 +19,7 @@ import { rose } from './rose.ts';
 import { spiral } from './spiral.ts';
 import { terrain } from './terrain.ts';
 import { torus } from './torus.ts';
+import { donut } from './donut.ts';
 import { trefoil } from './trefoil.ts';
 import { weave } from './weave.ts';
 import { relief } from './relief.ts';
@@ -33,6 +34,7 @@ export const formulas = {
     weave,
     rose,
     torus,
+    donut,
     klein,
     trefoil,
     bloom,

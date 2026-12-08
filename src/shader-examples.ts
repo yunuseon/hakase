@@ -9,6 +9,9 @@ import tunnel from './shader-examples/tunnel.wgsl?raw';
 import prism from './shader-examples/prism.wgsl?raw';
 import bloom from './shader-examples/bloom.wgsl?raw';
 import crt from './shader-examples/crt.wgsl?raw';
+import ascii from './shader-examples/ascii.wgsl?raw';
+import glitch from './shader-examples/glitch.wgsl?raw';
+import dither from './shader-examples/dither.wgsl?raw';
 
 export const SHADER_EXAMPLES = {
     swirl: { label: 'Swirl', code: DEFAULT_PEDAL_CODE },
@@ -21,6 +24,9 @@ export const SHADER_EXAMPLES = {
     prism: { label: 'Prism trails', code: prism },
     bloom: { label: 'Bloom', code: bloom },
     crt: { label: 'CRT', code: crt },
+    ascii: { label: 'ASCII', code: ascii },
+    glitch: { label: 'Glitch', code: glitch },
+    dither: { label: 'Dither', code: dither },
 } as const;
 
 export type ShaderExample = keyof typeof SHADER_EXAMPLES;
@@ -36,6 +42,9 @@ export const SHADER_EXAMPLE_NAMES = [
     'prism',
     'bloom',
     'crt',
+    'ascii',
+    'glitch',
+    'dither',
 ] as const satisfies readonly ShaderExample[];
 
 const EXAMPLE = 'example.';
