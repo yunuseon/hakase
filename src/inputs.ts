@@ -34,6 +34,7 @@ type SceneBinding = { readonly kind: 'scene'; readonly store: StoreId };
 type ParticlesBinding = { readonly kind: 'particles'; readonly store: StoreId };
 type FlockBinding = { readonly kind: 'flock'; readonly store: StoreId };
 type MouldBinding = { readonly kind: 'mould'; readonly store: StoreId };
+type TrackerBinding = { readonly kind: 'tracker'; readonly store: StoreId };
 type PedalBinding = { readonly kind: PedalKind; readonly store: StoreId };
 type GateBinding = { readonly kind: GateKind; readonly store: StoreId };
 type ConverterBinding = { readonly kind: ConverterKind; readonly store: StoreId };
@@ -55,6 +56,7 @@ export type Follow =
     | ParticlesBinding
     | FlockBinding
     | MouldBinding
+    | TrackerBinding
     | PedalBinding
     | GateBinding
     | ConverterBinding
@@ -215,6 +217,14 @@ const mouldSource = {
     access: 'read',
 } as const;
 
+const trackerSource = {
+    kind: 'tracker',
+    makes: 'picture',
+    program: 'tracker',
+    title: 'Tracker',
+    access: 'read',
+} as const;
+
 const pedalSource = <K extends PedalKind>(kind: K) =>
     ({ kind, makes: 'picture', program: kind, title: PEDALS[kind].title, access: 'read' }) as const;
 
@@ -237,6 +247,7 @@ const IMAGE_SOURCES = [
     particlesSource,
     flockSource,
     mouldSource,
+    trackerSource,
     pedalSource('colourmap'),
     pedalSource('kaleido'),
     pedalSource('feedback'),
@@ -781,6 +792,8 @@ export const sourceProgram = (kind: Follow['kind']) => {
             return flockSource.program;
         case 'mould':
             return mouldSource.program;
+        case 'tracker':
+            return trackerSource.program;
         case 'colourmap':
         case 'kaleido':
         case 'feedback':
@@ -862,6 +875,8 @@ export const progressBinding = (kind: string, store: StoreId) => {
         case 'flock':
             return { kind, store };
         case 'mould':
+            return { kind, store };
+        case 'tracker':
             return { kind, store };
         case 'script':
             return { kind, store };
@@ -952,4 +967,22 @@ export const voiceInputs = {
     filter: storedSignalInput('filter'),
     pan: storedSignalInput('pan', [-1, 1]),
     timbre: imageStoreInput('timbre'),
+};
+
+const laneInput = (param: string) =>
+    ({
+        title: param,
+        takes: 'sound',
+        from: 'store',
+        param,
+        group: null,
+        sources: [voiceSource, drumsSource],
+        initial: null,
+    }) satisfies StoreInput;
+
+export const trackerInputs = {
+    a: laneInput('a'),
+    b: laneInput('b'),
+    c: laneInput('c'),
+    d: laneInput('d'),
 };

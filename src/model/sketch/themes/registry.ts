@@ -33,6 +33,14 @@ export const themes = {
             { at: 1, color: '#e0e1dd' },
         ],
     },
+    phosphor: {
+        blend: 'smooth',
+        stops: [
+            { at: 0, color: '#040a06' },
+            { at: 0.45, color: '#1d6b3a' },
+            { at: 1, color: '#c8ffbf' },
+        ],
+    },
     bands: {
         blend: 'steps',
         stops: [

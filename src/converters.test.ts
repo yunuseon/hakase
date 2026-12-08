@@ -391,13 +391,14 @@ describe('a picture converter', () => {
         expect(read('motion')).toEqual([0.5, 1, 0.25]);
     });
 
-    it('takes a sketch, a scene, particles, a flock or a pedal, never a level', () => {
+    it('takes a sketch, a scene, particles, a flock, a tracker or a pedal, never a level', () => {
         expect(converterInputs('picture-level')['in']?.sources.map(({ kind }) => kind)).toEqual([
             'sketch',
             'scene',
             'particles',
             'flock',
             'mould',
+            'tracker',
             'colourmap',
             'kaleido',
             'feedback',

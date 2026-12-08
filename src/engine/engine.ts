@@ -76,6 +76,7 @@ import {
     type ParticlePass,
 } from './particles.ts';
 import { createReadingPass, type ReadingPass } from './readings.ts';
+import { createTrackerPass, tracked, type TrackerPass } from './tracker.ts';
 import {
     createFlight,
     createFlockPass,
@@ -253,6 +254,7 @@ export type Engine = {
     readonly sheets: Map<string, Sheet>;
     readonly films: Map<'strip' | 'level-cell', Film>;
     readonly readings: ReadingPass;
+    readonly tracker: TrackerPass;
     readonly sources: Map<string, Source>;
     readonly entries: Map<string, Entry>;
     readonly checks: Map<string, Promise<FormulaCheck>>;
@@ -395,6 +397,7 @@ export const createEngine = async (): Promise<Engine> => {
         sheets: new Map(),
         films: new Map(),
         readings: createReadingPass(device),
+        tracker: createTrackerPass(device),
         sources: new Map(),
         entries: new Map(),
         checks: new Map(),
@@ -1505,6 +1508,16 @@ export const cook = (engine: Engine, image: Image, moment: Moment, now: number):
                     drawMould(engine, entry, stage, moment, now);
                 } else if (stage.kind === 'points') {
                     drawPoints(engine, entry, stage, moment);
+                } else if (stage.kind === 'tracker') {
+                    tracked(engine.device, engine.tracker, {
+                        image: stage,
+                        t: moment.t,
+                        into: into(entry.output),
+                        width: moment.width,
+                        height: moment.height,
+                        palette: paletteOf(engine, entry, stage.theme),
+                        bilinear: engine.samplers.bilinear,
+                    });
                 } else {
                     drawPedal(
                         engine,

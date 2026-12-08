@@ -8,6 +8,7 @@ import { blueprintIn, RHYTHM, STARTERS } from './starters.ts';
 import { RIFF } from './patches.ts';
 import { bitCurve, circuitTable } from './circuit.ts';
 import { defaultWorkspace } from './workspace.ts';
+import { cellsOf, cellText, type Lane } from './model/tracker.ts';
 import { notesOf, soundingOf } from './model/voice.ts';
 import { shaped } from './converters.ts';
 import { curveAt, curveOf } from './shared/curve.ts';
@@ -34,6 +35,7 @@ const scene = (): Documents => ({
     particles: new Map(),
     flocks: new Map(),
     moulds: new Map(),
+    trackers: new Map(),
     voices: new Map(),
     drums: new Map(),
     focusLinks: new Map(),
@@ -399,6 +401,33 @@ describe('starter blueprints', () => {
         expect(played('lead')[0]).toEqual({ at: 0, pitch: 64 });
         expect(new Map(held.drums).get('beat')?.kit).toBe('chip');
         expect(voices.get('lead')?.sources.timbre).toBe('donut');
+    });
+
+    it('shows on the Tracker screen the very notes its channels play', () => {
+        const { held } = starter('starter-tracker');
+        const sheet = new Map(held.trackers).get('sheet');
+        const voices = new Map(held.voices);
+        const lanes = (['square', 'pulse', 'triangle'] as const).map((name): Lane => {
+            const voice = voices.get(name);
+
+            return {
+                kind: 'notes',
+                notes:
+                    voice === undefined
+                        ? []
+                        : notesOf(soundingOf(voice, new Map())).map(note => ({
+                              ...note,
+                              pitch: voice.root + note.semitones,
+                          })),
+            };
+        });
+        const cells = cellsOf(lanes, sheet?.rows ?? 0);
+
+        expect(sheet?.sources).toEqual({ a: 'square', b: 'pulse', c: 'triangle', d: 'noise' });
+        expect(cellText(cells[0] ?? 0)).toBe('D-5 F');
+        expect(cellText(cells[1] ?? 0)).toBe('D-4 F');
+        expect(cellText(cells[2] ?? 0)).toBe('D-2 F');
+        expect(cellText(cells[16 * 4 + 2] ?? 0)).toBe('A#1 F');
     });
 
     it('sorts every starter into the gallery', () => {

@@ -53,6 +53,13 @@ import {
     type FlockCommand,
 } from './model/flock.ts';
 import {
+    defaultTracker,
+    isTrackerSource,
+    reduceTracker,
+    type Tracker,
+    type TrackerCommand,
+} from './model/tracker.ts';
+import {
     defaultMould,
     isMouldSource,
     reduceMould,
@@ -192,6 +199,7 @@ export type Documents = {
     readonly particles: ReadonlyMap<StoreId, Particles>;
     readonly flocks: ReadonlyMap<StoreId, Flock>;
     readonly moulds: ReadonlyMap<StoreId, Mould>;
+    readonly trackers: ReadonlyMap<StoreId, Tracker>;
     readonly voices: ReadonlyMap<StoreId, Voice>;
     readonly drums: ReadonlyMap<StoreId, Drums>;
     readonly pedals: ReadonlyMap<StoreId, Pedal>;
@@ -227,6 +235,7 @@ type StoreCommands = {
     readonly particles: ParticlesCommand;
     readonly flocks: FlockCommand;
     readonly moulds: MouldCommand;
+    readonly trackers: TrackerCommand;
     readonly voices: VoiceCommand;
     readonly drums: DrumsCommand;
     readonly pedals: PedalCommand;
@@ -334,6 +343,7 @@ const withEvent = (documents: Documents, event: StoreEvent): Documents => ({
     particles: storeEvent(documents.particles, event),
     flocks: storeEvent(documents.flocks, event),
     moulds: storeEvent(documents.moulds, event),
+    trackers: storeEvent(documents.trackers, event),
     voices: storeEvent(documents.voices, event),
     drums: storeEvent(documents.drums, event),
     pedals: storeEvent(documents.pedals, event),
@@ -352,6 +362,7 @@ export const linkedOf = ({
     particles,
     flocks,
     moulds,
+    trackers,
     voices,
     drums,
     pedals,
@@ -369,6 +380,7 @@ export const linkedOf = ({
     | 'particles'
     | 'flocks'
     | 'moulds'
+    | 'trackers'
     | 'voices'
     | 'drums'
     | 'pedals'
@@ -386,6 +398,7 @@ export const linkedOf = ({
         ...particles,
         ...flocks,
         ...moulds,
+        ...trackers,
         ...voices,
         ...drums,
         ...pedals,
@@ -534,6 +547,14 @@ const linked = (
                 ? reduce(
                       documents,
                       { kind: 'flocks', store, command: { kind: 'source', param, source } },
+                      seq,
+                  )
+                : documents;
+        case 'tracker':
+            return isTrackerSource(param)
+                ? reduce(
+                      documents,
+                      { kind: 'trackers', store, command: { kind: 'source', param, source } },
                       seq,
                   )
                 : documents;
@@ -1058,6 +1079,18 @@ const reduceDocuments =
                         seq,
                     ),
                 };
+            case 'trackers':
+                return {
+                    ...documents,
+                    trackers: commanded(
+                        documents.trackers,
+                        action.store,
+                        defaultTracker,
+                        reduceTracker,
+                        action.command,
+                        seq,
+                    ),
+                };
             case 'flocks':
                 return {
                     ...documents,
@@ -1355,7 +1388,8 @@ const JOINING: Readonly<Record<StoreDocument, readonly string[]>> = {
     particles: ['set'],
     flocks: ['set'],
     moulds: ['set'],
-    voices: ['decay', 'glide', 'volume'],
+    trackers: [],
+    voices: ['decay', 'glide', 'volume', 'scan'],
     drums: ['swing', 'volume'],
     pedals: ['value', 'code'],
     gates: ['threshold', 'rename'],
@@ -1456,6 +1490,7 @@ const TITLES: Readonly<Record<StoreDocument, string>> = {
     particles: 'particles',
     flocks: 'flock',
     moulds: 'slime mould',
+    trackers: 'tracker',
     voices: 'voice',
     drums: 'drum machine',
     pedals: 'pedal',

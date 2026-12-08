@@ -1,3 +1,4 @@
+import { sameCells } from './model/tracker.ts';
 import { DRIVES, samePanel, type Panel, type Signals } from './model/sketch/params.ts';
 import { sameOrbit, type Orbit } from './model/sketch/space.ts';
 import { sameTheme, type Theme } from './model/sketch/theme.ts';
@@ -84,8 +85,22 @@ export type MouldImage = {
     readonly input: Image;
 };
 
+export type TrackerImage = {
+    readonly kind: 'tracker';
+    readonly store: string;
+    readonly rows: number;
+    readonly theme: Theme;
+    readonly cells: Uint32Array;
+};
+
 export type Stage =
-    PointsImage | PedalImage | TracedImage | ParticlesImage | FlockImage | MouldImage;
+    | PointsImage
+    | PedalImage
+    | TracedImage
+    | ParticlesImage
+    | FlockImage
+    | MouldImage
+    | TrackerImage;
 
 export type Image = { readonly kind: 'none' } | Stage;
 
@@ -128,6 +143,14 @@ export const sameImage = (a: Image, b: Image): boolean => {
                     sameDriver(a.drivers[drive], b.drivers[drive]),
                 ) &&
                 sameImage(a.input, b.input)
+            );
+        case 'tracker':
+            return (
+                b.kind === 'tracker' &&
+                a.store === b.store &&
+                a.rows === b.rows &&
+                sameTheme(a.theme, b.theme) &&
+                sameCells(a.cells, b.cells)
             );
         case 'flock':
             return (
@@ -213,6 +236,7 @@ export const stillOf = (image: Image): Image => {
     switch (image.kind) {
         case 'none':
         case 'traced':
+        case 'tracker':
             return image;
         case 'points':
             return {

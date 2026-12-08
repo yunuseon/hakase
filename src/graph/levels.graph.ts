@@ -1,9 +1,18 @@
+import { cellsOf, defaultTracker, TRACKER_CHANNELS, type Lane } from '../model/tracker.ts';
 import type { Rings } from '../model/timbre.ts';
 import { combineLatest, of, type Observable } from 'rxjs';
 import { debounceTime, distinctUntilChanged, map, shareReplay, switchMap } from 'rxjs/operators';
 import { emptyAgenda } from '../model/agenda.ts';
 import { cityOf, defaultClocks, offsetMinutes } from '../model/clocks.ts';
-import { defaultDrums, drumCurve, isDrum, kitCurve, sameKit, type Kit } from '../model/drums.ts';
+import {
+    defaultDrums,
+    drumCurve,
+    hitsOf,
+    isDrum,
+    kitCurve,
+    sameKit,
+    type Kit,
+} from '../model/drums.ts';
 import { focusView, initialFocus } from '../model/focus.ts';
 import { emptyHabits } from '../model/habits.ts';
 import { defaultPen, sameDrawing, strokeOf, type Drawing } from '../model/pen.ts';
@@ -17,6 +26,7 @@ import {
     sameSounding,
     voiceCurve,
     type Sounding,
+    notesOf,
 } from '../model/voice.ts';
 import { bitCurve, circuitTable, type Table } from '../circuit.ts';
 import {
@@ -126,6 +136,7 @@ type Reads = Pick<
     | 'particles$'
     | 'flocks$'
     | 'moulds$'
+    | 'trackers$'
     | 'voices$'
     | 'drums$'
     | 'gates$'
@@ -157,6 +168,7 @@ export const levelsOf = ({
     particles$,
     flocks$,
     moulds$,
+    trackers$,
     voices$,
     drums$,
     gates$,
@@ -186,6 +198,7 @@ export const levelsOf = ({
     const particlesIn = inStore(particles$, defaultParticles);
     const flockIn = inStore(flocks$, defaultFlock);
     const mouldIn = inStore(moulds$, defaultMould);
+    const trackerIn = inStore(trackers$, defaultTracker);
     const voiceIn = inStore(voices$, defaultVoice);
     const drumsIn = inStore(drums$, defaultDrums);
     const waveIn = (store: StoreId, pace$: Observable<Pace>, seen: Seen = NONE_SEEN) =>
@@ -994,6 +1007,64 @@ export const levelsOf = ({
         }).pipe(map((parts): Image => ({ kind: 'mould', store, ...parts })));
     };
 
+    const laneIn = (
+        store: StoreId,
+        param: string,
+        pace$: Observable<Pace>,
+        seen: Seen,
+    ): Observable<Lane | null> =>
+        linkIn(store, param).pipe(
+            switchMap(binding =>
+                binding === null || seen.has(binding.store)
+                    ? of(null)
+                    : binding.kind === 'voice'
+                      ? soundingIn(binding.store, pace$, seen).pipe(
+                            map((sounding): Lane => ({
+                                kind: 'notes',
+                                notes: notesOf(sounding).map(
+                                    ({ from, to, semitones, velocity }) => ({
+                                        from,
+                                        to,
+                                        pitch: sounding.voice.root + semitones,
+                                        velocity,
+                                    }),
+                                ),
+                            })),
+                        )
+                      : binding.kind === 'drums'
+                        ? drumsIn(binding.store).pipe(
+                              map((drums): Lane => ({ kind: 'hits', hits: hitsOf(drums) })),
+                          )
+                        : of(null),
+            ),
+        );
+
+    const patternIn = (store: StoreId, pace$: Observable<Pace>, seen: Seen): Observable<Image> => {
+        const tracker$ = trackerIn(store);
+
+        return combineLatest({
+            rows: tracker$.pipe(
+                map(({ rows }) => rows),
+                distinctUntilChanged(),
+            ),
+            theme: tracker$.pipe(
+                map(({ theme }) => theme),
+                distinctUntilChanged(),
+                switchMap(name => palettes$.pipe(map(all => all.get(name)?.value ?? themes[name]))),
+                distinctUntilChanged(),
+            ),
+            lanes: combineLatest(TRACKER_CHANNELS.map(param => laneIn(store, param, pace$, seen))),
+        }).pipe(
+            map(({ rows, theme, lanes }): Image => ({
+                kind: 'tracker',
+                store,
+                rows,
+                theme,
+                cells: cellsOf(lanes, rows),
+            })),
+        );
+    };
+
     const imageIn = (
         store: StoreId,
         pace$: Observable<Pace>,
@@ -1015,9 +1086,11 @@ export const levelsOf = ({
                                 ? flightIn(store, pace$, new Set([...seen, store]))
                                 : owner === 'mould'
                                   ? colonyIn(store, pace$, new Set([...seen, store]))
-                                  : owner !== null && isPicturePedal(owner)
-                                    ? stageIn(store, owner, pace$, new Set([...seen, store]))
-                                    : of(NONE),
+                                  : owner === 'tracker'
+                                    ? patternIn(store, pace$, new Set([...seen, store]))
+                                    : owner !== null && isPicturePedal(owner)
+                                      ? stageIn(store, owner, pace$, new Set([...seen, store]))
+                                      : of(NONE),
                   ),
                   distinctUntilChanged(sameImage),
               );
@@ -1102,6 +1175,7 @@ export const levelsOf = ({
         particlesIn,
         flockIn,
         mouldIn,
+        trackerIn,
         voiceIn,
         drumsIn,
         timerIn,

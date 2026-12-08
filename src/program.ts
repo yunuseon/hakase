@@ -29,6 +29,7 @@ import type { Kit } from './model/drums.ts';
 import type { Pedal } from './pedals.ts';
 import type { Scene } from './model/scene.ts';
 import type { Particles } from './model/particles.ts';
+import type { Tracker } from './model/tracker.ts';
 import type { Flock } from './model/flock.ts';
 import type { Mould } from './model/mould.ts';
 import type { PropertyChange, Section } from './shared/properties.ts';
@@ -111,6 +112,7 @@ export type AppState = {
     readonly scene$: Observable<Scene>;
     readonly particles$: Observable<Particles>;
     readonly flock$: Observable<Flock>;
+    readonly tracker$: Observable<Tracker>;
     readonly mould$: Observable<Mould>;
     readonly gate$: Observable<Gate>;
     readonly conversion$: Observable<Conversion>;

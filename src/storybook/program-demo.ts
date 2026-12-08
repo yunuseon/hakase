@@ -1,3 +1,4 @@
+import { cellsOf, type Lane } from '../model/tracker.ts';
 import { emptyScript } from '../model/script.ts';
 import { emptyLog, recordTurn, reportOf } from '../diagnostics.ts';
 import { GATE_DEFAULTS } from '../gates.ts';
@@ -74,6 +75,37 @@ import type { AppInput } from '../protocol.ts';
 import type { Settings } from '../settings.ts';
 import { reduceSandbox, sandboxSeed, type Sandbox, type SandboxInput } from './sandbox.ts';
 import { recorded, type Demo } from './story.ts';
+
+const beatOf = (step: number) => (step % 4 === 0 ? 'kick' : step % 4 === 2 ? 'snare' : 'hat');
+
+const DEMO_LANES: readonly Lane[] = [
+    {
+        kind: 'notes',
+        notes: [57, 60, 64, 67, 69, 67, 64, 60].map((pitch, index) => ({
+            from: index / 8,
+            to: (index + 1) / 8,
+            pitch,
+            velocity: index % 2 === 0 ? 1 : 0.6,
+        })),
+    },
+    {
+        kind: 'notes',
+        notes: [45, 41, 48, 43].map((pitch, index) => ({
+            from: index / 4,
+            to: (index + 1) / 4,
+            pitch,
+            velocity: 1,
+        })),
+    },
+    {
+        kind: 'hits',
+        hits: Array.from({ length: 16 }, (_, step) => ({
+            from: step / 16,
+            drum: beatOf(step),
+            velocity: step % 4 === 0 ? 1 : 0.6,
+        })),
+    },
+];
 
 export const programDemo = (
     program: Program,
@@ -221,108 +253,119 @@ export const programDemo = (
         particles$: select(state => state.particles),
         flock$: select(state => state.flock),
         mould$: select(state => state.mould),
+        tracker$: select(state => state.tracker),
         image$:
-            program.id === 'mould'
-                ? select(state => state.mould).pipe(
-                      map((mould): Image => ({
-                          kind: 'mould',
-                          store: 'storybook-mould',
-                          mould,
-                          theme: themes[mould.theme],
-                          drivers: {
-                              angle: null,
-                              reach: null,
-                              turn: null,
-                              speed: null,
-                              deposit: null,
-                              decay: null,
-                              spread: null,
-                              wander: null,
-                              pull: null,
-                              exposure: null,
-                          },
-                          input: NONE,
+            program.id === 'tracker'
+                ? select(state => state.tracker).pipe(
+                      map((tracker): Image => ({
+                          kind: 'tracker',
+                          store: 'storybook-tracker',
+                          rows: tracker.rows,
+                          theme: themes[tracker.theme],
+                          cells: cellsOf(DEMO_LANES, tracker.rows),
                       })),
                   )
-                : program.id === 'flock'
-                  ? select(state => state.flock).pipe(
-                        map((flock): Image => ({
-                            kind: 'flock',
-                            store: 'storybook-flock',
-                            flock,
-                            theme: themes[flock.theme],
+                : program.id === 'mould'
+                  ? select(state => state.mould).pipe(
+                        map((mould): Image => ({
+                            kind: 'mould',
+                            store: 'storybook-mould',
+                            mould,
+                            theme: themes[mould.theme],
                             drivers: {
-                                separation: null,
-                                alignment: null,
-                                cohesion: null,
-                                speed: null,
-                                pull: null,
+                                angle: null,
+                                reach: null,
                                 turn: null,
+                                speed: null,
+                                deposit: null,
+                                decay: null,
+                                spread: null,
                                 wander: null,
-                                radius: null,
-                                size: null,
-                                opacity: null,
-                                streak: null,
+                                pull: null,
+                                exposure: null,
                             },
                             input: NONE,
                         })),
                     )
-                  : program.id === 'particles'
-                    ? select(state => state.particles).pipe(
-                          map((particles): Image => ({
-                              kind: 'particles',
-                              store: 'storybook-particles',
-                              particles,
-                              theme: themes[particles.theme],
+                  : program.id === 'flock'
+                    ? select(state => state.flock).pipe(
+                          map((flock): Image => ({
+                              kind: 'flock',
+                              store: 'storybook-flock',
+                              flock,
+                              theme: themes[flock.theme],
                               drivers: {
-                                  force: null,
-                                  life: null,
+                                  separation: null,
+                                  alignment: null,
+                                  cohesion: null,
+                                  speed: null,
+                                  pull: null,
+                                  turn: null,
+                                  wander: null,
+                                  radius: null,
                                   size: null,
-                                  fall: null,
-                                  scale: null,
-                                  turns: null,
-                                  spread: null,
-                                  spray: null,
-                                  shake: null,
                                   opacity: null,
                                   streak: null,
-                                  m: null,
-                                  n: null,
-                                  burst: null,
                               },
                               input: NONE,
                           })),
                       )
-                    : program.id === 'scene'
-                      ? select(state => state.scene).pipe(
-                            map((scene): Image => ({
-                                kind: 'traced',
-                                store: 'storybook-scene',
-                                scene,
-                                theme: themes[scene.theme],
-                                drivers: { k1: null, k2: null, k3: null, k4: null },
+                    : program.id === 'particles'
+                      ? select(state => state.particles).pipe(
+                            map((particles): Image => ({
+                                kind: 'particles',
+                                store: 'storybook-particles',
+                                particles,
+                                theme: themes[particles.theme],
+                                drivers: {
+                                    force: null,
+                                    life: null,
+                                    size: null,
+                                    fall: null,
+                                    scale: null,
+                                    turns: null,
+                                    spread: null,
+                                    spray: null,
+                                    shake: null,
+                                    opacity: null,
+                                    streak: null,
+                                    m: null,
+                                    n: null,
+                                    burst: null,
+                                },
+                                input: NONE,
                             })),
                         )
-                      : select(state => state.settings).pipe(
-                            map((stored): Image => {
-                                if (stored?.kind !== 'sketch') {
-                                    return NONE;
-                                }
+                      : program.id === 'scene'
+                        ? select(state => state.scene).pipe(
+                              map((scene): Image => ({
+                                  kind: 'traced',
+                                  store: 'storybook-scene',
+                                  scene,
+                                  theme: themes[scene.theme],
+                                  drivers: { k1: null, k2: null, k3: null, k4: null },
+                              })),
+                          )
+                        : select(state => state.settings).pipe(
+                              map((stored): Image => {
+                                  if (stored?.kind !== 'sketch') {
+                                      return NONE;
+                                  }
 
-                                const sketch = asSketch(stored);
+                                  const sketch = asSketch(stored);
 
-                                return {
-                                    kind: 'points',
-                                    store: 'storybook-preview',
-                                    source: sourceOf(sketch.formula, emptyLibrary),
-                                    panel: sketch.panel,
-                                    theme: themes[sketch.theme],
-                                    orbit: sketch.orbit,
-                                    drivers: UNDRIVEN,
-                                    sheet: null,
-                                };
-                            }),
-                        ),
+                                  return {
+                                      kind: 'points',
+                                      store: 'storybook-preview',
+                                      source: sourceOf(sketch.formula, emptyLibrary),
+                                      panel: sketch.panel,
+                                      theme: themes[sketch.theme],
+                                      orbit: sketch.orbit,
+                                      drivers: UNDRIVEN,
+                                      sheet: null,
+                                  };
+                              }),
+                          ),
         gate$: of(GATE_DEFAULTS.switch),
         bits$: of(new Uint8Array(16)),
         conversion$: of({

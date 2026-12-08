@@ -20,6 +20,7 @@ import {
     sceneInputs,
     particlesInputs,
     flockInputs,
+    trackerInputs,
     mouldInputs,
     signalInputs,
     sourceInput,
@@ -163,6 +164,13 @@ export const declarations = {
         category: 'make',
         icon: 'M12 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 10V4M14 12h6M12 14v6M10 12H4M7 4l3 6M17 20l-3-6M20 7l-6 3M4 17l6-3',
         inputs: { playback: playbackInput, ...mouldInputs },
+    },
+    tracker: {
+        id: 'tracker',
+        title: 'tracker',
+        category: 'make',
+        icon: 'M4 4h16v16H4zM9 4v16M14 4v16M4 12h16',
+        inputs: { playback: playbackInput, ...trackerInputs },
     },
     voice: {
         id: 'voice',

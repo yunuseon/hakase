@@ -8,6 +8,7 @@ import { parseScript, type Script } from './model/script.ts';
 import { parsePen, type Pen } from './model/pen.ts';
 import { parseScene, type Scene } from './model/scene.ts';
 import { parseParticles, type Particles } from './model/particles.ts';
+import { parseTracker, type Tracker } from './model/tracker.ts';
 import { parseFlock, type Flock } from './model/flock.ts';
 import { parseMould, type Mould } from './model/mould.ts';
 import { formulas as registry } from './model/sketch/formulas/registry.ts';
@@ -73,6 +74,7 @@ type HeldKind =
     | 'particles'
     | 'flocks'
     | 'moulds'
+    | 'trackers'
     | 'voices'
     | 'drums'
     | 'pedals'
@@ -159,6 +161,7 @@ const linkedOf = ({
     particles,
     flocks,
     moulds,
+    trackers,
     voices,
     drums,
     pedals,
@@ -177,6 +180,7 @@ const linkedOf = ({
         ...particles,
         ...flocks,
         ...moulds,
+        ...trackers,
         ...voices,
         ...drums,
         ...pedals,
@@ -294,6 +298,7 @@ export const blueprintOf = (
             particles: picked(documents.particles, stores),
             flocks: picked(documents.flocks, stores),
             moulds: picked(documents.moulds, stores),
+            trackers: picked(documents.trackers, stores),
             voices: picked(documents.voices, stores),
             drums: picked(documents.drums, stores),
             pedals: picked(documents.pedals, stores),
@@ -519,6 +524,15 @@ export const placed = (
                 streak: sourceOf(flock.sources.streak),
             },
         })),
+        trackers: into(documents.trackers, held.trackers, (tracker): Tracker => ({
+            ...tracker,
+            sources: {
+                a: sourceOf(tracker.sources.a),
+                b: sourceOf(tracker.sources.b),
+                c: sourceOf(tracker.sources.c),
+                d: sourceOf(tracker.sources.d),
+            },
+        })),
         moulds: into(documents.moulds, held.moulds, (mould): Mould => ({
             ...mould,
             sources: {
@@ -691,6 +705,7 @@ const blueprintFrom = (value: unknown, inputsFor: InputsFor): Blueprint[] => {
                 particles: entriesOf(heldOf('particles'), parseParticles),
                 flocks: entriesOf(heldOf('flocks'), parseFlock),
                 moulds: entriesOf(heldOf('moulds'), parseMould),
+                trackers: entriesOf(heldOf('trackers'), parseTracker),
                 voices: entriesOf(heldOf('voices'), parseVoice),
                 drums: entriesOf(heldOf('drums'), parseDrums),
                 gates: entriesOf(heldOf('gates'), parseGate).flatMap(

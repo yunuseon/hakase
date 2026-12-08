@@ -3320,6 +3320,36 @@ with no window: 4,096 birds drawn towards a drifting noise, gathering and
 scattering as a sine swells their cohesion, into an Output. The examples in
 the window's ⋯ are Starlings, School and Gather.
 
+## The tracker
+
+**A tracker is a picture stage that shows notes as a '90s tracker did**
+(`tracker`, Make): the notes of up to four voices or drum machines, its store
+inputs `a` to `d` (taking `sound`, but only a voice or a drum machine: an
+effect has no notes of its own), as rows of text scrolling past a fixed
+cursor row, one row a step of the loop (16, 32 or 64). A private stage
+document (`Tracker` in `model/tracker.ts`: rows, theme, sources), and its
+recipe `TrackerImage` carries the pattern already worked out, so the engine
+draws text and knows nothing of music:
+
+- **The pattern is cells, pure and tested** (`cellsOf`): per row and channel
+  one `u32`, empty, a note struck in that row (its MIDI pitch and velocity),
+  a note still held, or a drum row, whose three slots name the low (kick,
+  tom), middle (snare, clap, rim) and high drum (hats, shaker, bell) struck.
+  `cellText` is the same cell as the five characters the screen shows
+  (`C#4 F`, `|  `, `K H F`, `... .`), so the tests read the screen as text.
+  A voice's lane is `notesOf` of its sounding, so a roll, levels and a scale
+  all reach it; a drum machine's is `hitsOf`.
+- **The screen is one fragment shader** (`tracker.wgsl`, drawn by `tracked`
+  in `engine/tracker.ts`): a 3 × 5 pixel font packed one glyph to an integer,
+  28 columns (the row in hex, then four channels between thin rules), the
+  cursor row in the middle and the rows stepping past it with the playhead,
+  every beat's row a shade lighter, and the edges fading. Its colours are the
+  theme's ramp; `phosphor` (green on black) was added for it. The cells are
+  a storage buffer made per draw, since a pattern is a kilobyte.
+- `patternIn` (levels graph) builds the recipe from the lanes, and
+  `sameImage` compares cells by value, so an unchanged pattern is not drawn
+  again.
+
 ## Slime mould
 
 **A slime mould is a picture stage of agents that follow a trail they lay**
@@ -3773,7 +3803,7 @@ more key (`--launcher-keys`).
   starters and a component may not be reached from the core; it takes blueprints
   by their shape (`Placeable`), so it imports neither.
 
-**Some blueprints come with the app**, 30 of them, chosen so each shows
+**Some blueprints come with the app**, 31 of them, chosen so each shows
 something the others do not. `STARTERS` in `src/starters.ts` gathers them in
 the gallery's order from three files: the original showcases there, the newer
 patches in `src/patches.ts` and the recipes in `src/recipes.ts`, all built from
@@ -3792,8 +3822,10 @@ and a medium.
   growl bass playing a syncopated riff from its roll through a lowpass a
   sine wobbles twice a bar, pumped by the kick, a stab on the offbeat from
   its own roll, and the mixer), **Groovebox** (drums, a bass line struck by a pattern gate
-  through a filter a sine sweeps, the mixer), Canon in D, Noise song and Light
-  band for sound; **Reaction** (Coral through a colour map into an Output,
+  through a filter a sine sweeps, the mixer), Canon in D, Noise song, Light
+  band and **Tracker** (a D minor chiptune on four channels named square,
+  pulse, triangle and noise, scrolling up a green screen as a tracker, through
+  a bloom and an old screen) for sound; **Reaction** (Coral through a colour map into an Output,
   its feed on a sine), **Pen plotter** (two sines draw a Lissajous figure a
   relief reads as paint), Still life, Pedalboard, Light show and **Neon tunnel**
   (four Shader pedals in a row: a dotted spiral wrapped round a tunnel flying

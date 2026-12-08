@@ -1,3 +1,4 @@
+import { defaultTracker } from './model/tracker.ts';
 import { defaultSignal } from './shared/signal.ts';
 import { defaultTickets, type Ticket, type Tickets } from './shared/tickets.ts';
 import { defaultDrums, PRESETS } from './model/drums.ts';
@@ -101,27 +102,32 @@ const rolled = (notes: readonly RollNote[]) =>
 
 const CHORDS = [45, 41, 48, 43] as const;
 
-const TRI = rolled(
-    CHORDS.flatMap((root, bar) =>
-        Array.from({ length: 8 }, (_, eighth) => ({
-            step: bar * 16 + eighth * 2,
-            length: 2,
-            pitch: eighth % 2 === 0 ? root : root + 12,
-            velocity: eighth % 4 === 0 ? HARD : SOFT,
-        })),
-    ),
-);
+const bounced = (roots: readonly number[]) =>
+    rolled(
+        roots.flatMap((root, bar) =>
+            Array.from({ length: 8 }, (_, eighth) => ({
+                step: bar * 16 + eighth * 2,
+                length: 2,
+                pitch: eighth % 2 === 0 ? root : root + 12,
+                velocity: eighth % 4 === 0 ? HARD : SOFT,
+            })),
+        ),
+    );
 
-const ARP = rolled(
-    CHORDS.flatMap((root, bar) =>
-        Array.from({ length: 4 }, (_, beat) => ({
-            step: bar * 16 + beat * 4,
-            length: 3,
-            pitch: root + 12,
-            velocity: beat === 0 ? HARD : SOFT,
-        })),
-    ),
-);
+const beaten = (roots: readonly number[]) =>
+    rolled(
+        roots.flatMap((root, bar) =>
+            Array.from({ length: 4 }, (_, beat) => ({
+                step: bar * 16 + beat * 4,
+                length: 3,
+                pitch: root,
+                velocity: beat === 0 ? HARD : SOFT,
+            })),
+        ),
+    );
+
+const TRI = bounced(CHORDS);
+const ARP = beaten(CHORDS.map(root => root + 12));
 
 const MELODY = [
     [64, 0, 2],
@@ -151,14 +157,49 @@ const MELODY = [
     [69, 60, 4],
 ] as const;
 
-const LEAD = rolled(
-    MELODY.map(([pitch, step, length]) => ({
-        step,
-        length,
-        pitch,
-        velocity: step % 4 === 0 ? HARD : SOFT,
-    })),
-);
+const sung = (melody: readonly (readonly [pitch: number, step: number, length: number])[]) =>
+    rolled(
+        melody.map(([pitch, step, length]) => ({
+            step,
+            length,
+            pitch,
+            velocity: step % 4 === 0 ? HARD : SOFT,
+        })),
+    );
+
+const LEAD = sung(MELODY);
+
+const MINOR = [50, 46, 48, 45] as const;
+
+const TUNE = [
+    [74, 0, 2],
+    [77, 2, 2],
+    [81, 4, 4],
+    [79, 8, 2],
+    [77, 10, 2],
+    [76, 12, 2],
+    [74, 14, 2],
+    [77, 16, 4],
+    [74, 20, 2],
+    [70, 22, 2],
+    [74, 24, 4],
+    [77, 28, 2],
+    [79, 30, 2],
+    [76, 32, 2],
+    [79, 34, 2],
+    [84, 36, 4],
+    [82, 40, 2],
+    [81, 42, 2],
+    [79, 44, 2],
+    [76, 46, 2],
+    [73, 48, 4],
+    [76, 52, 2],
+    [81, 54, 2],
+    [79, 56, 2],
+    [77, 58, 2],
+    [76, 60, 2],
+    [73, 62, 2],
+] as const;
 
 const GROWL = rolled(
     BARS.flatMap(({ root, up }, bar) =>
@@ -182,6 +223,7 @@ const STABS = rolled(
 
 const INK = playing('ink');
 const DECK = playing('deck');
+const REEL = playing('reel');
 const GROW = playing('grow');
 const CREEP = playing('creep');
 const FLY = playing('fly');
@@ -472,6 +514,165 @@ export const PATCHES = {
                     ],
                 ],
                 drums: [['kit', { ...defaultDrums, volume: 0.65, pattern: PRESETS.breakbeat }]],
+            },
+            formulas: [],
+            links: [],
+        },
+        {
+            ...create('sound'),
+            id: 'starter-tracker',
+            name: 'Tracker',
+            summary:
+                'A chiptune in D minor at 140 bpm on four channels named as an old console named them, square, pulse, triangle and noise, and the same notes scrolling up a green screen as a tracker shows them, a row a sixteenth, through a bloom and an old screen into an Output. The music and the picture are one pattern: edit a roll and the screen changes with it.',
+            size: { width: 1872, height: 1484 },
+            windows: [
+                opened('reel', 'timeline', 'reel', { x: 24, y: 48, width: 360, height: 120 }),
+                opened(
+                    'sheet',
+                    'tracker',
+                    'sheet',
+                    { x: 400, y: 48, width: 380, height: 600 },
+                    REEL,
+                ),
+                opened('glow', 'shader', 'glow', { x: 796, y: 48, width: 300, height: 600 }, REEL),
+                opened(
+                    'screen',
+                    'shader',
+                    'screen',
+                    { x: 1112, y: 48, width: 300, height: 600 },
+                    REEL,
+                ),
+                opened(
+                    'out',
+                    'output',
+                    'output',
+                    { x: 1428, y: 48, width: 340, height: 620 },
+                    { ...REEL, in: { kind: 'shader', store: 'screen' } },
+                ),
+                opened('noise', 'drums', 'noise', { x: 24, y: 728, width: 560, height: 400 }, REEL),
+                opened('mix', 'mixer', 'mix', { x: 24, y: 1144, width: 560, height: 320 }),
+                opened(
+                    'square',
+                    'voice',
+                    'square',
+                    { x: 600, y: 728, width: 400, height: 480 },
+                    REEL,
+                ),
+                opened(
+                    'pulse',
+                    'voice',
+                    'pulse',
+                    { x: 1016, y: 728, width: 400, height: 480 },
+                    REEL,
+                ),
+                opened(
+                    'triangle',
+                    'voice',
+                    'triangle',
+                    { x: 1432, y: 728, width: 400, height: 480 },
+                    REEL,
+                ),
+            ],
+            stores: [
+                {
+                    ...own('reel', 'timeline', 'Reel'),
+                    clock: { duration: (16 * 60) / 140, looping: true },
+                },
+                own('sheet', 'tracker', 'Sheet'),
+                own('glow', 'shader', 'Glow'),
+                own('screen', 'shader', 'Screen'),
+                own('noise', 'drums', 'Noise'),
+                own('square', 'voice', 'Square'),
+                own('pulse', 'voice', 'Pulse'),
+                own('triangle', 'voice', 'Triangle'),
+            ],
+            held: {
+                ...held,
+                trackers: [
+                    [
+                        'sheet',
+                        {
+                            ...defaultTracker,
+                            theme: 'phosphor',
+                            sources: { a: 'square', b: 'pulse', c: 'triangle', d: 'noise' },
+                        },
+                    ],
+                ],
+                voices: [
+                    [
+                        'square',
+                        voice({
+                            instrument: 'chip lead',
+                            scale: 'chromatic',
+                            root: 62,
+                            volume: 0.5,
+                            send: 0.15,
+                            plays: 'roll',
+                            roll: sung(TUNE),
+                        }),
+                    ],
+                    [
+                        'pulse',
+                        voice({
+                            instrument: 'chip arp',
+                            scale: 'chromatic',
+                            root: 50,
+                            volume: 0.3,
+                            send: 0.2,
+                            plays: 'roll',
+                            roll: beaten(MINOR.map(root => root + 12)),
+                        }),
+                    ],
+                    [
+                        'triangle',
+                        voice({
+                            instrument: 'chip bass',
+                            scale: 'chromatic',
+                            root: 38,
+                            volume: 0.75,
+                            send: 0.05,
+                            plays: 'roll',
+                            roll: bounced(MINOR.map(root => root - 12)),
+                        }),
+                    ],
+                ],
+                drums: [
+                    [
+                        'noise',
+                        {
+                            ...defaultDrums,
+                            kit: 'chip',
+                            repeat: 4,
+                            send: 0.1,
+                            volume: 0.8,
+                            pattern: PRESETS.chiptune,
+                        },
+                    ],
+                ],
+                pedals: [
+                    [
+                        'glow',
+                        {
+                            ...pedal('shader', { k1: 0.35, k2: 0.5, k3: 0.3 }, { a: 'sheet' }),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.bloom.code,
+                            example: 'bloom',
+                        },
+                    ],
+                    [
+                        'screen',
+                        {
+                            ...pedal(
+                                'shader',
+                                { k1: 0.4, k2: 0.55, k3: 0.3, k4: 0.7 },
+                                { a: 'glow' },
+                            ),
+                            kind: 'shader',
+                            code: SHADER_EXAMPLES.crt.code,
+                            example: 'crt',
+                        },
+                    ],
+                ],
             },
             formulas: [],
             links: [],

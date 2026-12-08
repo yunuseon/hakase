@@ -38,6 +38,7 @@ export const begunFrom = (stored: Restored): History => {
         particles: stored.particles,
         flocks: stored.flocks,
         moulds: stored.moulds,
+        trackers: stored.trackers,
         voices: stored.voices,
         drums: stored.drums,
         pedals: stored.pedals,

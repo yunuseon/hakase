@@ -42,6 +42,7 @@ const started = (): Documents => ({
     particles: new Map(),
     flocks: new Map(),
     moulds: new Map(),
+    trackers: new Map(),
     voices: new Map(),
     drums: new Map(),
     focusLinks: new Map(),

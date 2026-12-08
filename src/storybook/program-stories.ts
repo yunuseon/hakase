@@ -19,6 +19,7 @@ import { penProgram } from '../programs/pen.program.ts';
 import { sceneProgram } from '../programs/scene.program.ts';
 import { particlesProgram } from '../programs/particles.program.ts';
 import { flockProgram } from '../programs/flock.program.ts';
+import { trackerProgram } from '../programs/tracker.program.ts';
 import { mouldProgram } from '../programs/mould.program.ts';
 import { blueprintsProgram } from '../programs/blueprints.program.ts';
 import { progressProgram } from '../programs/progress.program.ts';
@@ -242,6 +243,14 @@ const specs: readonly Spec[] = [
         elements: ['hks-image-view', 'hks-properties'],
         description:
             'Agents that follow and lay a trail, so veins grow and join: replayed exactly from a warm-up like a flock. Only the selected story holds GPU resources.',
+        variants: normal,
+    },
+    {
+        program: trackerProgram,
+        title: 'Tracker',
+        elements: ['hks-image-view', 'hks-properties'],
+        description:
+            'The notes of up to four voices and drum machines as a scrolling pattern, a row a step, drawn on the GPU in a pixel font. The preview shows a fixed pattern.',
         variants: normal,
     },
     {

@@ -22,6 +22,7 @@ import type { PaintCommand } from './model/paint.ts';
 import type { PenCommand } from './model/pen.ts';
 import type { SceneCommand } from './model/scene.ts';
 import type { ParticlesCommand } from './model/particles.ts';
+import type { TrackerCommand } from './model/tracker.ts';
 import type { FlockCommand } from './model/flock.ts';
 import type { MouldCommand } from './model/mould.ts';
 import type { RoomField } from './model/room.ts';
@@ -53,6 +54,7 @@ export const PROGRAM_IDS = [
     'particles',
     'flock',
     'mould',
+    'tracker',
     'voice',
     'drums',
     'mixer',
@@ -163,6 +165,7 @@ export type AppInput =
     | { readonly kind: 'particles'; readonly command: ParticlesCommand }
     | { readonly kind: 'flock'; readonly command: FlockCommand }
     | { readonly kind: 'mould'; readonly command: MouldCommand }
+    | { readonly kind: 'tracker'; readonly command: TrackerCommand }
     | { readonly kind: 'voice'; readonly command: VoiceCommand }
     | { readonly kind: 'drums'; readonly command: DrumsCommand }
     | {
