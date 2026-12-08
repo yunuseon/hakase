@@ -12,7 +12,7 @@ import { SHADER_EXAMPLES } from './shader-examples.ts';
 import { emptyRoll, HARD, reduceRoll, SOFT, type RollNote } from './model/roll.ts';
 import { GATES } from './gates.ts';
 import { CONVERTER_DEFAULTS } from './converters.ts';
-import { defaultOutput, defaultSketch } from './settings.ts';
+import { defaultSketch } from './settings.ts';
 import {
     bits,
     gate,
@@ -720,7 +720,7 @@ export const PATCHES = {
             name: 'Life',
             summary:
                 'The Game of Life in the shape of the spinning ASCII doughnut: its glyphs seed the cells, feed them as it turns and starve whatever strays into the dark, while every drum hit drops a splash of new cells. Cells flash green as they are born and fade as they die, through a bloom and an old screen. Life plays its own song: how much changes picks the notes of a lead whose wave is a ring of the board itself, and how many live sets how loud. Replayed exactly, and the loop closes on itself.',
-            size: { width: 2636, height: 1336 },
+            size: { width: 2068, height: 1336 },
             windows: [
                 opened('world', 'timeline', 'world', { x: 24, y: 48, width: 360, height: 120 }),
                 opened(
@@ -762,17 +762,8 @@ export const PATCHES = {
                     'out',
                     'output',
                     'output',
-                    { x: 2060, y: 48, width: 552, height: 860 },
+                    { x: 1784, y: 48, width: 260, height: 588 },
                     { ...WORLD, in: { kind: 'shader', store: 'tube' } },
-                    {
-                        ...defaultOutput,
-                        pins: [
-                            { store: 'cells', part: 'feed' },
-                            { store: 'cells', part: 'starve' },
-                            { store: 'cells', part: 'glow' },
-                            { store: 'glow', part: 'knob.k2' },
-                        ],
-                    },
                 ),
                 opened('kit', 'drums', 'kit', { x: 24, y: 652, width: 560, height: 400 }, WORLD),
                 opened(

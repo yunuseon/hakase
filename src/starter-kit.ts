@@ -8,7 +8,8 @@ import type { Size } from './layout/frame.ts';
 import type { Bindings } from './inputs.ts';
 import type { Blueprint, BlueprintWindow } from './blueprints.ts';
 import type { ProgramId } from './protocol.ts';
-import type { Settings } from './settings.ts';
+import { defaultOutput, type Settings } from './settings.ts';
+import type { Pin } from './model/stage.ts';
 import type { StoreEntry, StoreId } from './stores.ts';
 
 export const playing = (store: StoreId) => ({ playback: { kind: 'playback', store } }) as const;
@@ -140,3 +141,38 @@ export const gate = (
     sources: { ...GATE_DEFAULTS[kind].sources, ...sources },
     ...rest,
 });
+
+export const STAGE = { width: 552, height: 860 } as const;
+
+const GAP = 16;
+const MARGIN = 24;
+
+export const staged = <B extends Blueprint>(
+    blueprint: B,
+    pins: readonly Pin[],
+    feed: Bindings = {},
+): B => {
+    const existing = blueprint.windows.find(({ program }) => program === 'output');
+    const rest = blueprint.windows.filter(window => window !== existing);
+    const x =
+        Math.max(...rest.map(({ frame, measured }) => frame.x + (measured?.width ?? frame.width))) +
+        GAP;
+    const y = Math.min(...rest.map(({ frame }) => frame.y));
+    const stage = opened(
+        existing?.id ?? 'stage',
+        'output',
+        existing?.store ?? 'output',
+        { x, y, ...STAGE },
+        existing?.follows ?? feed,
+        { ...defaultOutput, pins },
+    );
+
+    return {
+        ...blueprint,
+        windows: [...rest, stage],
+        size: {
+            width: x + STAGE.width + MARGIN,
+            height: Math.max(blueprint.size.height, y + STAGE.height + MARGIN),
+        },
+    };
+};

@@ -5164,9 +5164,18 @@ opens.
 Output seeds its clocks `playing` (`ClockSeed.playing`, read once as the store
 first appears, so a reload still never starts anything) and flies the camera in
 close on its Output (a `stage` jump, `fitted` up to `MAX_ZOOM`) instead of
-framing the whole footprint. **Life** is the worked example: its Output is the
-large window at the right, with feed, starve and glow from the board and the
-bloom's strength pinned.
+framing the whole footprint.
+
+**Every starter with a picture stands on a stage**, laid out by one rule:
+`staged` (`starter-kit.ts`) takes the Output out of a blueprint's windows (or
+makes one from a `feed` binding), stands it `STAGE` large to the right of
+everything else at the top row's height, gives it its pins and grows the
+blueprint's size to hold it. `STAGES` in `starters.ts` is the one table of
+which starters stand on one and what they pin, applied to the whole list, so a
+starter's own layout never names its stage. A pin should name a control played
+by hand: a driven one shows **follows** on the stage and cannot be moved there,
+which reads as broken. Bass house and Groovebox make no picture and have no
+stage; `starters.test.ts` holds the rest to it.
 
 **Every control belongs to exactly one group, and a group resets as a whole.**
 `GROUPS` is the closed list, `resetGroup(panel, group)` the pure reset, and a
