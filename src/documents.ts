@@ -143,7 +143,8 @@ import {
 import { attached } from './attach.ts';
 import { reduceLibrary, type FormulaId, type Library, type LibraryCommand } from './library.ts';
 import type { ProcessId, Written } from './protocol.ts';
-import { viewOnly, type Settings } from './settings.ts';
+import { asOutput, viewOnly, type Settings } from './settings.ts';
+import { pinned, unpinned, type Pin } from './model/stage.ts';
 import {
     closesLoop,
     defaultSignal,
@@ -156,6 +157,7 @@ import {
 } from './shared/signal.ts';
 import {
     reduceRegistry,
+    settingsKey,
     storeEvent,
     type Registry,
     type StoreCommand,
@@ -271,6 +273,12 @@ export type DocumentAction =
     | { readonly kind: 'unbox'; readonly id: ProcessId }
     | { readonly kind: 'as-shader'; readonly id: ProcessId; readonly minimum: Size }
     | { readonly kind: 'open-output'; readonly id: ProcessId; readonly size: Size }
+    | {
+          readonly kind: 'pin';
+          readonly stage: ProcessId;
+          readonly pin: Pin;
+          readonly on: boolean;
+      }
     | {
           readonly kind: 'shared-script';
           readonly launch: Extract<WorkspaceAction, { readonly kind: 'launch' }>;
@@ -1394,6 +1402,24 @@ const reduceDocuments =
                 return asShader(inputsFor, documents, action.id, action.minimum, seq);
             case 'open-output':
                 return openOutput(inputsFor, documents, action.id, action.size, seq);
+            case 'pin': {
+                const stage = documents.workspace.processes.find(({ id }) => id === action.stage);
+
+                if (stage === undefined || stage.program !== 'output') {
+                    return documents;
+                }
+
+                const key = settingsKey(stage.program, stage.store, stage.id);
+                const before = asOutput(documents.settings.get(key));
+                const pins = (action.on ? pinned : unpinned)(before.pins, action.pin);
+
+                return pins === before.pins
+                    ? documents
+                    : {
+                          ...documents,
+                          settings: new Map(documents.settings).set(key, { ...before, pins }),
+                      };
+            }
             case 'library': {
                 const library = reduceLibrary(documents.library, action.command);
 
@@ -1548,6 +1574,7 @@ export const stepOfDocument = (action: DocumentAction, before: Documents): StepK
         case 'unbox':
         case 'as-shader':
         case 'open-output':
+        case 'pin':
         case 'shared-script':
             return { key: action.kind, joins: false };
         case 'blueprints':
@@ -1678,6 +1705,8 @@ const labelOfDocument = (action: DocumentAction, before: Documents): string => {
             return `Made a component of ${action.ids.length} programs`;
         case 'shared-script':
             return 'Opened a shared script';
+        case 'pin':
+            return `${action.on ? 'Pinned' : 'Unpinned'} ${storeName(before.registry, action.pin.store)}.${action.pin.part}`;
         case 'open-output':
             return `Opened ${storeName(before.registry, before.workspace.processes.find(({ id }) => id === action.id)?.store ?? '')} in an Output`;
         case 'as-shader':

@@ -8,11 +8,16 @@ import { visibleViewport$ } from '../lib/rx.ts';
 import { scriptProgram } from '../programs/script.program.ts';
 import { blueprintIn } from '../starters.ts';
 import type { Intents } from './intents.graph.ts';
+import type { Chrome } from './chrome.graph.ts';
+import { pinDropOf, unpinDropOf } from '../model/stage.ts';
+import { asOutput } from '../settings.ts';
+import { settingsKey } from '../stores.ts';
 import type { Projections } from './projections.graph.ts';
 import type { Selection } from './selection.graph.ts';
 import type { StateMode } from './state-mode.graph.ts';
 
-type Reads = Pick<Intents, 'picked$' | 'selectionCommands$'> &
+type Reads = Pick<Chrome, 'pinDrag'> &
+    Pick<Intents, 'picked$' | 'selectionCommands$'> &
     Pick<Projections, 'documents$'> &
     Pick<Selection, 'placing$' | 'captures$' | 'selectedIds$'> &
     Pick<StateMode, 'wiringCommands$'>;
@@ -25,8 +30,34 @@ export const documentActions$ = ({
     placing$,
     captures$,
     wiringCommands$,
+    pinDrag,
 }: Reads) =>
     merge(
+        pinDrag.drags$.pipe(
+            filter(drag => drag.phase === 'drop'),
+            withLatestFrom(documents$),
+            mergeMap(([drag, { workspace, settings }]): DocumentAction[] => {
+                const drop = pinDropOf(workspace.processes, drag);
+                const source = workspace.processes.find(({ id }) => id === drag.from);
+                const off =
+                    source?.program === 'output'
+                        ? unpinDropOf(
+                              asOutput(
+                                  settings.get(
+                                      settingsKey(source.program, source.store, source.id),
+                                  ),
+                              ).pins,
+                              drag,
+                          )
+                        : null;
+
+                return drop !== null
+                    ? [{ kind: 'pin', ...drop, on: true }]
+                    : off !== null && source !== undefined
+                      ? [{ kind: 'pin', stage: source.id, pin: off, on: false }]
+                      : [];
+            }),
+        ),
         wiringCommands$.pipe(
             mergeMap((command): DocumentAction[] =>
                 command.kind === 'convert'

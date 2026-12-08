@@ -465,6 +465,26 @@ describe('opening a picture in an Output', () => {
         expect(run(history, [{ kind: 'undo' }]).present).toEqual(before.present);
     });
 
+    it('pins a control to it, and takes it off, each a step', () => {
+        const pin = { store: sketch?.store ?? '', part: 'k1' };
+        const pinnedHistory = run(history, [
+            { kind: 'pin', stage: output?.id ?? '', pin, on: true },
+        ]);
+        const key = [...pinnedHistory.present.settings.keys()].find(each =>
+            each.includes(output?.id ?? '-'),
+        );
+        const settings = pinnedHistory.present.settings.get(key ?? '');
+
+        expect(settings?.kind === 'output' && settings.pins).toEqual([pin]);
+        expect(labels(pinnedHistory).at(-1)).toMatch(/^Pinned .*\.k1$/);
+        expect(
+            run(pinnedHistory, [{ kind: 'pin', stage: output?.id ?? '', pin, on: true }]).present,
+        ).toBe(pinnedHistory.present);
+        expect(
+            run(pinnedHistory, [{ kind: 'pin', stage: sketch?.id ?? '', pin, on: true }]).present,
+        ).toBe(pinnedHistory.present);
+    });
+
     it('leaves a window that makes no picture alone', () => {
         const timeline = before.present.workspace.processes.find(
             ({ program }) => program === 'timeline',

@@ -47,6 +47,7 @@ import {
 } from './model/sketch/space.ts';
 import { isThemeName, type ThemeName } from './model/sketch/themes/registry.ts';
 import { isDay } from './lib/day.ts';
+import { isStageView, parsePins, type Pin, type StageView } from './model/stage.ts';
 import { clamp } from './lib/math.ts';
 
 export type SketchSettings = {
@@ -141,16 +142,20 @@ export const defaultPlot: PlotSettings = { kind: 'plot', layout: 'overlay' };
 export const asPlot = (settings: Settings | undefined): PlotSettings =>
     settings?.kind === 'plot' ? settings : defaultPlot;
 
-type OutputSettings = {
+export type OutputSettings = {
     readonly kind: 'output';
     readonly export: ExportSettings;
     readonly stripLevel: number;
+    readonly view: StageView;
+    readonly pins: readonly Pin[];
 };
 
-const defaultOutput: OutputSettings = {
+export const defaultOutput: OutputSettings = {
     kind: 'output',
     export: defaultExport,
     stripLevel: 2,
+    view: 'stage',
+    pins: [],
 };
 
 export const asOutput = (settings: Settings | undefined): OutputSettings =>
@@ -210,6 +215,10 @@ export const viewOnly = (stored: Settings | undefined, after: Settings) => {
             before.theme === after.theme &&
             samePanel(before.panel, after.panel)
         );
+    }
+
+    if (before.kind === 'output' && after.kind === 'output') {
+        return before.pins === after.pins;
     }
 
     if (before.kind === 'state-map' && after.kind === 'state-map') {
@@ -284,6 +293,9 @@ export const withControl = (sketch: SketchSettings, change: ControlChange): Sket
         ? { ...sketch, panel, orbit: DEFAULT_ORBIT }
         : { ...sketch, panel };
 };
+
+const viewFrom = (value: unknown): StageView =>
+    typeof value === 'string' && isStageView(value) ? value : defaultOutput.view;
 
 const finite = (value: unknown, fallback: number, min: number, max: number): number =>
     typeof value === 'number' && Number.isFinite(value) ? clamp(value, min, max) : fallback;
@@ -475,6 +487,8 @@ export const parseSettings = (value: unknown): Settings | null => {
                 kind: 'output',
                 export: exportFrom(field(value, 'export')),
                 stripLevel: stripLevelFrom(field(value, 'stripLevel')),
+                view: viewFrom(field(value, 'view')),
+                pins: parsePins(field(value, 'pins')),
             };
         case 'plot': {
             const layout = field(value, 'layout');

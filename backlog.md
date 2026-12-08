@@ -22,6 +22,21 @@ apply unchanged; a script never touches the app itself.
    key stays behind a loopback endpoint on the dev server. Done looks like
    "make the canon calmer" proposing a script that does it.
 
+## The stage, further
+
+Decided with the stage (see "The stage" in AGENTS.md), in this order:
+
+1. **Every starter with a picture gets a stage.** Re-lay each around a large
+   Output with its three or four best controls pinned, as Life is. Done when
+   every Create blueprint lands on a playing stage.
+2. **Macros.** One stage knob that moves several things: a hand-set level
+   source pinned to the stage, linked out through Shape converters for each
+   target's range. Done when one "chaos" knob on Life moves feed, starve and
+   glow together.
+3. **Variations.** From a stage, a grid of nudged siblings of the piece (its
+   pinned values, a formula, a rule), each a preview; picking one applies it
+   as one step. Done when nine Life variations can be compared and one kept.
+
 ## Tooling
 
 **TypeScript 7, once typescript-eslint takes it.** TypeScript 7 is out, but

@@ -399,6 +399,7 @@ export const programDemo = (
         linkedName$: () => of(null),
         codeScripts$: of([]),
         chains$: of(new Map<string, string>()),
+        pinned$: () => of([]),
         followedLevel$: input =>
             empty || input !== 'a'
                 ? of(null)

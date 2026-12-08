@@ -169,6 +169,13 @@ export const COMMANDS: readonly Spec[] = [
         'dim everything but a window or a part of it, and hang the caption beside it; spot alone lets go',
         ['highlight'],
     ),
+    spec(
+        'pin',
+        ['setting', 'window'],
+        'pin <window>.<setting> <output>',
+        'play a control from a stage: an Output shows it under its picture',
+    ),
+    spec('unpin', ['setting', 'window'], 'unpin <window>.<setting> <output>', 'take it off again'),
     spec('undo', ['count'], 'undo [n]', 'undo the last step, or n of them'),
     spec('redo', ['count'], 'redo [n]', 'redo the last step undone, or n of them'),
     spec('play', ['clock'], 'play [clock]', 'play a clock, the main one unless named'),
@@ -409,6 +416,42 @@ const toldTo = (
               `${found.window.name}.${told.setting.name} = ${told.shown}`,
           )
         : refused(...told.lines);
+};
+
+const pinSaid = (world: World, target: string | undefined, stage: string, on: boolean): Said => {
+    const usage = `${on ? 'pin' : 'unpin'} <window>.<setting> <output>, for example: pin "sketch 1.strength" "output 1"`;
+    const found = target === undefined ? undefined : surfaceAt(world, target);
+    const setting = found === undefined ? undefined : settingCalled(found.sections, found.name);
+    const row = found?.sections
+        .flatMap(section => section.properties)
+        .find(property => property.id === setting?.name && property.kind !== 'action');
+    const output = windowCalled(world, stage);
+    const process = world.workspace.processes.find(({ id }) => id === found?.window.id);
+
+    if (found === undefined || process === undefined || output === undefined) {
+        return refused(usage);
+    }
+
+    if (output.program !== 'output') {
+        return refused(`${output.name} is no Output; only an Output is a stage`);
+    }
+
+    return row === undefined
+        ? refused(`${found.window.name} has no control ${found.name}`, 'show it to list them')
+        : ok(
+              [
+                  {
+                      kind: 'document',
+                      action: {
+                          kind: 'pin',
+                          stage: output.id,
+                          pin: { store: process.store, part: row.id },
+                          on,
+                      },
+                  },
+              ],
+              `${on ? 'pinned' : 'unpinned'} ${found.window.name}.${row.id} ${on ? 'to' : 'from'} ${output.name}`,
+          );
 };
 
 const followed = (world: World, target: string | undefined, source: string | undefined): Said => {
@@ -1655,6 +1698,9 @@ export const said = (text: string, world: World, context: Context = SESSION): Sa
             );
         case 'link':
             return linked(world, first, rest[1]);
+        case 'pin':
+        case 'unpin':
+            return pinSaid(world, first, rest.slice(1).join(' '), command.name === 'pin');
         case 'follow':
             return followed(world, first, rest[1]);
         case 'set':

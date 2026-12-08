@@ -11,7 +11,15 @@ import {
 } from 'rxjs/operators';
 import { steppedSection } from '../commands.ts';
 import type { AppSignal } from '../protocol.ts';
-import { centredOn, closeUp, fitted, flight, IDENTITY, type Camera } from '../shared/camera.ts';
+import {
+    centredOn,
+    closeUp,
+    fitted,
+    flight,
+    IDENTITY,
+    MAX_ZOOM,
+    type Camera,
+} from '../shared/camera.ts';
 import { boxOf, editTarget, type WorkspaceAction } from '../workspace.ts';
 import type { Chrome } from './chrome.graph.ts';
 import type { Intents } from './intents.graph.ts';
@@ -24,6 +32,7 @@ import type { Rect } from '../shared/camera.ts';
 type Jump =
     | { readonly kind: 'section' | 'window'; readonly id: string }
     | { readonly kind: 'area'; readonly rect: Rect }
+    | { readonly kind: 'stage'; readonly rect: Rect }
     | { readonly kind: 'camera'; readonly camera: Camera };
 
 type Reads = Pick<Chrome, 'canvas' | 'navigator' | 'framing$'> &
@@ -70,9 +79,24 @@ export const navigationOf = ({
             const chosen =
                 typeof blueprint === 'string' ? blueprintIn(blueprints, blueprint) : blueprint;
 
-            return chosen === undefined
+            const rect = chosen === undefined ? null : droppedView(chosen.size, dropped, camera);
+            const stage = chosen?.windows.find(({ program }) => program === 'output');
+
+            return rect === null
                 ? []
-                : [{ kind: 'area', rect: droppedView(chosen.size, dropped, camera) }];
+                : stage === undefined
+                  ? [{ kind: 'area', rect }]
+                  : [
+                        {
+                            kind: 'stage',
+                            rect: {
+                                x: rect.x + stage.frame.x,
+                                y: rect.y + stage.frame.y,
+                                width: stage.measured?.width ?? stage.frame.width,
+                                height: stage.measured?.height ?? stage.frame.height,
+                            },
+                        },
+                    ];
         }),
     );
 
@@ -136,11 +160,13 @@ export const navigationOf = ({
                     ? jump.camera
                     : jump.kind === 'area'
                       ? centredOn(IDENTITY, jump.rect, viewport)
-                      : section !== undefined
-                        ? fitted(section.rects, viewport)
-                        : process !== undefined
-                          ? centredOn(IDENTITY, boxOf(process), viewport)
-                          : null;
+                      : jump.kind === 'stage'
+                        ? fitted([jump.rect], viewport, MAX_ZOOM)
+                        : section !== undefined
+                          ? fitted(section.rects, viewport)
+                          : process !== undefined
+                            ? centredOn(IDENTITY, boxOf(process), viewport)
+                            : null;
 
             return target === null ? EMPTY : of(flight(camera, target, viewport));
         }),

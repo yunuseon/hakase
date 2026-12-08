@@ -5122,6 +5122,52 @@ it still draws it, since a picture is a recipe of its store. Gestures stay on
 a picture's own stage: an Output cannot know which stage of a chain a drag
 means, so a headless sketch is orbited by showing it again.
 
+## The stage
+
+**An Output is the stage a piece is played from.** Its controls are
+`hks-stage`: **Play** (its clock's toggle) and **Listen** (the one switch for
+every sound) beside the picture, the controls **pinned** to it from other
+windows, and the frame strip and export behind a second tab (`OutputSettings.view`,
+`stage` or `export`, view-only; the strip draws only while that tab shows). It
+is not a mode and nothing switches: a stage is a window like any other, there
+may be none or five, and zooming out from one is the backstage, the windows
+that make the piece lying around it.
+
+**A pin is a remote `set`.** It is plain data, `{ store, part }` (`Pin`,
+`model/stage.ts`), in the Output's settings, and it names a control the way
+`show` and `set` do: a `data-part` of a window's published surface. `pinned$`
+(`AppState`) resolves each pin to the first window on its state whose surface
+has that part (`pinRowsOf`), and the stage draws those very properties with
+`hks-properties` (`pinSections`, each id prefixed `pin<i>/`, the aside and span
+ids too, so two pins from different windows never meet), grouped under their
+state's name. A change goes back as a `tell` input (`pinChangeOf`), which
+`main.ts` routes into the target window's `told$` beside the terminal's, so it
+takes the exact path of that window's own control: its command, its label, its
+refusals and its undo; a driven control stays driven and says so on the stage
+too. Unlike a typed `set`, a tell raises nothing, or every pin would pull its
+window over the stage. A pin whose window is closed shows disabled until one
+opens.
+
+- **Pinning is a gesture**, `hks-pin-drag` (workspace chrome): a press on a
+  control's name (`.key`, which takes a grab cursor and no text selection) that
+  travels `DRAG_SLOP` starts a drag, a chip follows the pointer saying where the
+  drop would go, and a drop on an Output is one `pin` documents action
+  (`pinDropOf`). Dragging a pinned name off its stage unpins it
+  (`unpinDropOf`); the stage's ⋯ lists an Unpin for each as well. The press is
+  heard in the capture phase, since a slider or a window may claim its own.
+- **It can be said**: `pin <window>.<setting> <output>` and `unpin …`
+  (`pinSaid`), and History prints the same line for a pin made by hand.
+- **Pins travel with blueprints**: `placed` rewrites each pin's store to its
+  copy, as it does a window's bindings.
+
+**A piece with a stage arrives playing.** Placing a blueprint that holds an
+Output seeds its clocks `playing` (`ClockSeed.playing`, read once as the store
+first appears, so a reload still never starts anything) and flies the camera in
+close on its Output (a `stage` jump, `fitted` up to `MAX_ZOOM`) instead of
+framing the whole footprint. **Life** is the worked example: its Output is the
+large window at the right, with feed, starve and glow from the board and the
+bloom's strength pinned.
+
 **Every control belongs to exactly one group, and a group resets as a whole.**
 `GROUPS` is the closed list, `resetGroup(panel, group)` the pure reset, and a
 reset arrives as an ordinary `ControlChange` (`{ field: 'reset', group }`), so

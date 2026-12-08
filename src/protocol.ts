@@ -1,3 +1,5 @@
+import type { Pin } from './model/stage.ts';
+import type { PropertyChange } from './shared/properties.ts';
 import type { Sound } from './mix.ts';
 import type { StoreId } from './stores.ts';
 import type { WireStyle } from './shared/connections.ts';
@@ -191,6 +193,12 @@ export type AppInput =
               { readonly kind: 'bind-store' | 'add-store' | 'rename-store' }
           >;
       }
+    | {
+          readonly kind: 'tell';
+          readonly to: ProcessId;
+          readonly change: PropertyChange;
+      }
+    | { readonly kind: 'unpin'; readonly pin: Pin }
     | {
           readonly kind: 'open-output';
           readonly size: { readonly width: number; readonly height: number };
