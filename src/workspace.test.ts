@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     boxOf,
     defaultWorkspace,
+    editTarget,
     listed,
     seamBetween,
     seamsOf,
@@ -1168,5 +1169,41 @@ describe('folding a window', () => {
         expect(
             parseWorkspace(JSON.parse(JSON.stringify(folded)), inputsFor)?.processes[0]?.folded,
         ).toBe(true);
+    });
+});
+
+describe('editing a state', () => {
+    const size = { width: 300, height: 300 };
+    const opened = run(fresh(), [{ kind: 'launch', program: 'script', size, viewport }]);
+    const window = opened.present.processes.at(-1);
+    const store = window?.store ?? '';
+    const closed = run(opened, [
+        { kind: 'rename-store', id: window?.id ?? '', store, name: 'Tunnel' },
+        { kind: 'quit', id: window?.id ?? '' },
+    ]);
+
+    it('brings up the window that shows it, or opens its program', () => {
+        expect(editTarget(opened.present, store)).toEqual({ kind: 'window', id: window?.id });
+        expect(editTarget(closed.present, store)).toEqual({
+            kind: 'open',
+            program: 'script',
+            store,
+        });
+        expect(editTarget(closed.present, 'nothing')).toBeNull();
+    });
+
+    it('opens a window bound to that very state, making none', () => {
+        const reopened = run(closed, [
+            { kind: 'launch', program: 'script', size, viewport, store },
+        ]);
+
+        expect(reopened.present.processes.at(-1)?.store).toBe(store);
+        expect(reopened.present.stores).toHaveLength(closed.present.stores.length);
+    });
+
+    it('refuses a state of another program', () => {
+        expect(
+            run(closed, [{ kind: 'launch', program: 'shader', size, viewport, store }]).present,
+        ).toBe(closed.present);
     });
 });

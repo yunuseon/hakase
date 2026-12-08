@@ -2825,8 +2825,17 @@ sketch would if it were a link. `writtenIn` (levels graph) swaps the followed
 text into the pedal before anyone reads it, the chain, the window's `pedal$`
 and the check alike, so an edit in the script's window repaints every Shader
 following it; a script in another language reads as a comment, which draws
-black. While it follows, the Shader's text is read-only and says where to edit
-it; its own `code` is kept for when it is let go.
+black. While it follows, the Shader's text is read-only, with an **Edit**
+button; its own `code` is kept for when it is let go.
+
+**Edit brings up the state's own window.** The button sends an `edit` input
+naming the state, and `editTarget` (`workspace.ts`, pure) decides: a window
+that shows it is located (raised and flown to, as any `locate`), and with none,
+its program is launched bound to that very state (`launch` with `store`, which
+refuses a state of another program and makes no new entry), so one ⌘Z closes
+it again. The navigation graph splits the two (`located$`, `opened$`), and the
+launch takes its size from the program table, which only the browser has. It
+names a state, not a script, so anything that follows a state can offer it.
 
 **Every built-in picture effect is written as a Shader would write it.** Its
 `.wgsl` under `src/pedal-effects/` is one function over the prelude
