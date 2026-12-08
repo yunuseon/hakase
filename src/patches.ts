@@ -99,6 +99,67 @@ export const RIFF = [
 const rolled = (notes: readonly RollNote[]) =>
     reduceRoll({ ...emptyRoll, steps: 64 }, { kind: 'notes', notes });
 
+const CHORDS = [45, 41, 48, 43] as const;
+
+const TRI = rolled(
+    CHORDS.flatMap((root, bar) =>
+        Array.from({ length: 8 }, (_, eighth) => ({
+            step: bar * 16 + eighth * 2,
+            length: 2,
+            pitch: eighth % 2 === 0 ? root : root + 12,
+            velocity: eighth % 4 === 0 ? HARD : SOFT,
+        })),
+    ),
+);
+
+const ARP = rolled(
+    CHORDS.flatMap((root, bar) =>
+        Array.from({ length: 4 }, (_, beat) => ({
+            step: bar * 16 + beat * 4,
+            length: 3,
+            pitch: root + 12,
+            velocity: beat === 0 ? HARD : SOFT,
+        })),
+    ),
+);
+
+const MELODY = [
+    [64, 0, 2],
+    [69, 2, 2],
+    [72, 4, 2],
+    [71, 6, 2],
+    [69, 8, 4],
+    [64, 12, 2],
+    [67, 14, 2],
+    [65, 16, 4],
+    [69, 20, 2],
+    [72, 22, 2],
+    [69, 24, 4],
+    [65, 28, 2],
+    [67, 30, 2],
+    [64, 32, 2],
+    [67, 34, 2],
+    [72, 36, 4],
+    [74, 40, 2],
+    [76, 42, 2],
+    [74, 44, 2],
+    [72, 46, 2],
+    [71, 48, 4],
+    [67, 52, 2],
+    [74, 54, 2],
+    [71, 56, 4],
+    [69, 60, 4],
+] as const;
+
+const LEAD = rolled(
+    MELODY.map(([pitch, step, length]) => ({
+        step,
+        length,
+        pitch,
+        velocity: step % 4 === 0 ? HARD : SOFT,
+    })),
+);
+
 const GROWL = rolled(
     BARS.flatMap(({ root, up }, bar) =>
         RIFF.map(hit => ({
@@ -688,7 +749,7 @@ export const PATCHES = {
             name: 'Phosphor',
             summary:
                 'The spinning ASCII doughnut, in green phosphor: a torus tumbles and catches a lamp, and each cell of the screen picks one of ten glyphs by how bright it is there, drawn from bitmaps in the shader. A triangle swings how many columns there are, a step pattern tears the picture in bursts, a bloom hums with a sine, and an old screen bends it all, into an Output.',
-            size: { width: 2384, height: 712 },
+            size: { width: 2384, height: 1488 },
             windows: [
                 opened('deck', 'timeline', 'deck', { x: 24, y: 48, width: 360, height: 120 }),
                 opened('hum', 'signal', 'hum', { x: 24, y: 184, width: 360, height: 160 }, DECK),
@@ -736,9 +797,20 @@ export const PATCHES = {
                     { x: 2020, y: 48, width: 340, height: 620 },
                     { ...DECK, in: { kind: 'shader', store: 'tube' } },
                 ),
+                opened('beat', 'drums', 'beat', { x: 24, y: 728, width: 560, height: 400 }, DECK),
+                opened('mix', 'mixer', 'mix', { x: 24, y: 1144, width: 560, height: 320 }),
+                opened('lead', 'voice', 'lead', { x: 600, y: 728, width: 400, height: 480 }, DECK),
+                opened('grit', 'crush', 'grit', { x: 1016, y: 728, width: 300, height: 300 }, DECK),
+                opened('arp', 'voice', 'arp', { x: 1332, y: 728, width: 400, height: 480 }, DECK),
+                opened('tri', 'voice', 'tri', { x: 1748, y: 728, width: 400, height: 480 }, DECK),
             ],
             stores: [
                 { ...own('deck', 'timeline', 'Phosphor'), clock: { duration: 8, looping: true } },
+                own('beat', 'drums', 'Beat'),
+                own('lead', 'voice', 'Lead'),
+                own('grit', 'crush', 'Grit'),
+                own('arp', 'voice', 'Arp'),
+                own('tri', 'voice', 'Tri'),
                 own('hum', 'signal', 'Hum'),
                 own('zoom', 'signal', 'Zoom'),
                 own('burst', 'signal', 'Burst'),
@@ -766,7 +838,59 @@ export const PATCHES = {
                         },
                     ],
                 ],
+                voices: [
+                    [
+                        'lead',
+                        voice({
+                            instrument: 'chip lead',
+                            scale: 'minor',
+                            root: 57,
+                            volume: 0.5,
+                            send: 0.12,
+                            plays: 'roll',
+                            roll: LEAD,
+                        }),
+                    ],
+                    [
+                        'arp',
+                        voice({
+                            instrument: 'chip arp',
+                            scale: 'minor',
+                            root: 45,
+                            volume: 0.32,
+                            send: 0.2,
+                            plays: 'roll',
+                            roll: ARP,
+                        }),
+                    ],
+                    [
+                        'tri',
+                        voice({
+                            instrument: 'chip bass',
+                            scale: 'minor',
+                            root: 33,
+                            volume: 0.75,
+                            send: 0.05,
+                            plays: 'roll',
+                            roll: TRI,
+                        }),
+                    ],
+                ],
+                drums: [
+                    [
+                        'beat',
+                        {
+                            ...defaultDrums,
+                            kit: 'chip',
+                            repeat: 4,
+                            send: 0.1,
+                            volume: 0.8,
+                            pattern: PRESETS.chiptune,
+                        },
+                    ],
+                ],
                 pedals: [
+                    ['grit', pedal('crush', { bits: 5, mix: 0.55 }, { in: 'lead' })],
                     [
                         'ascii',
                         {

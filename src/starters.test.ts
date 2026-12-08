@@ -374,6 +374,30 @@ describe('starter blueprints', () => {
         expect(clock !== null && clock !== undefined ? (16 * 60) / clock.duration : 0).toBe(126);
     });
 
+    it('plays a chiptune under Phosphor: A, F, C and G on the triangle, the lead over it', () => {
+        const { held } = starter('starter-phosphor');
+        const voices = new Map(held.voices);
+        const played = (name: string) => {
+            const voice = voices.get(name);
+            if (voice === undefined) {
+                throw new Error(`Phosphor is missing its ${name}`);
+            }
+            return notesOf(soundingOf(voice, new Map())).map(({ from, semitones }) => ({
+                at: Math.round(from * 64),
+                pitch: voice.root + semitones,
+            }));
+        };
+        const tri = played('tri');
+
+        expect(tri).toHaveLength(32);
+        expect([0, 16, 32, 48].map(at => tri.find(note => note.at === at)?.pitch)).toEqual([
+            45, 41, 48, 43,
+        ]);
+        expect(played('arp')).toHaveLength(16);
+        expect(played('lead')[0]).toEqual({ at: 0, pitch: 64 });
+        expect(new Map(held.drums).get('beat')?.kit).toBe('chip');
+    });
+
     it('sorts every starter into the gallery', () => {
         expect(new Set(STARTERS.map(({ id }) => id)).size).toBe(STARTERS.length);
         expect(

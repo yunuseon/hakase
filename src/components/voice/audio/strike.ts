@@ -1,3 +1,4 @@
+import { arpAt, CHIP_HARMONICS } from '../../../model/chip.ts';
 import {
     ringOf,
     STAGE,
@@ -79,6 +80,17 @@ const sourceInto = (
             });
 
             return { sources: oscillators, tuned: oscillators };
+        }
+        case 'chip': {
+            const oscillator = context.createOscillator();
+            const { real, imag } = CHIP_HARMONICS[source.wave];
+
+            oscillator.setPeriodicWave(context.createPeriodicWave(real, imag));
+            oscillator.frequency.value = frequency * source.ratio;
+            oscillator.detune.value = source.detune + touch.cents;
+            oscillator.connect(faded(context, source.level, start, null)).connect(into);
+
+            return { sources: [oscillator], tuned: [oscillator] };
         }
         case 'fm': {
             const carrier = context.createOscillator();
@@ -216,6 +228,20 @@ export const strike = (
         lfo.connect(depth).connect(trembling.gain);
         lfo.start(start);
         lfo.stop(end);
+    }
+
+    if (instrument.arp !== undefined) {
+        const steps = arpAt(instrument.arp.semitones, instrument.arp.rate, length);
+
+        sounded
+            .flatMap(({ tuned }) => tuned)
+            .forEach(oscillator => {
+                const base = oscillator.detune.value;
+
+                steps.forEach(({ at: offset, cents }) => {
+                    oscillator.detune.setValueAtTime(base + cents, start + offset);
+                });
+            });
     }
 
     if (instrument.vibrato !== null) {

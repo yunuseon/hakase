@@ -1,3 +1,4 @@
+import { CHIP_HARMONICS, lfsr, type ChipWave } from '../../../model/chip.ts';
 import { decayOf, kickHertz, type Drum, type Drums, type KitName } from '../../../model/drums.ts';
 
 type Sound = Pick<Drums, 'kit' | 'tune' | 'length'>;
@@ -14,6 +15,17 @@ const GAINS: Readonly<Record<KitName, Readonly<Record<Drum, number>>>> = {
         shaker: 0.8,
         tom: 0.7,
         bell: 0.45,
+    },
+    chip: {
+        kick: 1.6,
+        snare: 0.35,
+        clap: 1,
+        rim: 0.52,
+        hat: 0.33,
+        open: 0.29,
+        shaker: 0.36,
+        tom: 0.7,
+        bell: 0.3,
     },
     house: {
         kick: 1,
@@ -331,6 +343,102 @@ const house = (
     }
 };
 
+const chipTone = (context: BaseAudioContext, wave: ChipWave, frequency: number) => {
+    const oscillator = context.createOscillator();
+    const { real, imag } = CHIP_HARMONICS[wave];
+
+    oscillator.setPeriodicWave(context.createPeriodicWave(real, imag));
+    oscillator.frequency.value = frequency;
+
+    return oscillator;
+};
+
+const chipNoise = (context: BaseAudioContext, seconds: number, clock: number, short: boolean) => {
+    const length = Math.max(1, Math.round(seconds * context.sampleRate));
+    const buffer = context.createBuffer(1, length, context.sampleRate);
+    const source = context.createBufferSource();
+
+    buffer.copyToChannel(lfsr(length, context.sampleRate / clock, short), 0);
+    source.buffer = buffer;
+
+    return source;
+};
+
+const chip = (
+    context: BaseAudioContext,
+    { tune }: Sound,
+    drum: Drum,
+    start: number,
+    decay: number,
+    out: AudioNode,
+): readonly AudioScheduledSourceNode[] => {
+    const tail = decay * 2 + 0.05;
+    const root = kickHertz(tune);
+
+    switch (drum) {
+        case 'kick': {
+            const body = chipTone(context, 'triangle', root * 2);
+
+            body.frequency.setValueAtTime(root * 10, start);
+            body.frequency.exponentialRampToValueAtTime(root * 1.5, start + 0.05);
+            body.frequency.exponentialRampToValueAtTime(root, start + decay);
+
+            return [
+                wired(body, out),
+                wired(
+                    chipNoise(context, 0.01, 30000, false),
+                    wired(decaying(context, 0.3, start, 0.004), out),
+                ),
+            ];
+        }
+        case 'snare': {
+            const body = chipTone(context, 'triangle', 220);
+
+            body.frequency.setValueAtTime(260, start);
+            body.frequency.exponentialRampToValueAtTime(140, start + 0.04);
+
+            return [
+                wired(body, wired(decaying(context, 0.6, start, 0.04), out)),
+                wired(chipNoise(context, tail, 14000, false), out),
+            ];
+        }
+        case 'clap':
+            return [
+                wired(chipNoise(context, tail, 9000, false), bursts(context, start, decay, out)),
+            ];
+        case 'rim':
+            return [wired(chipTone(context, 'pulse25', 1760), out)];
+        case 'hat':
+        case 'open':
+            return [
+                wired(
+                    chipNoise(context, tail, 44000, true),
+                    wired(filterOf(context, 'highpass', 5000), out),
+                ),
+            ];
+        case 'shaker':
+            return [
+                wired(
+                    chipNoise(context, tail, 22000, false),
+                    wired(filterOf(context, 'highpass', 6000), out),
+                ),
+            ];
+        case 'tom': {
+            const body = chipTone(context, 'triangle', root * 4);
+
+            body.frequency.setValueAtTime(root * 6, start);
+            body.frequency.exponentialRampToValueAtTime(root * 3, start + decay);
+
+            return [wired(body, out)];
+        }
+        case 'bell':
+            return [
+                wired(chipTone(context, 'pulse50', 540), out),
+                wired(chipTone(context, 'pulse50', 800), out),
+            ];
+    }
+};
+
 export const hit = (
     context: BaseAudioContext,
     bus: AudioNode,
@@ -352,7 +460,9 @@ export const hit = (
     const started =
         sound.kit === 'house'
             ? house(context, sound, drum, start, decay, out)
-            : classic(context, drum, start, decay, out);
+            : sound.kit === 'chip'
+              ? chip(context, sound, drum, start, decay, out)
+              : classic(context, drum, start, decay, out);
 
     started.forEach(source => {
         source.start(start);

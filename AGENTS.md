@@ -2451,6 +2451,18 @@ deep house) and **stab** (a minor chord of detuned saw pairs, plucked
 through a closing filter). Their gains were measured to the other presets'
 RMS through the real `strike`.
 
+**Chip presets sound like an old console's sound chip** (`model/chip.ts`,
+pure and tested). A `chip` part is an oscillator on a `PeriodicWave` of 256
+harmonics, read off a step wave by integrating each step exactly
+(`harmonicsOf`): pulses of 12.5, 25 and 50% duty and the 4-bit triangle of 32
+steps, whose staircase is what makes it buzz where a sine would not. An
+instrument may name an **arp**, semitones it cycles through at a rate,
+scheduled as `detune` steps on its tuned oscillators (`arpAt`), so one note
+plays a chord the way chips with three voices had to. **chip lead** is a 25%
+pulse with late vibrato, **chip arp** a 12.5% pulse cycling root, fifth and
+octave at 24 Hz, **chip bass** the triangle; their gains were measured like
+the rest (0.30 RMS at C4).
+
 **A note is struck with a touch** (`touchOf` in `model/instruments.ts`): its
 **velocity** is the volume at its onset (`Note.velocity`, kept from 0 to 1),
 and it shapes the sound, not its loudness, which the volume already sets on
@@ -2504,6 +2516,14 @@ bursts and a tail through a 1.3 kHz band, its hats noise and metal squares
 above 7 kHz. Measured, the house kick's RMS is 0.63 against the classic's
 0.34, and the clap sits about 12 dB under it. `bass house` and `deep house`
 are patterns among the presets.
+
+The **chip** kit is built from the same chip parts: a triangle swept down for
+the kick and the toms, an LFSR noise for snare, clap and hats (`lfsr`, a
+15-bit register: its long mode a hiss that repeats every 32,767 steps, its
+short mode every 93, the metallic tone a chip's hats had), played as a buffer
+at the rate the register was clocked, and pulses for the rim and cowbell.
+Its kick measures 0.38, near the classic's, the rest within 20% of the house
+kit's; `chiptune` is its pattern.
 
 **A stroke paints, and is one step.** A press cycles its cell (off, hit,
 accent); dragging gives every cell it crosses that first cell's new value, as
@@ -3767,7 +3787,10 @@ and a medium.
   plain torus tumbling about two axes and tinted by the light it catches, as
   the original computed it, read by the ASCII Shader into ten glyphs drawn
   from 5 × 6 bitmaps packed one to an integer, torn in bursts by a step
-  pattern on Glitch, glowing with a sine and bent by the CRT); Particles,
+  pattern on Glitch, glowing with a sine and bent by the CRT, to a
+  chiptune: Am, F, C and G on the chip kit, a triangle bass bouncing in
+  octaves, a pulse arpeggio on every beat and a pulse lead bitcrushed to 5
+  bits); Particles,
   Murmuration and Slime mould for motion.
 - **Learn**, one idea each: **LFO on a knob**, **Strobe** (a pattern gate on a
   colour map's amount), **Picture to melody** (brightness gridded to sixteen

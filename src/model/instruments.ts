@@ -1,3 +1,5 @@
+import type { ChipWave } from './chip.ts';
+
 type Envelope = {
     readonly attack: number;
     readonly decay: number;
@@ -15,6 +17,13 @@ type Partial = {
 
 export type Source =
     | { readonly kind: 'partials'; readonly partials: readonly Partial[] }
+    | {
+          readonly kind: 'chip';
+          readonly wave: ChipWave;
+          readonly ratio: number;
+          readonly level: number;
+          readonly detune: number;
+      }
     | {
           readonly kind: 'fm';
           readonly ratio: number;
@@ -57,6 +66,7 @@ export type Instrument = {
     } | null;
     readonly tremolo: { readonly rate: number; readonly depth: number } | null;
     readonly body: readonly Resonance[];
+    readonly arp?: { readonly semitones: readonly number[]; readonly rate: number };
 };
 
 type Resonance = { readonly frequency: number; readonly q: number; readonly gain: number };
@@ -334,6 +344,37 @@ export const INSTRUMENTS = {
         amp: { attack: 0.002, decay: 0.18, sustain: 0.15, release: 0.08 },
         filter: { cutoff: 3, sweep: 3, fade: 0.12, q: 4 },
         drive: 0.25,
+        vibrato: null,
+        tremolo: null,
+        body: [],
+    },
+    'chip lead': {
+        label: 'chip lead',
+        gain: 0.82,
+        sources: [{ kind: 'chip', wave: 'pulse25', ratio: 1, level: 1, detune: 0 }],
+        amp: { attack: 0, decay: 0.35, sustain: 0.65, release: 0.03 },
+        filter: null,
+        vibrato: { rate: 6, cents: 14, delay: 0.22 },
+        tremolo: null,
+        body: [],
+    },
+    'chip arp': {
+        label: 'chip arp',
+        gain: 1.47,
+        sources: [{ kind: 'chip', wave: 'pulse12', ratio: 1, level: 1, detune: 0 }],
+        amp: { attack: 0, decay: 0.5, sustain: 0.45, release: 0.03 },
+        filter: null,
+        vibrato: null,
+        tremolo: null,
+        body: [],
+        arp: { semitones: [0, 7, 12], rate: 24 },
+    },
+    'chip bass': {
+        label: 'chip bass',
+        gain: 0.5,
+        sources: [{ kind: 'chip', wave: 'triangle', ratio: 1, level: 1, detune: 0 }],
+        amp: { attack: 0, decay: 1, sustain: 1, release: 0.02 },
+        filter: null,
         vibrato: null,
         tremolo: null,
         body: [],

@@ -38,7 +38,7 @@ type Repeat = (typeof REPEATS)[number];
 export const isRepeat = (value: number): value is Repeat =>
     REPEATS.some(repeat => repeat === value);
 
-export const KITS = ['house', 'classic'] as const;
+export const KITS = ['house', 'classic', 'chip'] as const;
 export type KitName = (typeof KITS)[number];
 export const isKitName = (value: string): value is KitName => KITS.some(kit => kit === value);
 
@@ -98,6 +98,13 @@ export const PRESETS = {
         open: strip('..x...x...x...x.'),
         shaker: strip('xxxxxxxxxxxxxxxx'),
         rim: strip('......x.......x.'),
+    },
+    chiptune: {
+        ...empty(16),
+        kick: strip('X.....X...X.....'),
+        snare: strip('....X.......X..x'),
+        hat: strip('x.x.x.x.x.x.x.x.'),
+        open: strip('..............X.'),
     },
     'four on the floor': {
         ...empty(16),
@@ -357,6 +364,17 @@ export const DECAYS: Readonly<Record<KitName, Readonly<Record<Drum, number>>>> =
         shaker: 0.07,
         tom: 0.3,
         bell: 0.25,
+    },
+    chip: {
+        kick: 0.18,
+        snare: 0.14,
+        clap: 0.2,
+        rim: 0.03,
+        hat: 0.035,
+        open: 0.22,
+        shaker: 0.05,
+        tom: 0.2,
+        bell: 0.18,
     },
 };
 
