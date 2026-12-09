@@ -293,7 +293,7 @@ export const defaultWorkspace = ({ width, height }: Extent, inputsFor: InputsFor
     };
 };
 
-const stepped = (workspace: Workspace, command: ZoomCommand, viewport: Area): Camera => {
+export const stepped = (workspace: Workspace, command: ZoomCommand, viewport: Area): Camera => {
     const { camera } = workspace;
     const centre = centreOf(viewport);
 

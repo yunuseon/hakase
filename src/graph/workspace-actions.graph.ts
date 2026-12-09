@@ -16,7 +16,7 @@ import type { Selection } from './selection.graph.ts';
 import type { StateMode } from './state-mode.graph.ts';
 
 type Reads = Pick<Chrome, 'canvas' | 'navigator' | 'seams' | 'sections' | 'framing$'> &
-    Pick<Intents, 'picked$' | 'launches$' | 'zoomSteps$' | 'drawing$' | 'selectionCommands$'> &
+    Pick<Intents, 'picked$' | 'launches$' | 'drawing$' | 'selectionCommands$'> &
     Pick<Projections, 'camera$'> &
     Pick<Selection, 'selectedIds$'> &
     Pick<Navigation, 'located$' | 'opened$' | 'flights$'> &
@@ -33,7 +33,6 @@ export const workspaceActions$ = ({
     framing$,
     picked$,
     launches$,
-    zoomSteps$,
     drawing$,
     selectionCommands$,
     camera$,
@@ -92,7 +91,6 @@ export const workspaceActions$ = ({
 
     return merge(
         launches$,
-        zoomSteps$,
         canvas.gestures$,
         merge(canvas.edits$, navigator.edits$).pipe(map((kind): WorkspaceAction => ({ kind }))),
         chromeActions$,

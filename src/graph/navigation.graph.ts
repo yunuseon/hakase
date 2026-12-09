@@ -11,8 +11,18 @@ import {
 } from 'rxjs/operators';
 import { steppedSection } from '../commands.ts';
 import type { AppSignal } from '../protocol.ts';
-import { centredOn, closeUp, fitted, flight, IDENTITY, type Camera } from '../shared/camera.ts';
-import { boxOf, editTarget, type WorkspaceAction } from '../workspace.ts';
+import {
+    centredOn,
+    centreOf,
+    closeUp,
+    fitted,
+    flight,
+    IDENTITY,
+    zoomedAround,
+    zoomedBetween,
+    type Camera,
+} from '../shared/camera.ts';
+import { boxOf, editTarget, stepped, type WorkspaceAction } from '../workspace.ts';
 import type { Chrome } from './chrome.graph.ts';
 import type { Intents } from './intents.graph.ts';
 import type { Projections } from './projections.graph.ts';
@@ -25,6 +35,8 @@ type Jump =
     | { readonly kind: 'section' | 'window'; readonly id: string }
     | { readonly kind: 'area'; readonly rect: Rect }
     | { readonly kind: 'camera'; readonly camera: Camera };
+
+const ZOOM_GLIDE_MS = 220;
 
 type Reads = Pick<Chrome, 'canvas' | 'navigator' | 'framing$'> &
     Pick<Intents, 'picked$' | 'zoomSteps$'> &
@@ -96,8 +108,55 @@ export const navigationOf = ({
         ),
     );
 
+    const steps$ = zoomSteps$.pipe(
+        mergeMap(action => (action.kind === 'zoom-step' ? [action] : [])),
+        withLatestFrom(workspace$),
+        share(),
+    );
+    const fits$ = steps$.pipe(
+        mergeMap(([{ command, viewport }, workspace]): Jump[] =>
+            command === 'fit'
+                ? [{ kind: 'camera', camera: stepped(workspace, command, viewport) }]
+                : [],
+        ),
+    );
+    const zoomGlides$: Observable<WorkspaceAction> = merge(
+        steps$.pipe(
+            mergeMap(([{ command, viewport }, workspace]) =>
+                command === 'fit'
+                    ? []
+                    : [
+                          {
+                              from: workspace.camera,
+                              to: stepped(workspace, command, viewport),
+                              centre: centreOf(viewport),
+                          },
+                      ],
+            ),
+        ),
+        canvas.zoomsAt$.pipe(
+            withLatestFrom(workspace$),
+            map(([{ at, factor }, { camera }]) => ({
+                from: camera,
+                to: zoomedAround(camera, factor, at),
+                centre: at,
+            })),
+        ),
+    ).pipe(
+        switchMap(({ from, to, centre }) =>
+            animationFrames().pipe(
+                map(({ elapsed }) => Math.min(elapsed / ZOOM_GLIDE_MS, 1)),
+                takeWhile(t => t < 1, true),
+                map(t => zoomedBetween(from, to, centre, 1 - (1 - t) ** 3)),
+                takeUntil(canvas.gestures$),
+            ),
+        ),
+        map((camera): WorkspaceAction => ({ kind: 'set-camera', camera })),
+    );
+
     const jumps$: Observable<Jump> = merge(
         closeUps$,
+        fits$,
         located$.pipe(map((id): Jump => ({ kind: 'window', id }))),
         placed$,
         merge(
@@ -155,7 +214,7 @@ export const navigationOf = ({
         map((camera): WorkspaceAction => ({ kind: 'set-camera', camera })),
     );
 
-    return { located$, opened$, flights$ };
+    return { located$, opened$, flights$: merge(flights$, zoomGlides$) };
 };
 
 export type Navigation = ReturnType<typeof navigationOf>;

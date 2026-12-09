@@ -1,7 +1,7 @@
 import { meetingsOf, sameSeams } from '../layout/seams.ts';
 import { madeBy } from '../inputs.ts';
 import { stateDetail } from '../state-detail.ts';
-import { combineLatest, EMPTY, of, type Observable } from 'rxjs';
+import { combineLatest, concat, EMPTY, of, timer, type Observable } from 'rxjs';
 import {
     distinctUntilChanged,
     filter,
@@ -28,7 +28,9 @@ import type { Linked } from '../shared/signal.ts';
 import type { PropertyChange } from '../shared/properties.ts';
 import { colourOf, HOLDING, settingsKey, withMain, type StoreId } from '../stores.ts';
 import { boxOf, onScreen, seamsOf, windowZ, type Process } from '../workspace.ts';
-import { isFar } from '../shared/camera.ts';
+import { arrivalOf, isFar } from '../shared/camera.ts';
+
+const ORIGIN_MS = 1000;
 import { viewport$ } from '../lib/rx.ts';
 import type { Scoped } from './app-state.graph.ts';
 import type { Chrome } from './chrome.graph.ts';
@@ -76,7 +78,7 @@ const usersOf = (processes: readonly Process[], id: StoreId): number =>
 
 type Entry = { readonly process: Process; readonly index: number; readonly last: number };
 
-type Reads = Pick<Chrome, 'canvas'> &
+type Reads = Pick<Chrome, 'canvas' | 'toolbar'> &
     Pick<
         Projections,
         'structure$' | 'index$' | 'ids$' | 'settings$' | 'links$' | 'camera$' | 'workspace$'
@@ -91,6 +93,7 @@ export type Told = { readonly to: ProcessId; readonly change: PropertyChange };
 
 export const windowsOf = ({
     canvas,
+    toolbar,
     structure$,
     index$,
     ids$,
@@ -291,8 +294,19 @@ export const windowsOf = ({
             distinctUntilChanged(),
         );
 
+    const origin$ = toolbar.origins$.pipe(
+        switchMap(origin => concat(of(origin), timer(ORIGIN_MS).pipe(map(() => null)))),
+        startWith(null),
+        shareReplay({ bufferSize: 1, refCount: true }),
+    );
+
     const signals$: Observable<ProcessSignal> = appeared$.pipe(
-        mergeMap(({ process, order }) => {
+        withLatestFrom(origin$, camera$),
+        mergeMap(([{ process, order }, origin, camera]) => {
+            const from =
+                origin !== null && origin.program === process.program && order === 0
+                    ? arrivalOf(camera, origin.at, process.frame)
+                    : null;
             const program = programOf(process.program);
             const entry$ = entryOf(process.id);
             const store$ = storeOf(entry$);
@@ -356,7 +370,7 @@ export const windowsOf = ({
                       ),
                       recededOf(process.id),
                       meetings$.pipe(mergeMap(({ id, side }) => (id === process.id ? [side] : []))),
-                      order,
+                      { order, from },
                       ids$.pipe(filter(ids => !ids.includes(process.id))),
                   );
         }),

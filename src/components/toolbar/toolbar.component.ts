@@ -1,3 +1,4 @@
+import type { Point } from '../../shared/camera.ts';
 import { Icon } from '../../shared/ui/icon.component.ts';
 import { controlsSheet } from '../../shared/ui/controls.component.ts';
 import { choiceIndex } from '../../shared/ui/choices.ts';
@@ -66,6 +67,7 @@ const itemsOf = (menu: HTMLDetailsElement): readonly HTMLButtonElement[] =>
 
 export class HksToolbar extends HTMLElement {
     readonly launches$: Observable<string>;
+    readonly origins$: Observable<{ readonly program: string; readonly at: Point }>;
     private readonly root: ShadowRoot;
     private readonly rendering: RenderView<readonly ToolbarCategory[]>;
     constructor() {
@@ -82,6 +84,21 @@ export class HksToolbar extends HTMLElement {
                 return id === undefined ? EMPTY : of(id);
             }),
             share(),
+        );
+        this.origins$ = fromElementEvent$(programs, 'pointerdown').pipe(
+            mergeMap(({ target }) => {
+                const item = target instanceof Element ? target.closest('[data-program]') : null;
+                const program = item instanceof HTMLElement ? item.dataset['program'] : undefined;
+                const key = item?.closest('details')?.querySelector('.key');
+                const box = key?.getBoundingClientRect();
+
+                return program === undefined || box === undefined
+                    ? EMPTY
+                    : of({
+                          program,
+                          at: { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+                      });
+            }),
         );
     }
     categories(categories: readonly ToolbarCategory[]): this {

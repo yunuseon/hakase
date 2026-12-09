@@ -1,3 +1,4 @@
+import type { Point } from './shared/camera.ts';
 import type { Side } from './layout/seams.ts';
 import { catchError, combineLatest, defer, EMPTY, from, merge, type Observable } from 'rxjs';
 import {
@@ -61,13 +62,18 @@ export const liveProcess$ = (
     selected$: Observable<boolean>,
     receded$: Observable<boolean>,
     meets$: Observable<Side>,
-    order: number,
+    arrival: { readonly order: number; readonly from: Point | null },
     closing$: Observable<unknown> = EMPTY,
 ): Observable<ProcessSignal> =>
     defer(() => {
         const element = new HksWindow().label(program.title, program.icon);
         element.dataset['process'] = self.id;
-        element.style.setProperty('--appear-order', String(Math.min(order, 12)));
+        element.style.setProperty('--appear-order', String(Math.min(arrival.order, 12)));
+        if (arrival.from !== null) {
+            element.style.setProperty('--arrive-shrink', '0.85');
+            element.style.setProperty('--arrive-x', `${arrival.from.x.toFixed(0)}px`);
+            element.style.setProperty('--arrive-y', `${arrival.from.y.toFixed(0)}px`);
+        }
         host.append(element);
         const removed$ = closing$.pipe(take(1), shareReplay({ bufferSize: 1, refCount: true }));
 

@@ -1629,8 +1629,27 @@ drag, and any press, wheel or key takes it back. Zooming past `MIN_ZOOM` or
 camera itself, so nothing saved or undone ever holds a zoom past its limit.
 Windows that arrive together, as a placed blueprint's or a restored session's
 do, pop in one after another (`--appear-order`, set by `liveProcess$` from the
-window's place in the batch, capped at twelve). Under reduced motion nothing
-glides or stretches.
+window's place in the batch, capped at twelve). A flick with one finger glides too (only the primary
+pointer: a pinch lets go of a second finger as well). Under reduced motion
+nothing glides or stretches.
+
+**Zoom glides, and a window comes from where it was asked for.** The zoom
+keys and the navigator's zoom buttons ease to the new zoom over 220 ms about
+the view's centre (`zoomedBetween` in `shared/camera.ts`: the zoom eased in its
+logarithm and the point under the centre held still, as a pinch would), in the
+navigation graph beside the flights, as `set-camera` actions; Fit is a flight.
+A short glide rather than a flight, because a zoom key is pressed many times in
+a row and each press starts from where the last one is. A double-click on the
+ground glides one step in about that point, with Option one step out. A window
+launched from the navigator's menu grows out of the key it was picked from: the
+toolbar reports the press (`origins$`, on `pointerdown`, before the click that
+launches), the windows graph holds it a second and gives it to the first window
+of that program that appears (`arrivalOf`, the key's place in world units from
+the window's middle), and `program-appear` starts there and small. Its travel
+eases out without overshooting and only its size pops past and settles, because
+a spring on a long path overshot by sixty pixels; the keyframe's
+`animation-timing-function` is the curve written out, since a `var()` is not
+read there.
 The canvas clips overflow with `clip`, not `hidden`: a hidden overflow box is
 still a scroll container, so browser focus can scroll it and displace the world
 without changing the camera. Program contents own their own scroll containers.

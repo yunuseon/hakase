@@ -194,3 +194,21 @@ export const closeUp = (
 
     return { target: to, memory: { from: camera, to } };
 };
+
+export const zoomedBetween = (from: Camera, to: Camera, centre: Point, t: number): Camera => {
+    const zoom = from.zoom * (to.zoom / from.zoom) ** t;
+    const anchor = worldAt(from, centre);
+    const settled = worldAt(to, centre);
+    const world = {
+        x: anchor.x + (settled.x - anchor.x) * t,
+        y: anchor.y + (settled.y - anchor.y) * t,
+    };
+
+    return { zoom, x: centre.x - world.x * zoom, y: centre.y - world.y * zoom };
+};
+
+export const arrivalOf = (camera: Camera, screen: Point, frame: Rect): Point => {
+    const at = worldAt(camera, screen);
+
+    return { x: at.x - (frame.x + frame.width / 2), y: at.y - (frame.y + frame.height / 2) };
+};

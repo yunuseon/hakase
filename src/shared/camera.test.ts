@@ -8,6 +8,9 @@ import {
     framingOf,
     IDENTITY,
     isFar,
+    worldAt,
+    zoomedAround,
+    zoomedBetween,
 } from './camera.ts';
 
 const viewport = { width: 1400, height: 900 };
@@ -82,5 +85,20 @@ describe('a close-up', () => {
 
     it('does nothing with no window to frame', () => {
         expect(closeUp(null, start, null, viewport)).toEqual({ target: null, memory: null });
+    });
+});
+
+describe('a zoom glide', () => {
+    it('holds the point under its centre and ends where it was going', () => {
+        const from = { x: 10, y: 20, zoom: 1 };
+        const centre = { x: 400, y: 300 };
+        const to = zoomedAround(from, 1.25, centre);
+        const half = zoomedBetween(from, to, centre, 0.5);
+
+        expect(zoomedBetween(from, to, centre, 0)).toEqual(from);
+        expect(zoomedBetween(from, to, centre, 1).zoom).toBeCloseTo(to.zoom);
+        expect(zoomedBetween(from, to, centre, 1).x).toBeCloseTo(to.x);
+        expect(half.zoom).toBeCloseTo(Math.sqrt(1.25));
+        expect(worldAt(half, centre).x).toBeCloseTo(worldAt(from, centre).x);
     });
 });

@@ -40,7 +40,7 @@ import {
     touchGesture$,
     type PointerPhase,
 } from '../../shared/drag.ts';
-import { MAX_ZOOM, MIN_ZOOM, type Camera, type Point } from '../../shared/camera.ts';
+import { MAX_ZOOM, MIN_ZOOM, ZOOM_STEP, type Camera, type Point } from '../../shared/camera.ts';
 import {
     coasted,
     excessOf,
@@ -80,6 +80,7 @@ const TEMPLATE = () =>
 export class HksCanvas extends HTMLElement {
     readonly stateHolds$: Observable<boolean>;
     readonly blurs$: Observable<void>;
+    readonly zoomsAt$: Observable<{ readonly at: Point; readonly factor: number }>;
     readonly escapes$: Observable<void>;
     readonly gestures$: Observable<ViewGesture>;
     readonly keys$: Observable<KeyZoom>;
@@ -148,11 +149,18 @@ export class HksCanvas extends HTMLElement {
         this.world = requireChild(shadow, '.world');
         this.selects$ = pointerGesture$(this.ground, event => notTouch(event) && event.shiftKey);
         this.grounds$ = fromElementEvent$(this.ground, 'pointerdown').pipe(map(() => undefined));
+        this.zoomsAt$ = fromElementEvent$(this.ground, 'dblclick').pipe(
+            map(event => ({
+                at: { x: event.clientX, y: event.clientY },
+                factor: event.altKey ? 1 / ZOOM_STEP : ZOOM_STEP,
+            })),
+        );
 
         const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // A touch flick counts only for the first finger: a pinch lets go of a second one too.
         const flicks$ = pointerGesture$(
             this.ground,
-            event => notTouch(event) && !event.shiftKey,
+            event => !event.shiftKey && (notTouch(event) || event.isPrimary),
         ).pipe(
             scan(
                 (
