@@ -928,6 +928,25 @@ without the audit noticing.
   reduced-motion block of its own; a window's closing waits on its
   `animationend`, which a zero-length animation still fires, with a 200 ms
   fallback.
+- **Let go on a spring.** What the hand lets go of moves on `--ease-spring`
+  over `--duration-spring`, a `linear()` curve that overshoots once and
+  settles: a pressed control springs back past its size, a chosen highlight
+  slides past and back, a window pops open a little past full size and a new
+  seam pops in as two windows meet. Pressing stays quick and plain; only the
+  return is springy, so nothing feels slow to respond. **A window swings from
+  the pointer** while its title is dragged: `reduceWobble`
+  (`window/wobble.ts`, pure) turns the drag's speed in screen pixels into a
+  tilt of at most 3°, eased towards it and back to rest when the pointer stops,
+  hung from where it was grabbed (`--grab-x`), and lifted a little with a
+  raised shadow while held. The tilt and lift are **inside the transform**,
+  after the frame's translate (`SWING`), as registered properties (`--tilt`,
+  `--lift`, in `styles.css`) so they can transition: an individual `rotate` or
+  `scale` on the host would pivot about the canvas origin, not the window. Speed
+  is read from `clientX`, never from the window's own box, which moves with the
+  pointer and reads every drag as standing still. The welcome's mark ripples on
+  `--duration-idle`. **`--wobble`** is 1, and 0 under reduced motion, where
+  every spring and idle duration is zero as well, so nothing tilts, lifts or
+  bobs.
 - **What moves, and how.** A chosen choice or tab is marked by **one
   highlight per group that slides**: `connectChoices$` measures the chosen
   button or segment with `offset*` (so the canvas zoom does not matter) into

@@ -41,5 +41,5 @@
     translate: -50% 0;
     transition:
         opacity var(--duration-base) var(--ease-out),
-        translate var(--duration-base) var(--ease-out);
+        translate var(--duration-spring) var(--ease-spring);
 }

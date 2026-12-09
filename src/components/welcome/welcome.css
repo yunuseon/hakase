@@ -83,3 +83,21 @@
     font: var(--text-xs) / 1.5 var(--font-ui);
     color: var(--muted);
 }
+
+/* The mark's dots ripple, one after the next, like the lattice they stand for. */
+.mark circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: bob var(--duration-idle) ease-in-out infinite;
+    animation-delay: calc(var(--duration-idle) * var(--i) * -0.09);
+}
+
+@keyframes bob {
+    0%,
+    100% {
+        translate: 0 0;
+    }
+    50% {
+        translate: 0 -2.5px;
+    }
+}

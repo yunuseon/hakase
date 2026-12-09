@@ -173,6 +173,11 @@ svg {
     transition-timing-function: var(--ease-out);
 }
 
+.motion.spring {
+    transition-duration: var(--duration-spring);
+    transition-timing-function: var(--ease-spring);
+}
+
 .motion:hover,
 .motion:focus-visible {
     translate: 0 calc(var(--rise) * -1);

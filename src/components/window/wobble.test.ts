@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { MAX_TILT, reduceWobble, STILL, type WobbleInput } from './wobble.ts';
+
+const run = (inputs: readonly WobbleInput[]) => inputs.reduce(reduceWobble, STILL);
+
+describe('a window swinging from the pointer', () => {
+    it('hangs from where it was grabbed and trails the way it moves', () => {
+        const grabbed = run([{ kind: 'grab', x: 300, at: 0, offset: 300, width: 400 }]);
+        const right = run([
+            { kind: 'grab', x: 300, at: 0, offset: 300, width: 400 },
+            { kind: 'move', x: 320, at: 16 },
+            { kind: 'move', x: 340, at: 32 },
+        ]);
+        const left = run([
+            { kind: 'grab', x: 300, at: 0, offset: 300, width: 400 },
+            { kind: 'move', x: 280, at: 16 },
+        ]);
+
+        expect(grabbed.origin).toBe(0.75);
+        expect(right.tilt).toBeGreaterThan(0);
+        expect(left.tilt).toBeLessThan(0);
+    });
+
+    it('never swings past its limit, and settles when the pointer rests or lets go', () => {
+        const flung = run([
+            { kind: 'grab', x: 0, at: 0, offset: 0, width: 400 },
+            ...Array.from({ length: 20 }, (_, index): WobbleInput => ({
+                kind: 'move',
+                x: (index + 1) * 400,
+                at: (index + 1) * 16,
+            })),
+        ]);
+
+        expect(flung.tilt).toBeLessThanOrEqual(MAX_TILT);
+        expect(reduceWobble(flung, { kind: 'rest' }).tilt).toBe(0);
+        expect(reduceWobble(flung, { kind: 'release' })).toMatchObject({ held: false, tilt: 0 });
+        expect(reduceWobble(STILL, { kind: 'move', x: 50, at: 10 })).toBe(STILL);
+    });
+});

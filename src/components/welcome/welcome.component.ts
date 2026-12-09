@@ -18,6 +18,7 @@ const TEMPLATE = ({ shown }: WelcomeView) =>
             ${[0, 1, 2, 3, 4, 5, 6, 7].map(
                 column =>
                     svg`<circle
+                        style=${`--i: ${column}`}
                         cx=${4 + column * 8}
                         cy=${12 + Math.sin(column * 0.9) * 6}
                         r=${1.6 + (column % 3) * 0.5}

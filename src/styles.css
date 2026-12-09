@@ -67,6 +67,26 @@
     --duration-slow: 280ms;
     --rise: var(--space-1);
     --press: 0.96;
+    --duration-spring: 560ms;
+    --duration-idle: 2400ms;
+    /* A spring that overshoots once and settles: things let go of swing back past rest. */
+    --ease-spring: linear(
+        0,
+        0.06 2.5%,
+        0.24 6%,
+        0.62 12%,
+        0.94 18%,
+        1.12 24%,
+        1.18 29%,
+        1.15 34%,
+        1.06 42%,
+        0.99 50%,
+        0.97 57%,
+        0.99 68%,
+        1.005 80%,
+        1
+    );
+    --wobble: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -76,6 +96,9 @@
         --duration-slow: 0ms;
         --rise: 0px;
         --press: 1;
+        --duration-spring: 0ms;
+        --duration-idle: 0ms;
+        --wobble: 0;
     }
 }
 
@@ -117,6 +140,18 @@ body {
 }
 
 /* Registered, so a scroll timeline can animate them; in a shadow root's sheet @property is ignored. */
+@property --tilt {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+
+@property --lift {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 1;
+}
+
 @property --ui-fade-top {
     syntax: '<length>';
     inherits: false;

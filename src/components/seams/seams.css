@@ -43,8 +43,8 @@
     transition:
         opacity var(--duration-quick) var(--ease-out),
         background-color var(--duration-quick) var(--ease-out),
-        inline-size var(--duration-quick) var(--ease-out),
-        block-size var(--duration-quick) var(--ease-out);
+        inline-size var(--duration-spring) var(--ease-spring),
+        block-size var(--duration-spring) var(--ease-spring);
 }
 
 .seam[data-vertical]::before {
@@ -75,4 +75,16 @@
     outline: var(--focus-ring);
     outline-offset: var(--focus-offset);
     border-radius: var(--radius-lg);
+}
+
+/* A new seam pops in as two windows meet, so a snap is felt as well as seen. */
+.seam::before {
+    animation: seam-meet var(--duration-spring) var(--ease-spring);
+}
+
+@keyframes seam-meet {
+    from {
+        opacity: 0;
+        scale: 0.2;
+    }
 }

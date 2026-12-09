@@ -42,7 +42,8 @@ import {
 } from 'rxjs/operators';
 import { requireChild, requireElement, styleSheet, visibleViewport } from '../../lib/dom.ts';
 import { fromDocumentEvent$, fromElementEvent$, observeResize$ } from '../../lib/rx.ts';
-import { pointerDelta$ } from '../../shared/drag.ts';
+import { pointerDelta$, pointerGesture$ } from '../../shared/drag.ts';
+import { reduceWobble, STILL, type Wobble, type WobbleInput } from './wobble.ts';
 import {
     RESIZE_EDGES,
     FOLDED,
@@ -57,6 +58,10 @@ import {
     type WindowView,
 } from '../../layout/frame.ts';
 import css from './window.css?inline';
+
+const REST_MS = 90;
+// Inside the transform, after the translate: an individual rotate would turn about the canvas origin, not the grab.
+const SWING = 'rotate(calc(var(--tilt) * var(--wobble, 1))) scale(var(--lift))';
 
 const sheet = styleSheet(css);
 
@@ -882,9 +887,50 @@ export class HksWindow extends HTMLElement {
         ]).pipe(share());
 
         const drawer = requireElement(shadow, 'slot[name="console"]', HTMLSlotElement);
+        const title = requireChild(shadow, '.title');
+        const swings$ = pointerGesture$(title, event => !event.shiftKey).pipe(
+            map(({ phase, event }): WobbleInput => {
+                if (phase === 'release') {
+                    return { kind: 'release' };
+                }
+                if (phase === 'move') {
+                    return { kind: 'move', x: event.clientX, at: event.timeStamp };
+                }
+                const box = this.getBoundingClientRect();
+
+                return {
+                    kind: 'grab',
+                    x: event.clientX,
+                    at: event.timeStamp,
+                    offset: event.clientX - box.left,
+                    width: box.width,
+                };
+            }),
+            share(),
+        );
+        const sameWobble = (a: Wobble, b: Wobble) =>
+            a.held === b.held && a.tilt === b.tilt && a.origin === b.origin;
 
         return merge(
             this.rendering.lifetime$,
+            merge(
+                swings$,
+                swings$.pipe(
+                    filter(({ kind }) => kind === 'move'),
+                    switchMap(() =>
+                        timer(REST_MS).pipe(map((): WobbleInput => ({ kind: 'rest' }))),
+                    ),
+                ),
+            ).pipe(
+                scan(reduceWobble, STILL),
+                distinctUntilChanged(sameWobble),
+                tap(({ held, tilt, origin }) => {
+                    this.toggleAttribute('data-held', held);
+                    this.style.setProperty('--tilt', `${tilt.toFixed(2)}deg`);
+                    this.style.setProperty('--grab-x', `${(origin * 100).toFixed(1)}%`);
+                }),
+                ignoreElements(),
+            ),
             fromElementEvent$(drawer, 'slotchange').pipe(
                 map(() => drawer.assignedElements().length > 0),
                 tap(open => {
@@ -1061,7 +1107,7 @@ export class HksWindow extends HTMLElement {
                             this.toggleAttribute('data-focused', focused);
                             this.toggleAttribute('data-selected', selected);
                             this.toggleAttribute('data-fitted', kind === 'fitted');
-                            this.style.transform = `translate(${frame.x.toFixed(0)}px, ${frame.y.toFixed(0)}px)`;
+                            this.style.transform = `translate(${frame.x.toFixed(0)}px, ${frame.y.toFixed(0)}px) ${SWING}`;
                             this.style.zIndex = frame.z.toFixed(0);
 
                             if (kind === 'fitted') {

@@ -72,6 +72,7 @@ const template = (view: FoundationView) =>
             </div>
             <div class="motions">
                 ${['quick', 'base', 'slow'].map(pace => html`<div class="motion" tabindex="0" style=${styleMap({ 'transition-duration': `var(--duration-${pace})` })}><code>--duration-${pace}</code></div>`)}
+                <div class="motion spring" tabindex="0"><code>--duration-spring</code></div>
             </div>
             <button class="ui-button" type="button">Focus ring</button>
         </section>

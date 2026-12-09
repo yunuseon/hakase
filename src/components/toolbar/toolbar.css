@@ -38,6 +38,20 @@
     inline-size: calc(var(--spacing) * 4.25);
     block-size: calc(var(--spacing) * 4.25);
 }
+.key:hover svg {
+    animation: wiggle var(--duration-spring) var(--ease-out);
+}
+@keyframes wiggle {
+    20% {
+        rotate: -10deg;
+    }
+    45% {
+        rotate: 7deg;
+    }
+    70% {
+        rotate: -3deg;
+    }
+}
 .places {
     color: var(--label);
 }

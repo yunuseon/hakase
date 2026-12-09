@@ -26,12 +26,15 @@
     border-radius: var(--radius-lg);
     cursor: pointer;
 }
-:where(.ui-button, .ui-icon, .ui-choice, .ui-segment span) {
-    transition: scale var(--duration-quick) var(--ease-out);
+/* Pressed quickly, let go on a spring: a control springs back past its size, as a key does. */
+:where(.ui-button, .ui-icon, .ui-choice, .ui-segment span, .ui-listen) {
+    transition: scale var(--duration-spring) var(--ease-spring);
 }
-:where(.ui-button, .ui-icon, .ui-choice):active:not(:disabled),
+:where(.ui-button, .ui-icon, .ui-choice, .ui-listen):active:not(:disabled),
 :where(.ui-segment:active:not(:has(input:disabled)) span) {
     scale: var(--press);
+    transition-duration: var(--duration-quick);
+    transition-timing-function: var(--ease-out);
 }
 :where(.ui-button, .ui-icon):hover:not(:disabled) {
     color: var(--ink);
@@ -97,6 +100,14 @@
     accent-color: var(--accent);
     cursor: pointer;
 }
+:where(.ui-check:checked) {
+    animation: ui-pop var(--duration-spring) var(--ease-spring);
+}
+@keyframes ui-pop {
+    from {
+        scale: 0.6;
+    }
+}
 :where(.ui-choices) {
     display: flex;
     gap: var(--space-0-5);
@@ -144,9 +155,9 @@
     border-radius: var(--radius-lg);
     box-shadow: var(--elevation-control);
     transition:
-        translate var(--duration-base) var(--ease-out),
-        inline-size var(--duration-base) var(--ease-out),
-        block-size var(--duration-base) var(--ease-out);
+        translate var(--duration-spring) var(--ease-spring),
+        inline-size var(--duration-spring) var(--ease-spring),
+        block-size var(--duration-spring) var(--ease-spring);
 }
 :where(.ui-choices[data-slides] .ui-choice[aria-checked='true']),
 :where(.ui-choices[data-slides] .ui-segment input:checked + span) {
@@ -229,6 +240,14 @@
     border-block: var(--space-1) solid transparent;
     border-radius: var(--radius-full);
     box-shadow: -100vmax 0 0 100vmax var(--range-fill);
+    transition:
+        inline-size var(--duration-spring) var(--ease-spring),
+        border-block-width var(--duration-spring) var(--ease-spring);
+}
+/* Held, the bar thickens and reaches the edges: the thumb you have hold of. */
+:where(.ui-range):active:not(:disabled)::-webkit-slider-thumb {
+    inline-size: 5px;
+    border-block-width: var(--space-0-5);
 }
 :where(.ui-range)::-moz-range-track {
     block-size: 100%;
@@ -316,6 +335,11 @@
 :where(.ui-listen[aria-pressed='true']) {
     color: var(--panel);
     background: var(--accent);
+}
+:where(.ui-listen[aria-pressed='true'] .on) {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: ui-pop var(--duration-spring) var(--ease-spring);
 }
 :where(.ui-listen .speaker) {
     fill: currentColor;
