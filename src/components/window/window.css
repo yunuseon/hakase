@@ -31,6 +31,34 @@
         box-shadow var(--duration-base) var(--ease-out);
 }
 
+/* While an edge is held, the window says its size, and when it will go no smaller. */
+.size {
+    position: absolute;
+    inset-block-end: var(--space-2);
+    inset-inline-end: var(--space-2);
+    z-index: 3;
+    padding: var(--space-0-5) var(--space-2);
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-md);
+    box-shadow: var(--elevation-control);
+    font: 500 var(--text-xs) var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--duration-quick) var(--ease-in);
+}
+
+:host([data-pulled]) .size {
+    opacity: 1;
+    transition: opacity var(--duration-quick) var(--ease-out);
+}
+
+.size[data-smallest] {
+    color: var(--accent);
+}
+
 /* Two windows meeting bump and settle, each away from the edge that met. */
 /* program-appear stays in the list: dropped and restored, it would play again and the window would blink. */
 :host([data-bump]) {

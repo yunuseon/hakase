@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_TILT, reduceWobble, STILL, type WobbleInput } from './wobble.ts';
+import { MAX_TILT, reduceCarried, reduceWobble, STILL, type WobbleInput } from './wobble.ts';
 
 const run = (inputs: readonly WobbleInput[]) => inputs.reduce(reduceWobble, STILL);
 
@@ -51,5 +51,20 @@ describe('a window swinging from the pointer', () => {
         expect(swing(40, 16).shaken).toBe(true);
         expect(swing(4, 16).shaken).toBe(false);
         expect(swing(40, 400).shaken).toBe(false);
+    });
+});
+
+describe('a carried window', () => {
+    it('is held while it moves, tilts with its motion, and lets go', () => {
+        const moved = [
+            { x: 0, at: 0 },
+            { x: 40, at: 16 },
+            { x: 90, at: 32 },
+        ].reduce(reduceCarried, STILL);
+
+        expect(moved.held).toBe(true);
+        expect(moved.tilt).not.toBe(0);
+        expect(reduceCarried(moved, { x: null, at: 48 }).held).toBe(false);
+        expect(reduceCarried(STILL, { x: null, at: 0 })).toBe(STILL);
     });
 });

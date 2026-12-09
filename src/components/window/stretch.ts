@@ -23,6 +23,11 @@ export type Stretch = {
     readonly x: number;
     readonly y: number;
     readonly origin: string | null;
+    readonly size: {
+        readonly width: number;
+        readonly height: number;
+        readonly smallest: boolean;
+    } | null;
     readonly grabbed: {
         readonly edge: ResizeEdge;
         readonly x: number;
@@ -31,7 +36,7 @@ export type Stretch = {
     } | null;
 };
 
-export const SLACK: Stretch = { x: 1, y: 1, origin: null, grabbed: null };
+export const SLACK: Stretch = { x: 1, y: 1, origin: null, size: null, grabbed: null };
 
 const DEAD = 12;
 const GIVE = 24;
@@ -74,6 +79,7 @@ export const reduceStretch = (stretch: Stretch, input: StretchInput): Stretch =>
                 x: 1,
                 y: 1,
                 origin: originOf(input.edge),
+                size: { width: input.frame.width, height: input.frame.height, smallest: false },
                 grabbed: { edge: input.edge, x: input.x, y: input.y, frame: input.frame },
             };
         case 'move': {
@@ -93,10 +99,15 @@ export const reduceStretch = (stretch: Stretch, input: StretchInput): Stretch =>
                 ...stretch,
                 x: given(pushed.x, input.zoom, input.frame.width),
                 y: given(pushed.y, input.zoom, input.frame.height),
+                size: {
+                    width: input.frame.width,
+                    height: input.frame.height,
+                    smallest: Math.max(pushed.x, pushed.y) > DEAD / input.zoom,
+                },
             };
         }
         case 'release':
-            return { ...stretch, x: 1, y: 1, grabbed: null };
+            return { ...stretch, x: 1, y: 1, size: null, grabbed: null };
         case 'clear':
             return stretch.grabbed === null ? SLACK : stretch;
     }

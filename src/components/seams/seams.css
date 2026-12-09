@@ -88,3 +88,34 @@
         scale: 0.2;
     }
 }
+
+/* Where a dragged edge lines up with another window's: a hairline along both, under every window. */
+.guides {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.guide {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: var(--length);
+    block-size: 0;
+    border-block-start: 1px dashed var(--accent);
+    opacity: 0.7;
+    animation: guide-in var(--duration-quick) var(--ease-out);
+}
+
+.guide[data-vertical] {
+    inline-size: 0;
+    block-size: var(--length);
+    border-block-start: none;
+    border-inline-start: 1px dashed var(--accent);
+}
+
+@keyframes guide-in {
+    from {
+        opacity: 0;
+    }
+}

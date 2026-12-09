@@ -27,4 +27,20 @@ describe('a window stretched past its minimum', () => {
         expect(reduceStretch(pushed, { kind: 'release' }).x).toBe(1);
         expect(run([grab, { kind: 'release' }, { kind: 'clear' }])).toBe(SLACK);
     });
+
+    it('says the size while held, and when the window is at its smallest', () => {
+        const frame = { x: 0, y: 0, width: 300, height: 200 };
+        const held = run([
+            { kind: 'grab', edge: 'e', x: 300, y: 100, frame },
+            { kind: 'move', x: 250, y: 100, frame: { ...frame, width: 250 }, zoom: 1 },
+        ]);
+        const pushed = run([
+            { kind: 'grab', edge: 'e', x: 300, y: 100, frame },
+            { kind: 'move', x: 100, y: 100, frame: { ...frame, width: 240 }, zoom: 1 },
+        ]);
+
+        expect(held.size).toEqual({ width: 250, height: 200, smallest: false });
+        expect(pushed.size?.smallest).toBe(true);
+        expect(reduceStretch(pushed, { kind: 'release' }).size).toBeNull();
+    });
 });

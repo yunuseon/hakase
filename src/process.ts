@@ -62,6 +62,7 @@ export const liveProcess$ = (
     selected$: Observable<boolean>,
     receded$: Observable<boolean>,
     meets$: Observable<Side>,
+    carried$: Observable<number | null>,
     arrival: { readonly order: number; readonly from: Point | null },
     closing$: Observable<unknown> = EMPTY,
 ): Observable<ProcessSignal> =>
@@ -225,7 +226,7 @@ export const liveProcess$ = (
         return merge(
             signals$,
             element
-                .connect$(view$, stores$, programs$, follows$, menu$, meets$)
+                .connect$(view$, stores$, programs$, follows$, menu$, meets$, carried$)
                 .pipe(ignoreElements()),
         ).pipe(
             takeUntil(removed$.pipe(switchMap(() => element.disappear$()))),

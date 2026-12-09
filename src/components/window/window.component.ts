@@ -46,7 +46,7 @@ import {
 import { requireChild, requireElement, styleSheet, visibleViewport } from '../../lib/dom.ts';
 import { fromDocumentEvent$, fromElementEvent$, observeResize$ } from '../../lib/rx.ts';
 import { pointerDelta$, pointerGesture$ } from '../../shared/drag.ts';
-import { reduceWobble, STILL, type Wobble, type WobbleInput } from './wobble.ts';
+import { reduceCarried, reduceWobble, STILL, type Wobble, type WobbleInput } from './wobble.ts';
 import { reduceStretch, SLACK, type Stretch, type StretchInput } from './stretch.ts';
 import type { Phase } from '../../shared/phase.ts';
 import type { Side } from '../../layout/seams.ts';
@@ -143,6 +143,7 @@ const TEMPLATE = () =>
             </button>
         </div>
         <div class="body"><slot></slot></div>
+        <output class="size" aria-hidden="true"></output>
         <slot name="console"></slot>
         <div class="stores menu" role="dialog" aria-label="window state" tabindex="-1">
             <header
@@ -929,6 +930,7 @@ export class HksWindow extends HTMLElement {
         follows$: Observable<readonly FollowGroup[] | null> = of(null),
         manage$: Observable<boolean> = EMPTY,
         meets$: Observable<Side> = EMPTY,
+        carried$: Observable<number | null> = EMPTY,
     ): Observable<void> {
         const shadow = this.shadow;
         const chip = requireChild(shadow, '.store');
@@ -959,7 +961,14 @@ export class HksWindow extends HTMLElement {
         const sameWobble = (a: Wobble, b: Wobble) =>
             a.held === b.held && a.tilt === b.tilt && a.origin === b.origin;
         const sameStretch = (a: Stretch, b: Stretch) =>
-            a.x === b.x && a.y === b.y && a.origin === b.origin && a.grabbed === b.grabbed;
+            a.x === b.x &&
+            a.y === b.y &&
+            a.origin === b.origin &&
+            a.grabbed === b.grabbed &&
+            a.size?.width === b.size?.width &&
+            a.size?.height === b.size?.height &&
+            a.size?.smallest === b.size?.smallest;
+        const sizeReadout = requireChild(shadow, '.size');
         const frame$ = view$.pipe(map(({ frame }) => frame));
         const zoomOf = () =>
             Number(getComputedStyle(this).getPropertyValue('--workspace-zoom')) || 1;
@@ -982,8 +991,13 @@ export class HksWindow extends HTMLElement {
                 ),
                 scan(reduceStretch, SLACK),
                 distinctUntilChanged(sameStretch),
-                tap(({ x, y, origin, grabbed }) => {
+                tap(({ x, y, origin, grabbed, size }) => {
                     this.toggleAttribute('data-pulled', grabbed !== null);
+                    sizeReadout.textContent =
+                        size === null
+                            ? ''
+                            : `${Math.round(size.width)} × ${Math.round(size.height)}${size.smallest ? ' · smallest' : ''}`;
+                    sizeReadout.toggleAttribute('data-smallest', size?.smallest === true);
                     this.style.setProperty('--stretch-x', x.toFixed(4));
                     this.style.setProperty('--stretch-y', y.toFixed(4));
                     if (origin === null) {
@@ -1018,7 +1032,18 @@ export class HksWindow extends HTMLElement {
                 }),
                 ignoreElements(),
             ),
-            this.wobbles$.pipe(
+            merge(
+                this.wobbles$,
+                carried$.pipe(
+                    switchMap(x =>
+                        x === null
+                            ? of(null)
+                            : concat(of(x), timer(REST_MS * 2).pipe(map(() => null))),
+                    ),
+                    map(x => ({ x, at: performance.now() })),
+                    scan(reduceCarried, STILL),
+                ),
+            ).pipe(
                 distinctUntilChanged(sameWobble),
                 tap(({ held, tilt, origin }) => {
                     this.toggleAttribute('data-held', held);

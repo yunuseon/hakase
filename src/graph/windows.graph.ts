@@ -27,7 +27,7 @@ import { programList, programOf } from '../programs.ts';
 import type { Linked } from '../shared/signal.ts';
 import type { PropertyChange } from '../shared/properties.ts';
 import { colourOf, HOLDING, settingsKey, withMain, type StoreId } from '../stores.ts';
-import { boxOf, onScreen, seamsOf, windowZ, type Process } from '../workspace.ts';
+import { boxOf, carriedOf, onScreen, seamsOf, windowZ, type Process } from '../workspace.ts';
 import { arrivalOf, isFar } from '../shared/camera.ts';
 
 const ORIGIN_MS = 1000;
@@ -288,6 +288,12 @@ export const windowsOf = ({
         share(),
     );
 
+    const carriers$ = workspace$.pipe(
+        distinctUntilChanged((a, b) => a.drift === b.drift),
+        map(carriedOf),
+        shareReplay({ bufferSize: 1, refCount: true }),
+    );
+
     const recededOf = (id: string) =>
         combineLatest([mode$, traced$]).pipe(
             map(([{ active }, traced]) => active || (traced !== null && !traced.windows.has(id))),
@@ -370,6 +376,10 @@ export const windowsOf = ({
                       ),
                       recededOf(process.id),
                       meetings$.pipe(mergeMap(({ id, side }) => (id === process.id ? [side] : []))),
+                      carriers$.pipe(
+                          map(carried => carried.get(process.id) ?? null),
+                          distinctUntilChanged(),
+                      ),
                       { order, from },
                       ids$.pipe(filter(ids => !ids.includes(process.id))),
                   );

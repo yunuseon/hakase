@@ -84,3 +84,15 @@ export const reduceWobble = (wobble: Wobble, input: WobbleInput): Wobble => {
             return { ...wobble, held: false, tilt: 0 };
     }
 };
+
+export const reduceCarried = (
+    wobble: Wobble,
+    { x, at }: { readonly x: number | null; readonly at: number },
+): Wobble =>
+    x === null
+        ? wobble.held
+            ? reduceWobble(wobble, { kind: 'release' })
+            : wobble
+        : wobble.held
+          ? reduceWobble(wobble, { kind: 'move', x, at })
+          : reduceWobble(wobble, { kind: 'grab', x, at, offset: 1, width: 2 });

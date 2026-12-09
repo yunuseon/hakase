@@ -49,7 +49,9 @@ import { selectionView } from '../selection.ts';
 import { canBox } from '../boxes.ts';
 import { framingOf, sameArea, zoomLabel } from '../shared/camera.ts';
 import { blueprintIn, STARTERS } from '../starters.ts';
-import { boxOf, seamsOf } from '../workspace.ts';
+import { boxOf, guidesOf, seamsOf } from '../workspace.ts';
+
+const GUIDE_MS = 600;
 import type { Intents } from './intents.graph.ts';
 import type { Projections } from './projections.graph.ts';
 import type { Selection } from './selection.graph.ts';
@@ -298,7 +300,18 @@ export const connectChrome$ = ({
                 ),
             ),
         ),
-        seams.connect$(workspace$.pipe(map(seamsOf))),
+        seams.connect$(
+            workspace$.pipe(map(seamsOf)),
+            workspace$.pipe(
+                distinctUntilChanged((a, b) => a.drift === b.drift),
+                map(guidesOf),
+                switchMap(guides =>
+                    guides.length === 0
+                        ? of(guides)
+                        : concat(of(guides), timer(GUIDE_MS).pipe(map(() => []))),
+                ),
+            ),
+        ),
         traces.connect$(wiringView$, wiring.hovered$, flow$),
         wiring.connect$(wiringView$, previews$, previewAt$, flow$),
         placement.connect$(

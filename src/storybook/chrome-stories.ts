@@ -298,6 +298,7 @@ export const chromeStories: readonly Story[] = [
                                 },
                             ]),
                         ),
+                        of([{ x: 12, y: 64, length: 288, vertical: true }]),
                     ),
                     toolbar.connect$(),
                     navigator.connect$(

@@ -10,7 +10,7 @@ import { EMPTY, of, type Observable } from 'rxjs';
 import { distinctUntilChanged, map, mergeMap, tap } from 'rxjs/operators';
 import { styleSheet } from '../../lib/dom.ts';
 import { fromElementEvent$ } from '../../lib/rx.ts';
-import { sameSeams, type SeamToggle, type SeamView } from '../../layout/seams.ts';
+import { sameSeams, type Guide, type SeamToggle, type SeamView } from '../../layout/seams.ts';
 import css from './seams.css?inline';
 
 const sheet = styleSheet(css);
@@ -19,12 +19,30 @@ export class HksSeams extends HTMLElement {
     readonly toggles$: Observable<SeamToggle>;
 
     private readonly rendering: RenderView<readonly SeamView[]>;
+    private readonly guiding: RenderView<readonly Guide[]>;
 
     constructor() {
         super();
 
         const root = this.attachShadow({ mode: 'open' });
         root.adoptedStyleSheets = [controlsSheet, sheet];
+        const guides = document.createElement('div');
+        guides.className = 'guides';
+        guides.setAttribute('aria-hidden', 'true');
+        root.append(guides);
+        this.guiding = renderView<readonly Guide[]>(guides, [], lines =>
+            lines.map(
+                line =>
+                    html`<i
+                        class="guide"
+                        data-vertical=${ifDefined(line.vertical ? '' : undefined)}
+                        style=${styleMap({
+                            transform: `translate(${line.x}px, ${line.y}px)`,
+                            '--length': `${line.length}px`,
+                        })}
+                    ></i>`,
+            ),
+        );
         this.rendering = renderView<readonly SeamView[]>(root, [], seams =>
             repeat(
                 seams,
@@ -68,9 +86,19 @@ export class HksSeams extends HTMLElement {
         );
     }
 
-    connect$(seams$: Observable<readonly SeamView[]>): Observable<void> {
+    connect$(
+        seams$: Observable<readonly SeamView[]>,
+        guides$: Observable<readonly Guide[]> = EMPTY,
+    ): Observable<void> {
         return merge(
             this.rendering.lifetime$,
+            this.guiding.lifetime$,
+            guides$.pipe(
+                tap(guides => {
+                    this.guiding.update(guides);
+                }),
+                map(() => undefined),
+            ),
             seams$.pipe(
                 distinctUntilChanged(sameSeams),
                 tap(seams => {

@@ -1633,6 +1633,22 @@ window's place in the batch, capped at twelve). A flick with one finger glides t
 pointer: a pinch lets go of a second finger as well). Under reduced motion
 nothing glides or stretches.
 
+**Arranging shows what it is doing.** While a window is dragged or resized,
+every edge of it (and of the group moving with it) that lines up with another
+window's is drawn as a dashed hairline across both (`guidesBetween` in
+`layout/seams.ts`, near enough across to have snapped, as `snapOffset`
+judges; `guidesOf` in `workspace.ts` reads the moving window from the
+workspace's `drift`, which every move and resize replaces). The seams layer
+draws them under every window, keyed on that drift, so a pan or a measure
+shows none, and they leave 600 ms after the last move. While an edge is held,
+the window says its size in its corner, in world units, and **smallest** once
+it is pushed past what its program allows (the stretch fold's `size`, read
+from the frame each pull made, past the rubber's dead zone, since a snap may
+hold an edge back a few pixels). Windows attached to the one being dragged
+are **carried**: `carriedOf` lists where they stand on screen, and each feeds
+its own motion to the wobble (`reduceCarried`), so it lifts and swings from
+its middle with the drag and lets go when it stops.
+
 **Zoom glides, and a window comes from where it was asked for.** The zoom
 keys and the navigator's zoom buttons ease to the new zoom over 220 ms about
 the view's centre (`zoomedBetween` in `shared/camera.ts`: the zoom eased in its

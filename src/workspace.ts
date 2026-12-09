@@ -38,7 +38,7 @@ import {
     type Rect,
 } from './shared/camera.ts';
 import type { ZoomCommand } from './layout/zoom.ts';
-import type { SeamView, Side as SeamSide } from './layout/seams.ts';
+import { guidesBetween, type Guide, type SeamView, type Side as SeamSide } from './layout/seams.ts';
 import type { SectionGesture } from './layout/sections.ts';
 import { isEdge, type Edge, type Placement } from './layout/toolbar.ts';
 import {
@@ -441,6 +441,35 @@ const groupOf = (links: readonly Link[], id: ProcessId): ReadonlySet<ProcessId> 
     };
 
     return grown(new Set([id]));
+};
+
+export const carriedOf = (workspace: Workspace): ReadonlyMap<ProcessId, number> => {
+    const id = workspace.drift?.id;
+    if (id === undefined) {
+        return new Map();
+    }
+    const group = groupOf(workspace.links, id);
+    const { zoom, x } = workspace.camera;
+
+    return new Map(
+        workspace.processes
+            .filter(process => process.id !== id && group.has(process.id))
+            .map(process => [process.id, process.frame.x * zoom + x]),
+    );
+};
+
+export const guidesOf = (workspace: Workspace): readonly Guide[] => {
+    const id = workspace.drift?.id;
+    if (id === undefined) {
+        return [];
+    }
+    const group = groupOf(workspace.links, id);
+
+    return guidesBetween(
+        workspace.processes.filter(process => group.has(process.id)).map(boxOf),
+        workspace.processes.filter(process => !group.has(process.id)).map(boxOf),
+        SNAP_REACH / workspace.camera.zoom,
+    );
 };
 
 const sameLink = (link: Link, a: ProcessId, b: ProcessId): boolean =>
