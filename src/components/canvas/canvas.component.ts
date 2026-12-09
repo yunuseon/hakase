@@ -1,8 +1,35 @@
 import { controlsSheet } from '../../shared/ui/controls.component.ts';
 import { html } from 'lit-html';
 import { mountView, type Rendering } from '../../lib/lit.ts';
-import { EMPTY, fromEvent, merge, of, type Observable } from 'rxjs';
-import { distinctUntilChanged, filter, map, mergeMap, tap } from 'rxjs/operators';
+import {
+    animationFrames,
+    animationFrameScheduler,
+    combineLatest,
+    concat,
+    EMPTY,
+    fromEvent,
+    merge,
+    of,
+    timer,
+    type Observable,
+} from 'rxjs';
+import {
+    auditTime,
+    distinctUntilChanged,
+    filter,
+    map,
+    mergeMap,
+    pairwise,
+    scan,
+    share,
+    shareReplay,
+    startWith,
+    switchMap,
+    takeUntil,
+    takeWhile,
+    tap,
+    withLatestFrom,
+} from 'rxjs/operators';
 import { requireChild, styleSheet, isEditable } from '../../lib/dom.ts';
 import { wheelGesture, type ViewGesture } from '../../shared/wheel.ts';
 import { fromDocumentEvent$, fromElementEvent$, visibleViewport$ } from '../../lib/rx.ts';
@@ -13,7 +40,19 @@ import {
     touchGesture$,
     type PointerPhase,
 } from '../../shared/drag.ts';
-import type { Camera } from '../../shared/camera.ts';
+import { MAX_ZOOM, MIN_ZOOM, type Camera, type Point } from '../../shared/camera.ts';
+import {
+    coasted,
+    excessOf,
+    FLAT,
+    flickOf,
+    isMoving,
+    reduceOverzoom,
+    stretched,
+    trailed,
+    type OverzoomInput,
+    type Sample,
+} from './motion.ts';
 import {
     gridOf,
     keyEdit,
@@ -29,6 +68,9 @@ import {
 import css from './canvas.css?inline';
 
 const sheet = styleSheet(css);
+const SETTLE_AFTER_MS = 90;
+const EASE_MS = 900;
+const LONGEST_FRAME_MS = 64;
 
 const TEMPLATE = () =>
     html`<div class="ground"></div>
@@ -107,10 +149,58 @@ export class HksCanvas extends HTMLElement {
         this.selects$ = pointerGesture$(this.ground, event => notTouch(event) && event.shiftKey);
         this.grounds$ = fromElementEvent$(this.ground, 'pointerdown').pipe(map(() => undefined));
 
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const flicks$ = pointerGesture$(
+            this.ground,
+            event => notTouch(event) && !event.shiftKey,
+        ).pipe(
+            scan(
+                (
+                    { trail }: { trail: readonly Sample[]; flick: Point | null },
+                    { phase, event },
+                ) => {
+                    const sample = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+
+                    return phase === 'grab'
+                        ? { trail: [sample], flick: null }
+                        : phase === 'move'
+                          ? { trail: trailed(trail, sample), flick: null }
+                          : { trail: [], flick: flickOf(trail, event.timeStamp) };
+                },
+                { trail: [], flick: null },
+            ),
+            mergeMap(({ flick }) => (flick === null || still || !isMoving(flick) ? [] : [flick])),
+        );
+        const stops$ = merge(
+            fromElementEvent$(this, 'pointerdown'),
+            fromElementEvent$(this, 'wheel'),
+            fromDocumentEvent$('keydown'),
+        );
+        const glides$ = flicks$.pipe(
+            switchMap(flick =>
+                animationFrames().pipe(
+                    pairwise(),
+                    scan(
+                        ({ speed }, [before, now]) =>
+                            // Capped: after a stalled frame the glide carries on, rather than leaping.
+                            coasted(
+                                speed,
+                                Math.min(now.timestamp - before.timestamp, LONGEST_FRAME_MS),
+                            ),
+                        { dx: 0, dy: 0, speed: flick },
+                    ),
+                    takeWhile(({ speed }) => isMoving(speed), true),
+                    map(({ dx, dy }): ViewGesture => ({ kind: 'pan', dx, dy })),
+                    takeUntil(stops$),
+                ),
+            ),
+        );
+
         this.gestures$ = merge(
             pointerDelta$(this.ground, event => notTouch(event) && !event.shiftKey).pipe(
                 map(({ dx, dy }): ViewGesture => ({ kind: 'pan', dx, dy })),
             ),
+            glides$,
             touchGesture$(
                 this,
                 event => {
@@ -153,7 +243,7 @@ export class HksCanvas extends HTMLElement {
                 }),
                 map(({ claimed }) => claimed),
             ),
-        );
+        ).pipe(share());
 
         this.clipboard$ = fromDocumentEvent$('keydown').pipe(
             filter(
@@ -235,6 +325,48 @@ export class HksCanvas extends HTMLElement {
         variables$: Observable<ReadonlyMap<string, string>>,
         stateMode$: Observable<boolean>,
     ): Observable<void> {
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const pushes$ = this.gestures$.pipe(
+            withLatestFrom(camera$),
+            mergeMap(([gesture, { zoom }]): OverzoomInput[] => {
+                const excess =
+                    gesture.kind === 'zoom' && !still
+                        ? excessOf(zoom, gesture.factor, MIN_ZOOM, MAX_ZOOM)
+                        : 0;
+
+                return gesture.kind === 'zoom' && excess !== 0
+                    ? [{ kind: 'push', excess, at: gesture.at }]
+                    : [];
+            }),
+            share(),
+        );
+        const overzoom$ = merge(
+            pushes$,
+            pushes$.pipe(
+                switchMap(() =>
+                    timer(SETTLE_AFTER_MS).pipe(
+                        switchMap(() =>
+                            concat(
+                                animationFrames().pipe(
+                                    pairwise(),
+                                    map(([before, now]): OverzoomInput => ({
+                                        kind: 'ease',
+                                        ms: now.timestamp - before.timestamp,
+                                    })),
+                                    takeUntil(timer(EASE_MS)),
+                                ),
+                                of<OverzoomInput>({ kind: 'ease', ms: Infinity }),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ).pipe(scan(reduceOverzoom, FLAT), startWith(FLAT), distinctUntilChanged());
+        const shown$ = combineLatest([camera$, overzoom$]).pipe(
+            map(([camera, overzoom]) => stretched(camera, overzoom)),
+            shareReplay({ bufferSize: 1, refCount: true }),
+        );
+
         return merge(
             this.rendering.lifetime$,
             merge(
@@ -278,21 +410,21 @@ export class HksCanvas extends HTMLElement {
                     distinctUntilChanged(),
                     tap(zoom => this.style.setProperty('--workspace-zoom', zoom)),
                 ),
-                camera$.pipe(
+                shown$.pipe(
                     map(({ x, y, zoom }) => `translate(${x}px, ${y}px) scale(${zoom})`),
                     distinctUntilChanged(),
                     tap(transform => {
                         this.world.style.transform = transform;
                     }),
                 ),
-                camera$.pipe(
+                shown$.pipe(
                     map(camera => `${gridOf(camera).size}px`),
                     distinctUntilChanged(),
                     tap(size => {
-                        this.ground.style.backgroundSize = `${size} ${size}`;
+                        this.ground.style.setProperty('--grid-size', size);
                     }),
                 ),
-                camera$.pipe(
+                shown$.pipe(
                     map(camera => {
                         const { x, y } = gridOf(camera);
 
@@ -300,7 +432,20 @@ export class HksCanvas extends HTMLElement {
                     }),
                     distinctUntilChanged(),
                     tap(position => {
-                        this.ground.style.backgroundPosition = position;
+                        this.ground.style.setProperty('--grid-at', position);
+                    }),
+                ),
+                fromElementEvent$(this, 'pointermove').pipe(
+                    filter(notTouch),
+                    auditTime(0, animationFrameScheduler),
+                    tap(({ clientX, clientY }) => {
+                        this.ground.style.setProperty('--pointer-x', `${clientX}px`);
+                        this.ground.style.setProperty('--pointer-y', `${clientY}px`);
+                    }),
+                ),
+                fromElementEvent$(this, 'pointerleave').pipe(
+                    tap(() => {
+                        this.ground.style.removeProperty('--pointer-x');
                     }),
                 ),
             ).pipe(map(() => undefined)),

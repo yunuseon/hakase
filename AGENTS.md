@@ -1615,6 +1615,22 @@ scroll container, whatever its ancestors say, which real touch events through
 the DevTools protocol confirmed (the formula editor's text area scrolled, the
 canvas stayed put). Safari has not been checked on a device. The dot grid is a CSS gradient whose size and offset follow the
 camera, coarsened in powers of two as you zoom out — there is no grid DOM.
+The dots near a mouse pointer swell (a second layer of larger dots, masked to
+a circle at the pointer), so the lattice seems to notice it pass.
+
+**The canvas has weight.** A flicked background glides on and slows to a stop
+(`flickOf` and `coasted` in `canvas/motion.ts`, pure: the speed over the last
+90 ms, none if the hand paused before letting go, and friction that travels as
+far whatever the frame rate, with a stalled frame capped so the view never
+leaps). The glide is ordinary `pan` gestures, so it reaches the camera like a
+drag, and any press, wheel or key takes it back. Zooming past `MIN_ZOOM` or
+`MAX_ZOOM` gives a little about the pointer and settles back (`reduceOverzoom`,
+`stretched`): what the canvas **shows** is the camera stretched, never the
+camera itself, so nothing saved or undone ever holds a zoom past its limit.
+Windows that arrive together, as a placed blueprint's or a restored session's
+do, pop in one after another (`--appear-order`, set by `liveProcess$` from the
+window's place in the batch, capped at twelve). Under reduced motion nothing
+glides or stretches.
 The canvas clips overflow with `clip`, not `hidden`: a hidden overflow box is
 still a scroll container, so browser focus can scroll it and displace the world
 without changing the camera. Program contents own their own scroll containers.

@@ -260,18 +260,20 @@ export const windowsOf = ({
         shareReplay({ bufferSize: 1, refCount: true }),
     );
 
-    const appeared$: Observable<Process> = ids$.pipe(
+    const appeared$: Observable<{ process: Process; order: number }> = ids$.pipe(
         startWith<readonly ProcessId[]>([]),
         pairwise(),
         withLatestFrom(index$),
         mergeMap(([[before, after], all]) => {
             const known = new Set(before);
 
-            return after.flatMap(id => {
-                const process = known.has(id) ? undefined : all.get(id)?.process;
+            return after
+                .flatMap(id => {
+                    const process = known.has(id) ? undefined : all.get(id)?.process;
 
-                return process === undefined ? [] : [process];
-            });
+                    return process === undefined ? [] : [process];
+                })
+                .map((process, order) => ({ process, order }));
         }),
     );
 
@@ -290,7 +292,7 @@ export const windowsOf = ({
         );
 
     const signals$: Observable<ProcessSignal> = appeared$.pipe(
-        mergeMap(process => {
+        mergeMap(({ process, order }) => {
             const program = programOf(process.program);
             const entry$ = entryOf(process.id);
             const store$ = storeOf(entry$);
@@ -354,6 +356,7 @@ export const windowsOf = ({
                       ),
                       recededOf(process.id),
                       meetings$.pipe(mergeMap(({ id, side }) => (id === process.id ? [side] : []))),
+                      order,
                       ids$.pipe(filter(ids => !ids.includes(process.id))),
                   );
         }),

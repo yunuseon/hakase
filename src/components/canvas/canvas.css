@@ -11,7 +11,32 @@
     position: absolute;
     inset: 0;
     background-image: radial-gradient(circle, var(--grid) 1px, transparent 1.4px);
+    background-size: var(--grid-size) var(--grid-size);
+    background-position: var(--grid-at);
     cursor: grab;
+}
+
+/* The dots near the pointer swell, as if the lattice noticed it pass. */
+.ground::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, var(--grid) 1.8px, transparent 2.2px);
+    background-size: var(--grid-size) var(--grid-size);
+    background-position: var(--grid-at);
+    mask-image: radial-gradient(
+        circle calc(var(--space-24) * 1.25) at var(--pointer-x, -100vmax) var(--pointer-y, -100vmax),
+        black,
+        transparent
+    );
+    opacity: 0.9;
+    pointer-events: none;
+}
+
+@media (hover: none) {
+    .ground::after {
+        display: none;
+    }
 }
 
 .ground:active {

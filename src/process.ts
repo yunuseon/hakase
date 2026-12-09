@@ -61,11 +61,13 @@ export const liveProcess$ = (
     selected$: Observable<boolean>,
     receded$: Observable<boolean>,
     meets$: Observable<Side>,
+    order: number,
     closing$: Observable<unknown> = EMPTY,
 ): Observable<ProcessSignal> =>
     defer(() => {
         const element = new HksWindow().label(program.title, program.icon);
         element.dataset['process'] = self.id;
+        element.style.setProperty('--appear-order', String(Math.min(order, 12)));
         host.append(element);
         const removed$ = closing$.pipe(take(1), shareReplay({ bufferSize: 1, refCount: true }));
 

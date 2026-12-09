@@ -11,7 +11,9 @@
     border-radius: var(--radius-3xl);
     box-shadow: var(--elevation-surface);
     font-family: var(--font-ui);
-    animation: program-appear var(--duration-spring) var(--ease-spring);
+    /* Windows that arrive together, as a placed blueprint does, pop in one after another. */
+    animation: program-appear var(--duration-spring) var(--ease-spring)
+        calc(var(--duration-quick) * 0.5 * var(--appear-order, 0)) backwards;
     transform-origin: var(--stretch-origin, var(--grab-x, 50%) 0);
     transition:
         --tilt var(--duration-spring) var(--ease-spring),
@@ -33,7 +35,8 @@
 /* program-appear stays in the list: dropped and restored, it would play again and the window would blink. */
 :host([data-bump]) {
     animation:
-        program-appear var(--duration-spring) var(--ease-spring),
+        program-appear var(--duration-spring) var(--ease-spring)
+            calc(var(--duration-quick) * 0.5 * var(--appear-order, 0)) backwards,
         bump var(--duration-spring) ease-in-out;
 }
 
