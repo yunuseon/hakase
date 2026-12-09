@@ -143,6 +143,7 @@ const bootstrap = () => {
             ...previews,
             ...sound,
             ...terminal,
+            recalled$: spoken.recalled$,
         }),
     ).subscribe();
 };

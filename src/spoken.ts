@@ -301,6 +301,31 @@ export const settingLines = (
             );
     });
 
+export type Recalled = { readonly process: ProcessId; readonly part: string };
+
+export const changedParts = (before: Surfaces, after: Surfaces): readonly Recalled[] =>
+    [...after].flatMap(([process, sections]) => {
+        const was = before.get(process);
+        if (was === undefined || was === sections) {
+            return [];
+        }
+        const old = new Map(
+            was
+                .flatMap(section => section.properties)
+                .map(property => [property.id, valuesOf(property).join()]),
+        );
+
+        return sections
+            .flatMap(section => section.properties)
+            .flatMap(property => {
+                const value = old.get(property.id);
+
+                return value !== undefined && value !== valuesOf(property).join()
+                    ? [{ process, part: property.id }]
+                    : [];
+            });
+    });
+
 export type Heard = {
     readonly lines: ReadonlyMap<number, Spoken>;
     readonly seq: number;

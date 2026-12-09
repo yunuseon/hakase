@@ -1219,6 +1219,20 @@ the program maps an id to a command (`converterInputsOf`, `voiceCommandOf`,
   range an `aside` (a knob's motion select) in its value cell, disabled while
   the range is driven. A number may carry a `unit`, and `colour` is its own
   kind, applying as it moves like a range.
+- **A held control says what it is doing.** A range being held shows its
+  value in a bubble over its thumb, in CSS alone: the row carries its text
+  (`data-text`) and where the value sits (`--at`), and `:active` on the input
+  shows a `::after` placed against the input by anchor positioning
+  (`anchor-scope` per row, so every row has its own). A drag-number being
+  pulled past the slop says **⇧ finer**, and **fine** while Shift is held
+  (`data-pulling` from the pull fold, `data-fine` from Shift's own keys).
+- **What an undo changed glows.** `recalled$` (`graph/spoken.graph.ts`) pairs
+  the turns of history and surfaces as `heardIn` does, and on a turn whose
+  cursor moved (`noticeOf`) lists the rows whose value moved (`changedParts`
+  in `spoken.ts`, by property id, which is the row's `data-part`); the notice
+  marks them `data-recalled` for a moment, found through the window's shadow
+  roots, and the row's tint fades out of the accent. A row in a window that
+  is not open, or a setting that is no row, simply does not glow.
 - **It measures only when choices change.** The fit check reads layout, so it
   runs on resize and when an id or label of a row of choices changes, never on
   a render that only moved a value: a driven sketch re-renders every frame.

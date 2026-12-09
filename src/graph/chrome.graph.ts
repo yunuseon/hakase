@@ -1,4 +1,4 @@
-import { combineLatest, concat, merge, of, timer } from 'rxjs';
+import { combineLatest, concat, merge, of, timer, type Observable } from 'rxjs';
 import {
     distinctUntilChanged,
     map,
@@ -25,7 +25,7 @@ import { HksNotice } from '../components/notice/notice.component.ts';
 import { HksCaption } from '../components/caption/caption.component.ts';
 import { HksSaidTip } from '../components/said-tip/said-tip.component.ts';
 import { hiddenTip, type TipView } from '../components/said-tip/said-tip.ts';
-import { partLines, windowWord } from '../spoken.ts';
+import { partLines, windowWord, type Recalled } from '../spoken.ts';
 import { noticed, quiet } from '../components/notice/notice.ts';
 import { NOTICE_MS, noticeOf } from '../notices.ts';
 import type { TerminalGraph } from './terminal.graph.ts';
@@ -164,7 +164,9 @@ type Shown = Chrome &
     Pick<StateMode, 'mode$' | 'wiringView$'> &
     Pick<PreviewsGraph, 'previews$' | 'previewAt$' | 'flow$'> &
     Pick<SoundState, 'listening$'> &
-    Pick<TerminalGraph, 'terminalView$' | 'captionView$' | 'surfaces$'>;
+    Pick<TerminalGraph, 'terminalView$' | 'captionView$' | 'surfaces$'> & {
+        readonly recalled$: Observable<readonly Recalled[]>;
+    };
 
 export const connectChrome$ = ({
     canvas,
@@ -187,6 +189,7 @@ export const connectChrome$ = ({
     caption,
     tip,
     surfaces$,
+    recalled$,
     paletteOpen$,
     drawing$,
     workspace$,
@@ -250,6 +253,7 @@ export const connectChrome$ = ({
                 scan(noticed, quiet),
                 startWith(quiet),
             ),
+            recalled$,
         ),
         gallery.connect$(
             { title: 'Blueprints', icon: ICONS.blueprint },

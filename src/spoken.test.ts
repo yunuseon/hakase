@@ -15,7 +15,14 @@ import { emptyBlueprints } from './blueprints.ts';
 import { startTimeline } from './timeline.ts';
 import { defaultWorkspace, type WorkspaceAction } from './workspace.ts';
 import { DEFAULT_ROOM } from './model/room.ts';
-import { heardIn, linesOfStep, partLines, startHeard, type Surfaces } from './spoken.ts';
+import {
+    changedParts,
+    heardIn,
+    linesOfStep,
+    partLines,
+    startHeard,
+    type Surfaces,
+} from './spoken.ts';
 import type { Section } from './shared/properties.ts';
 import { said, type Context, type Request, type World } from './language.ts';
 import { emptyNotes, nextNoteId } from './model/note.ts';
@@ -378,5 +385,22 @@ describe('what used to show only a label', () => {
                 ),
             ),
         ).toEqual([made]);
+    });
+});
+
+describe('what an undo changed', () => {
+    it('is the rows whose value moved, in windows shown before and after', () => {
+        const before = new Map([
+            ['signal-1', panel(0.25)],
+            ['signal-2', panel(0.5)],
+        ]);
+        const after = new Map([
+            ['signal-1', panel(0.4)],
+            ['signal-2', panel(0.5)],
+            ['signal-3', panel(0.1)],
+        ]);
+
+        expect(changedParts(before, after)).toEqual([{ process: 'signal-1', part: 'depth' }]);
+        expect(changedParts(before, before)).toEqual([]);
     });
 });

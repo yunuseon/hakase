@@ -13,7 +13,9 @@ import {
 import type { DocumentAction, History } from '../documents.ts';
 import { emptyScript, type Script } from '../model/script.ts';
 import type { AppSignal } from '../protocol.ts';
+import { noticeOf } from '../notices.ts';
 import {
+    changedParts,
     heardIn,
     recordedSince,
     recordingsIn,
@@ -64,8 +66,18 @@ export const spokenOf = ({ history$, surfaces$, inputs$, scripts$ }: Reads) => {
         ),
     );
 
+    const recalled$ = combineLatest([history$, surfaces$]).pipe(
+        debounceTime(0, asapScheduler),
+        pairwise(),
+        mergeMap(([[was, before], [history, after]]) =>
+            noticeOf(was, history) === null ? [] : [changedParts(before, after)],
+        ),
+        filter(parts => parts.length > 0),
+    );
+
     return {
         heard$,
+        recalled$,
         recordings$,
         recorded$: (store: StoreId) =>
             combineLatest([recordings$, heard$]).pipe(

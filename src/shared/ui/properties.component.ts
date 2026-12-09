@@ -17,7 +17,7 @@ import {
 } from 'rxjs/operators';
 import { styleSheet } from '../../lib/dom.ts';
 import { displayValue, renderView, type RenderView } from '../../lib/lit.ts';
-import { fromElementEvent$, observeResize$ } from '../../lib/rx.ts';
+import { fromDocumentEvent$, fromElementEvent$, observeResize$ } from '../../lib/rx.ts';
 import { pointerGesture$ } from '../drag.ts';
 import type { Phase } from '../phase.ts';
 import {
@@ -120,6 +120,14 @@ const Row = (property: Property) => {
                 class="row"
                 data-part=${id}
                 data-kind="range"
+                data-text=${property.text}
+                style=${styleMap({
+                    '--at': String(
+                        property.max > property.min
+                            ? (property.value - property.min) / (property.max - property.min)
+                            : 0,
+                    ),
+                })}
                 title=${ifDefined(hint)}
             >
                 <span class="key">${label}</span>
@@ -535,9 +543,28 @@ export class HksProperties extends HTMLElement {
             }),
         );
 
+        const dragging$ = this.pulls$.pipe(
+            map(({ phase, pull }) =>
+                phase !== 'release' && pull.moved >= MOVE_SLOP ? pull.id : null,
+            ),
+            distinctUntilChanged(),
+            tap(id => {
+                for (const row of this.root.querySelectorAll('[data-kind="drag"]')) {
+                    row.toggleAttribute('data-pulling', row.getAttribute('data-part') === id);
+                }
+            }),
+        );
+        const fine$ = merge(fromDocumentEvent$('keydown'), fromDocumentEvent$('keyup')).pipe(
+            map(({ shiftKey }) => shiftKey),
+            distinctUntilChanged(),
+            tap(fine => {
+                this.root.toggleAttribute('data-fine', fine);
+            }),
+        );
+
         return merge(
             this.rendering.lifetime$,
-            merge(typing$, keys$).pipe(map(() => undefined)),
+            merge(typing$, keys$, dragging$, fine$).pipe(map(() => undefined)),
             connectChoices$(this.shadow),
             connectSelects$(this.shadow),
             merge(

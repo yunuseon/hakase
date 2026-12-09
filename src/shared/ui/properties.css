@@ -317,3 +317,87 @@
     flex: 1 1 auto;
     min-inline-size: 0;
 }
+
+/* A held slider says its value above its thumb. */
+.row[data-kind='range'] {
+    anchor-scope: --slider;
+}
+
+.row[data-kind='range'] > input {
+    anchor-name: --slider;
+}
+
+.row[data-kind='range']:has(> input:active:not(:disabled))::after {
+    content: attr(data-text);
+    position: absolute;
+    position-anchor: --slider;
+    inset-block-end: anchor(top);
+    inset-inline-start: calc(anchor(left) + var(--at, 0) * (anchor-size(width) - 3px) + 1.5px);
+    z-index: 2;
+    padding: var(--space-0-5) var(--space-1-5);
+    color: var(--panel);
+    background: var(--ink);
+    border-radius: var(--radius-md);
+    box-shadow: var(--elevation-control);
+    font: 500 var(--text-xs) var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+    translate: -50% calc(var(--space-1) * -1);
+    animation: said var(--duration-quick) var(--ease-out);
+}
+
+/* A number being dragged says how to go finer, and when it is. */
+.row[data-kind='drag'][data-pulling]::after {
+    content: '⇧ finer';
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-end: 0;
+    z-index: 2;
+    padding: var(--space-0-5) var(--space-1-5);
+    color: var(--muted);
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-md);
+    font: 500 var(--text-xs) var(--font-ui);
+    pointer-events: none;
+    animation: said var(--duration-quick) var(--ease-out);
+}
+
+.properties[data-fine] .row[data-kind='drag'][data-pulling]::after {
+    content: 'fine';
+    color: var(--accent);
+}
+
+@keyframes said {
+    from {
+        opacity: 0;
+        translate: -50% 0;
+    }
+}
+
+.row[data-kind='drag'][data-pulling]::after {
+    animation-name: hint-in;
+}
+
+@keyframes hint-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* The row an undo or redo just changed glows once, so it can be found. */
+.row[data-recalled] {
+    animation: recalled calc(var(--duration-idle) * 0.6) var(--ease-out);
+}
+
+@keyframes recalled {
+    from {
+        background: color-mix(in srgb, var(--accent) 22%, transparent);
+        box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+    to {
+        background: transparent;
+        box-shadow: 0 0 0 var(--space-1) transparent;
+    }
+}
