@@ -30,7 +30,8 @@ export class HksStateTraces extends HTMLElement {
                     traces,
                     trace => trace,
                     trace =>
-                        svg`<path d=${ifDefined(trace.path)} data-from=${ifDefined(trace.from)} data-to=${ifDefined(trace.to)} style=${styleMap({ '--store': trace.colour })} class=${classMap({ shared: trace.shared })}></path>`,
+                        svg`<path d=${ifDefined(trace.path)} data-from=${ifDefined(trace.from)} data-to=${ifDefined(trace.to)} style=${styleMap({ '--store': trace.colour })} class=${classMap({ shared: trace.shared })}></path
+                            ><path class="flow" d=${ifDefined(trace.path)} data-from=${ifDefined(trace.from)} data-to=${ifDefined(trace.to)} style=${styleMap({ '--store': trace.colour })}></path>`,
                 )}</svg>`,
         );
     }

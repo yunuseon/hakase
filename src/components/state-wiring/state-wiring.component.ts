@@ -7,22 +7,34 @@ import { when } from 'lit-html/directives/when.js';
 import { withValue } from '../../lib/lit.ts';
 
 import { renderView, type RenderView } from '../../lib/lit.ts';
-import { combineLatest, EMPTY, merge, of, type Observable } from 'rxjs';
+import {
+    animationFrames,
+    combineLatest,
+    concat,
+    EMPTY,
+    merge,
+    of,
+    timer,
+    type Observable,
+} from 'rxjs';
 import {
     distinctUntilChanged,
+    filter,
     map,
     mergeMap,
     scan,
     share,
     shareReplay,
     startWith,
+    switchMap,
     tap,
+    withLatestFrom,
 } from 'rxjs/operators';
 import { requireChild, requireElement, styleSheet } from '../../lib/dom.ts';
 import { fromElementEvent$, fromDocumentEvent$ } from '../../lib/rx.ts';
 import { pointerGesture$ } from '../../shared/drag.ts';
 import { type Phase } from '../../shared/phase.ts';
-import { wirePath } from '../../shared/connections.ts';
+import { cablePath, HANGING, swung, type Cable } from './cable.ts';
 import {
     anchorOf,
     connectionOf,
@@ -36,6 +48,7 @@ import {
 import css from './state-wiring.css?inline';
 
 const sheet = styleSheet(css);
+const LANDING_MS = 600;
 
 type Drag = {
     readonly start: string | null;
@@ -453,9 +466,13 @@ export class HksStateWiring extends HTMLElement {
                 const live = drag.phase !== 'release' && from !== undefined;
 
                 return {
-                    path: live
-                        ? wirePath(anchorOf(from, view?.unit ?? 1, view?.rowHeight), drag.at)
-                        : '',
+                    ends:
+                        live && from !== undefined
+                            ? {
+                                  from: anchorOf(from, view?.unit ?? 1, view?.rowHeight),
+                                  to: drag.at,
+                              }
+                            : null,
                     groups: view?.groups ?? [],
                     live,
                     over: drag.over,
@@ -467,8 +484,7 @@ export class HksStateWiring extends HTMLElement {
                     ),
                 };
             }),
-            tap(({ path, live, valid, over, groups }) => {
-                rubber.setAttribute('d', path);
+            tap(({ live, valid, over, groups }) => {
                 this.toggleAttribute('data-dragging', live);
 
                 for (const row of ports.querySelectorAll('[data-group]')) {
@@ -509,9 +525,88 @@ export class HksStateWiring extends HTMLElement {
             }),
         );
 
-        return merge(this.rendering.lifetime$, drawn$, dragged$, opened$, previewed$, marked$).pipe(
-            map(() => undefined),
+        const ends$ = dragged$.pipe(
+            map(({ ends }) => ends),
+            shareReplay({ bufferSize: 1, refCount: true }),
         );
+        const swings = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const cable$ = ends$.pipe(
+            map(ends => ends !== null),
+            distinctUntilChanged(),
+            switchMap(live =>
+                live
+                    ? animationFrames().pipe(
+                          withLatestFrom(ends$),
+                          scan(
+                              (
+                                  { cable }: { cable: Cable; path: string },
+                                  [{ timestamp }, ends],
+                              ) => {
+                                  const next =
+                                      ends === null
+                                          ? cable
+                                          : swung(cable, ends.from, ends.to, timestamp, swings);
+
+                                  return {
+                                      cable: next,
+                                      path:
+                                          ends === null ? '' : cablePath(ends.from, ends.to, next),
+                                  };
+                              },
+                              { cable: HANGING, path: '' },
+                          ),
+                          map(({ path }) => path),
+                      )
+                    : of(''),
+            ),
+            tap(path => {
+                rubber.setAttribute('d', path);
+            }),
+        );
+        // Only jacks that can take the wire are hit while dragging, so a refusal is a drop on nothing.
+        const landed$ = this.drags$.pipe(
+            filter(
+                ({ phase, cancelled, start }) =>
+                    phase === 'release' && !cancelled && start !== null,
+            ),
+            withLatestFrom(drawn$),
+            mergeMap(([{ start, over, group }, view]) => {
+                const sockets = view?.sockets ?? [];
+                const from = sockets.find(socket => socket.key === start);
+                const to = sockets.find(socket => socket.key === over);
+
+                return from === undefined || group !== null || over === start
+                    ? EMPTY
+                    : to === undefined
+                      ? of({ keys: [from.key], mark: 'data-refused' })
+                      : connectionOf(from, to) === null
+                        ? EMPTY
+                        : of({ keys: [from.key, to.key], mark: 'data-wink' });
+            }),
+            mergeMap(landing =>
+                concat(
+                    of({ ...landing, on: true }),
+                    timer(LANDING_MS).pipe(map(() => ({ ...landing, on: false }))),
+                ),
+            ),
+            tap(({ keys, mark, on }) => {
+                for (const jack of ports.querySelectorAll('[data-jack]')) {
+                    if (keys.includes(jack.getAttribute('data-jack') ?? '')) {
+                        jack.toggleAttribute(mark, on);
+                    }
+                }
+            }),
+        );
+
+        return merge(
+            this.rendering.lifetime$,
+            drawn$,
+            cable$,
+            landed$,
+            opened$,
+            previewed$,
+            marked$,
+        ).pipe(map(() => undefined));
     }
 }
 

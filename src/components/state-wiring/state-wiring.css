@@ -197,6 +197,39 @@ path.shared {
     transform: scale(1.4);
 }
 
+/* A wire that lands: both ends wink, a pop and a ring in their state's colour. */
+.jack[data-wink] {
+    animation: wink var(--duration-spring) var(--ease-spring);
+}
+
+@keyframes wink {
+    from {
+        scale: calc(1 + 0.6 * var(--wobble));
+        box-shadow: 0 0 0 calc(6px * var(--wobble))
+            color-mix(in srgb, var(--store) 35%, transparent);
+    }
+}
+
+/* A drop the jack cannot take: it shakes its head. */
+.jack[data-refused] {
+    animation: refuse var(--duration-spring) var(--ease-out);
+}
+
+@keyframes refuse {
+    20% {
+        translate: calc(-3px * var(--wobble)) 0;
+    }
+    40% {
+        translate: calc(3px * var(--wobble)) 0;
+    }
+    60% {
+        translate: calc(-2px * var(--wobble)) 0;
+    }
+    80% {
+        translate: calc(1px * var(--wobble)) 0;
+    }
+}
+
 .socket[data-open] {
     z-index: 99998 !important;
 }

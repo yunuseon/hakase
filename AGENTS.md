@@ -4194,6 +4194,17 @@ runs under them. It is picked in the Appearance window or from the palette
 (`Draw wires as …`). The drag wire stays a curve either way: in hand it is a
 cable.
 
+**A wire in hand behaves like one.** The drag wire hangs by its length and its
+middle has weight: `swung` (`state-wiring/cable.ts`, pure) springs the bend
+towards its sag as the ends move, so a flung wire lags, swings past its rest
+and settles, stepped on animation frames only while a wire is held, and only
+hanging, never swinging, under reduced motion. A wire that lands makes both
+jacks wink; one dropped on nothing makes its own jack shake its head. Only
+jacks that can take the wire are hit while dragging, so a refusal is a drop on
+nothing, never on a jack. A lit wire carries beads from its output to its
+input (a second, dotted path per trace that shows only while lit), so which
+way it reads shows at a glance.
+
 **Coming close to touch.** A window's chip clicked while the window is drawn
 below three quarters of its size (`tooSmall`, from its rendered against its
 laid-out width) also sends `locate` for itself, so the camera glides it to
