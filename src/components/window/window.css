@@ -30,8 +30,11 @@
 }
 
 /* Two windows meeting bump and settle, each away from the edge that met. */
+/* program-appear stays in the list: dropped and restored, it would play again and the window would blink. */
 :host([data-bump]) {
-    animation: bump var(--duration-spring) var(--ease-out);
+    animation:
+        program-appear var(--duration-spring) var(--ease-spring),
+        bump var(--duration-spring) ease-in-out;
 }
 
 :host([data-bump='left']) {
@@ -51,13 +54,9 @@
 }
 
 @keyframes bump {
-    25% {
-        translate: calc(var(--bump-x, 0) * 3px * var(--wobble))
-            calc(var(--bump-y, 0) * 3px * var(--wobble));
-    }
-    60% {
-        translate: calc(var(--bump-x, 0) * -1px * var(--wobble))
-            calc(var(--bump-y, 0) * -1px * var(--wobble));
+    35% {
+        translate: calc(var(--bump-x, 0) * 1.5px * var(--wobble))
+            calc(var(--bump-y, 0) * 1.5px * var(--wobble));
     }
 }
 
