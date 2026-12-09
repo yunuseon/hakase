@@ -102,8 +102,7 @@ export const CONVERTERS = {
         size: SIZE,
     },
     'level-level': {
-        summary:
-            'Any level reshaped: its range, direction, curve, steps, smoothness and grid. With nothing plugged in it is a knob set by hand, a macro for every control that follows it.',
+        summary: 'Any level reshaped: its range, direction, curve, steps, smoothness and grid.',
         icon: 'M4 18 C 9 18, 10 6, 20 6 M4 12 H8 M16 12 H20',
         takes: 'level',
         makes: 'level',
@@ -371,15 +370,10 @@ export type Converter = {
     readonly shape: Shape;
     readonly bits: BitShape;
     readonly item: string | null;
-    readonly hand: number;
     readonly sources: Readonly<Record<ConverterParam, string | null>>;
 };
 
 export type ConverterItem = { readonly id: string; readonly title: string };
-
-const HAND = 0.5;
-
-export const handOf = (value: number) => Math.min(1, Math.max(0, value));
 
 const made = (kind: ConverterKind): Converter => ({
     kind,
@@ -387,7 +381,6 @@ const made = (kind: ConverterKind): Converter => ({
     shape: UNSHAPED,
     bits: PLAIN_BITS,
     item: null,
-    hand: HAND,
     sources: { in: null, time: null },
 });
 
@@ -416,7 +409,6 @@ export type Conversion = {
     readonly converter: Converter;
     readonly driver: Driver | null;
     readonly items: readonly ConverterItem[];
-    readonly hand: boolean;
 };
 
 export type ConverterCommand =
@@ -424,7 +416,6 @@ export type ConverterCommand =
     | { readonly kind: 'shape'; readonly field: ShapeField; readonly value: number }
     | { readonly kind: 'bits'; readonly field: BitField; readonly value: number }
     | { readonly kind: 'item'; readonly item: string | null }
-    | { readonly kind: 'hand'; readonly value: number }
     | { readonly kind: 'source'; readonly param: ConverterParam; readonly source: string | null };
 
 const choosable = (kind: ConverterKind, choice: string) =>
@@ -445,13 +436,6 @@ export const reduceConverter = (converter: Converter, command: ConverterCommand)
             const bits = bitsWith(converter.bits, command.field, command.value);
 
             return sameBits(bits, converter.bits) ? converter : { ...converter, bits };
-        }
-        case 'hand': {
-            const hand = handOf(command.value);
-
-            return Number.isFinite(command.value) && hand !== converter.hand
-                ? { ...converter, hand }
-                : converter;
         }
         case 'item':
             return converter.item === command.item
@@ -506,7 +490,6 @@ export const parseConverter = (value: unknown): Converter | null => {
 
     const choice = field(value, 'choice');
     const item = field(value, 'item');
-    const hand = field(value, 'hand');
     const sources = field(value, 'sources');
     const source = (param: ConverterParam) => {
         const id =
@@ -536,7 +519,6 @@ export const parseConverter = (value: unknown): Converter | null => {
         shape: sameShape(shape, UNSHAPED) ? UNSHAPED : shape,
         bits: sameBits(bits, PLAIN_BITS) ? PLAIN_BITS : bits,
         item: typeof item === 'string' ? item : null,
-        hand: typeof hand === 'number' && Number.isFinite(hand) ? handOf(hand) : HAND,
         sources: { in: source('in'), time: source('time') },
     };
 };

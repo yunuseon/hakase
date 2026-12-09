@@ -8,7 +8,6 @@ import {
     shareReplay,
     startWith,
     switchMap,
-    withLatestFrom,
 } from 'rxjs/operators';
 import { variables } from '../appearance.ts';
 import { attachingOf, sameAimed, type Aimed } from '../attach.ts';
@@ -25,9 +24,6 @@ import { HksTerminal } from '../components/terminal/terminal.component.ts';
 import { HksNotice } from '../components/notice/notice.component.ts';
 import { HksCaption } from '../components/caption/caption.component.ts';
 import { HksSaidTip } from '../components/said-tip/said-tip.component.ts';
-import { HksPinDrag } from '../components/pin-drag/pin-drag.component.ts';
-import { chipText, type PinChip } from '../components/pin-drag/pin-drag.ts';
-import { pinDropOf } from '../model/stage.ts';
 import { hiddenTip, type TipView } from '../components/said-tip/said-tip.ts';
 import { partLines, windowWord } from '../spoken.ts';
 import { noticed, quiet } from '../components/notice/notice.ts';
@@ -123,10 +119,6 @@ export const mountChrome = () => {
     tip.slot = 'chrome';
     canvas.append(tip);
 
-    const pinDrag = new HksPinDrag();
-    pinDrag.slot = 'chrome';
-    canvas.append(pinDrag);
-
     const framing$ = combineLatest([
         viewport$,
         observeResize$(navigator).pipe(startWith(null)),
@@ -154,7 +146,6 @@ export const mountChrome = () => {
         notice,
         caption,
         tip,
-        pinDrag,
         framing$,
     };
 };
@@ -193,7 +184,6 @@ export const connectChrome$ = ({
     notice,
     caption,
     tip,
-    pinDrag,
     surfaces$,
     paletteOpen$,
     drawing$,
@@ -242,33 +232,6 @@ export const connectChrome$ = ({
                               x: pointed.x,
                               y: pointed.y,
                           };
-                }),
-            ),
-        ),
-        pinDrag.connect$(
-            pinDrag.drags$.pipe(
-                withLatestFrom(workspace$),
-                map(([drag, workspace]): PinChip | null => {
-                    const drop = pinDropOf(workspace.processes, drag);
-                    const from = workspace.processes.find(({ id }) => id === drag.from);
-                    const target =
-                        drop === null
-                            ? null
-                            : (namedWindows(workspace).find(({ id }) => id === drop.stage)?.name ??
-                              null);
-
-                    return drag.phase === 'move'
-                        ? {
-                              ...chipText(
-                                  drag.label,
-                                  target,
-                                  from?.program === 'output',
-                                  drag.over === drag.from,
-                              ),
-                              x: drag.x,
-                              y: drag.y,
-                          }
-                        : null;
                 }),
             ),
         ),

@@ -43,8 +43,6 @@ import { entriesOf } from '../timeline.ts';
 import { linesOfStep } from '../spoken.ts';
 import type { Spoken } from './spoken.graph.ts';
 import { chainsOf, sameChains } from '../why.ts';
-import { pinRowsOf, samePinRows } from '../model/stage.ts';
-import type { Section } from '../shared/properties.ts';
 import { listed } from '../workspace.ts';
 import { NONE_SEEN, type Levels, type Pace } from './levels.graph.ts';
 import type { Projections } from './projections.graph.ts';
@@ -95,8 +93,7 @@ type StoreKey =
     | 'box$'
     | 'image$'
     | 'linkedName$'
-    | 'chains$'
-    | 'pinned$';
+    | 'chains$';
 
 type Reads = Omit<Projections, 'ids$' | 'focusLinks$' | 'sketchLinks$'> &
     Pick<Timekeeping, 'timers$' | 'planIn' | 'playbackIn'> & {
@@ -107,13 +104,11 @@ type Reads = Omit<Projections, 'ids$' | 'focusLinks$' | 'sketchLinks$'> &
         readonly report$: Observable<Report>;
         readonly terminal$: (id: ProcessId) => Observable<TerminalView>;
         readonly console$: (id: ProcessId) => Observable<TerminalView>;
-        readonly surfaces$: Observable<ReadonlyMap<ProcessId, readonly Section[]>>;
     } & Pick<Spoken, 'heard$' | 'recorded$'>;
 
 export type Named = <T>(name: string, source: Observable<T>) => Observable<T>;
 
 export const scopedOf = ({
-    surfaces$,
     report$,
     terminal$,
     console$,
@@ -189,9 +184,8 @@ export const scopedOf = ({
     listening$,
     soloed$,
 }: Reads) => {
-    const storeNameIn = (stores: readonly StoreEntry[], id: StoreId) =>
+    const nameOf = (stores: readonly StoreEntry[]) => (id: StoreId) =>
         stores.find(entry => entry.id === id)?.name ?? (isProgramId(id) ? MAIN : id);
-    const nameOf = (stores: readonly StoreEntry[]) => (id: StoreId) => storeNameIn(stores, id);
     const mix$ = combineLatest([strips$, linked$, stores$]).pipe(
         switchMap(([strips, linked, stores]) =>
             strips.length === 0
@@ -608,17 +602,6 @@ export const scopedOf = ({
                         distinctUntilChanged(),
                     ),
                 ),
-            pinned$: pins =>
-                pins.length === 0
-                    ? of([])
-                    : combineLatest([workspace$, surfaces$]).pipe(
-                          map(([workspace, surfaces]) =>
-                              pinRowsOf(pins, workspace.processes, surfaces, id =>
-                                  storeNameIn(workspace.stores, id),
-                              ),
-                          ),
-                          distinctUntilChanged(samePinRows),
-                      ),
             chains$: named(
                 'chains',
                 combineLatest([store$, linked$, stores$]).pipe(

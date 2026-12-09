@@ -465,54 +465,6 @@ describe('opening a picture in an Output', () => {
         expect(run(history, [{ kind: 'undo' }]).present).toEqual(before.present);
     });
 
-    it('adds a macro under it, named and pinned, as one step', () => {
-        const once = run(history, [{ kind: 'macro', stage: output?.id ?? '' }]);
-        const twice = run(once, [{ kind: 'macro', stage: output?.id ?? '' }]);
-        const macros = twice.present.workspace.processes.filter(
-            ({ program }) => program === 'level-level',
-        );
-        const names = macros.map(
-            ({ store }) => twice.present.registry.stores.find(({ id }) => id === store)?.name,
-        );
-        const key = [...twice.present.settings.keys()].find(each =>
-            each.includes(output?.id ?? '-'),
-        );
-        const settings = twice.present.settings.get(key ?? '');
-
-        expect(names).toEqual(['Macro', 'Macro 2']);
-        expect(macros[0]?.frame.x).toBe(output?.frame.x);
-        expect(macros[1]?.frame.y).toBeGreaterThan(macros[0]?.frame.y ?? Infinity);
-        expect(settings?.kind === 'output' && settings.pins.map(({ part }) => part)).toEqual([
-            'hand',
-            'hand',
-        ]);
-        expect(labels(twice).slice(-2)).toEqual([
-            'Added a macro to the stage',
-            'Added a macro to the stage',
-        ]);
-        expect(run(once, [{ kind: 'undo' }]).present).toEqual(history.present);
-    });
-
-    it('pins a control to it, and takes it off, each a step', () => {
-        const pin = { store: sketch?.store ?? '', part: 'k1' };
-        const pinnedHistory = run(history, [
-            { kind: 'pin', stage: output?.id ?? '', pin, on: true },
-        ]);
-        const key = [...pinnedHistory.present.settings.keys()].find(each =>
-            each.includes(output?.id ?? '-'),
-        );
-        const settings = pinnedHistory.present.settings.get(key ?? '');
-
-        expect(settings?.kind === 'output' && settings.pins).toEqual([pin]);
-        expect(labels(pinnedHistory).at(-1)).toMatch(/^Pinned .*\.k1$/);
-        expect(
-            run(pinnedHistory, [{ kind: 'pin', stage: output?.id ?? '', pin, on: true }]).present,
-        ).toBe(pinnedHistory.present);
-        expect(
-            run(pinnedHistory, [{ kind: 'pin', stage: sketch?.id ?? '', pin, on: true }]).present,
-        ).toBe(pinnedHistory.present);
-    });
-
     it('leaves a window that makes no picture alone', () => {
         const timeline = before.present.workspace.processes.find(
             ({ program }) => program === 'timeline',

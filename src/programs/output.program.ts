@@ -1,4 +1,3 @@
-import { CONVERTERS } from '../converters.ts';
 import { declarations } from '../declarations.ts';
 import { asapScheduler, combineLatest, EMPTY, merge, of, type Observable } from 'rxjs';
 import {
@@ -12,7 +11,6 @@ import {
     share,
     shareReplay,
     startWith,
-    switchMap,
     takeUntil,
     withLatestFrom,
 } from 'rxjs/operators';
@@ -42,9 +40,6 @@ import { view$, type View } from '../engine/view.ts';
 import type { Program } from '../program.ts';
 import type { AppInput } from '../protocol.ts';
 import { asOutput } from '../settings.ts';
-import { pinChangeOf, pinSections, type Pin, type PinRow, type StageView } from '../model/stage.ts';
-import type { MenuGroup } from '../shared/menu.ts';
-import { ICONS } from '../shared/ui/icons.ts';
 
 export const shownOf =
     (empty: string) =>
@@ -52,35 +47,6 @@ export const shownOf =
         view.kind === 'frame'
             ? view
             : { kind: 'message', text: view.kind === 'empty' ? empty : view.message };
-
-const UNPIN = 'unpin:';
-
-const unpinMenu = (rows: readonly PinRow[]): MenuGroup[] =>
-    rows.length === 0
-        ? []
-        : [
-              {
-                  id: 'pins',
-                  items: rows.map((row, index) => ({
-                      id: `${UNPIN}${index}`,
-                      label: `Unpin ${row.name} · ${row.property?.label ?? row.pin.part}`,
-                      glyph: ICONS.close,
-                  })),
-              },
-          ];
-
-const MACRO = 'macro';
-
-const macroMenu: MenuGroup = {
-    id: 'macro',
-    items: [{ id: MACRO, label: 'Add a macro', glyph: CONVERTERS['level-level'].icon }],
-};
-
-const unpinOf = (rows: readonly PinRow[], id: string): Pin | null =>
-    id.startsWith(UNPIN) ? (rows[Number(id.slice(UNPIN.length))]?.pin ?? null) : null;
-
-const unlessExport = <T>(view: Observable<StageView>, source$: Observable<T>) =>
-    view.pipe(switchMap(shown => (shown === 'export' ? source$ : EMPTY)));
 
 // Large enough that rounding keeps the ratio: at 1 every aspect rounds to a square.
 const ASPECT_SIDE = 2160;
@@ -90,33 +56,20 @@ export const outputProgram = {
     size: { width: 480, height: 620 },
     minimum: { width: 220, height: 180 },
     launch: async () => {
-        const [
-            { HksImageView },
-            { HksFrameStrip },
-            { HksExportPanel },
-            { HksMenu },
-            { HksStage },
-            { HksProperties },
-        ] = await Promise.all([
-            import('../components/image-view/image-view.component.ts'),
-            import('../components/sketch/strip/frame-strip.component.ts'),
-            import('../components/sketch/export/export-panel.component.ts'),
-            import('../shared/ui/menu.component.ts'),
-            import('../components/stage/stage.component.ts'),
-            import('../shared/ui/properties.component.ts'),
-        ]);
+        const [{ HksImageView }, { HksFrameStrip }, { HksExportPanel }, { HksMenu }] =
+            await Promise.all([
+                import('../components/image-view/image-view.component.ts'),
+                import('../components/sketch/strip/frame-strip.component.ts'),
+                import('../components/sketch/export/export-panel.component.ts'),
+                import('../shared/ui/menu.component.ts'),
+            ]);
         const menu = new HksMenu();
         const view = new HksImageView();
-        const stage = new HksStage();
-        const pins = new HksProperties();
         const strip = new HksFrameStrip();
         const exporter = new HksExportPanel();
-        stage.slot = 'controls';
-        pins.slot = 'pins';
-        strip.slot = 'export';
-        exporter.slot = 'export';
-        stage.append(pins, strip, exporter);
-        view.append(stage);
+        strip.slot = 'controls';
+        exporter.slot = 'controls';
+        view.append(strip, exporter);
 
         return {
             element: view,
@@ -131,23 +84,10 @@ export const outputProgram = {
                     playing$,
                     aspect$,
                     previewSide$,
-                    listening$,
-                    pinned$,
                 },
                 self,
             ) => {
                 const settings$ = self.settings$.pipe(map(asOutput), distinctUntilChanged());
-                const stageView$ = settings$.pipe(
-                    map(settings => settings.view),
-                    distinctUntilChanged(),
-                    shareReplay({ bufferSize: 1, refCount: true }),
-                );
-                const rows$ = settings$.pipe(
-                    map(settings => settings.pins),
-                    distinctUntilChanged(),
-                    switchMap(pinned$),
-                    shareReplay({ bufferSize: 1, refCount: true }),
-                );
                 const exportSettings$ = settings$.pipe(
                     map(settings => settings.export),
                     distinctUntilChanged(),
@@ -251,52 +191,7 @@ export const outputProgram = {
                 );
 
                 return merge(
-                    stage
-                        .connect$(
-                            playing$,
-                            listening$,
-                            stageView$,
-                            rows$.pipe(map(rows => rows.length)),
-                        )
-                        .pipe(ignoreElements()),
-                    pins.connect$(rows$.pipe(map(pinSections))).pipe(ignoreElements()),
-                    pins.changes$.pipe(
-                        withLatestFrom(rows$),
-                        mergeMap(([change, rows]): AppInput[] => {
-                            const told = pinChangeOf(rows, change);
-
-                            return told === null ? [] : [{ kind: 'tell', ...told }];
-                        }),
-                    ),
-                    stage.toggles$.pipe(
-                        map((): AppInput => ({ kind: 'transport', command: 'toggle' })),
-                    ),
-                    stage.listens$.pipe(map((): AppInput => ({ kind: 'listen' }))),
-                    stage.views$.pipe(
-                        withLatestFrom(settings$),
-                        map(([stageView, settings]): AppInput => ({
-                            kind: 'settings',
-                            settings: { ...settings, view: stageView },
-                        })),
-                    ),
-                    menu
-                        .connect$(
-                            rows$.pipe(map(rows => [presentMenu, macroMenu, ...unpinMenu(rows)])),
-                            'picture actions',
-                        )
-                        .pipe(ignoreElements()),
-                    menu.picks$.pipe(
-                        withLatestFrom(rows$),
-                        mergeMap(([{ id }, rows]): AppInput[] => {
-                            const pin = unpinOf(rows, id);
-
-                            return id === MACRO
-                                ? [{ kind: 'macro' }]
-                                : pin === null
-                                  ? []
-                                  : [{ kind: 'unpin', pin }];
-                        }),
-                    ),
+                    menu.connect$(of([presentMenu]), 'picture actions').pipe(ignoreElements()),
                     view
                         .connect$(
                             view$(
@@ -322,15 +217,12 @@ export const outputProgram = {
                         .connect$(
                             layout$,
                             playhead$,
-                            unlessExport(
-                                stageView$,
-                                filmstrip$(
-                                    image$,
-                                    shape$.pipe(map(shape => ({ frame: null, shape }))),
-                                    duration$,
-                                    ratio$,
-                                    layout$,
-                                ),
+                            filmstrip$(
+                                image$,
+                                shape$.pipe(map(shape => ({ frame: null, shape }))),
+                                duration$,
+                                ratio$,
+                                layout$,
                             ),
                             merge(
                                 follow$,

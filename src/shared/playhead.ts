@@ -139,7 +139,6 @@ type ClocksAction =
           readonly looping: boolean;
           readonly ticks?: number;
           readonly day?: boolean;
-          readonly playing?: boolean;
       }
     | { readonly kind: 'keep'; readonly stores: ReadonlySet<string> }
     | { readonly kind: 'advance'; readonly ms: number }
@@ -195,7 +194,6 @@ export const reduceClocks = (clocks: Clocks, action: ClocksAction): Clocks => {
                       looping: action.looping,
                       ticks: clampedTicks(action.ticks ?? DEFAULT_TICKS),
                       day: action.day === true,
-                      playing: action.playing === true && action.day !== true,
                   });
         case 'keep': {
             const kept = new Map([...clocks].filter(([store]) => action.stores.has(store)));

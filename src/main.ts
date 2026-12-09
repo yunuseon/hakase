@@ -1,5 +1,5 @@
 import { defer, EMPTY, merge } from 'rxjs';
-import { mergeMap, share } from 'rxjs/operators';
+import { share } from 'rxjs/operators';
 import './styles.css';
 import { browserPorts } from './browser-ports.ts';
 import { chime$ } from './chime.ts';
@@ -21,7 +21,7 @@ import { navigationOf } from './graph/navigation.graph.ts';
 import { selectionOf } from './graph/selection.graph.ts';
 import { stateModeOf } from './graph/state-mode.graph.ts';
 import { previewsOf } from './graph/previews.graph.ts';
-import { windowsOf, type Told } from './graph/windows.graph.ts';
+import { windowsOf } from './graph/windows.graph.ts';
 import { soundOf } from './graph/sound.graph.ts';
 import { sound$ } from './sound.ts';
 import { workspaceActions$ } from './graph/workspace-actions.graph.ts';
@@ -86,7 +86,6 @@ const bootstrap = () => {
         report$: defer(() => diagnostics.report$),
         terminal$: terminal.terminal$,
         console$: terminal.console$,
-        surfaces$: terminal.surfaces$,
         heard$: spoken.heard$,
         recorded$: spoken.recorded$,
     });
@@ -96,14 +95,7 @@ const bootstrap = () => {
         ...selection,
         ...stateMode,
         scoped,
-        told$: merge(
-            terminal.terminalTold$,
-            inputs$.pipe(
-                mergeMap(({ input }): Told[] =>
-                    input.kind === 'tell' ? [{ to: input.to, change: input.change }] : [],
-                ),
-            ),
-        ),
+        told$: terminal.terminalTold$,
     });
     const diagnostics = diagnosticsOf(
         {
@@ -128,7 +120,6 @@ const bootstrap = () => {
         inputs$,
     }).pipe(share());
     const documentActions = documentActions$({
-        ...chrome,
         ...intents,
         ...core,
         ...selection,

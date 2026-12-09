@@ -112,7 +112,6 @@ export type ClockSeed = {
     readonly looping: boolean;
     readonly ticks?: number;
     readonly day?: boolean;
-    readonly playing?: boolean;
 };
 
 export const MAIN = 'Main';

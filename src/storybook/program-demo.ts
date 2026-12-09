@@ -394,13 +394,11 @@ export const programDemo = (
             converter: CONVERTER_DEFAULTS['schedule-level'],
             driver: timingCurve(demoAgenda, DEMO_DAY, CONVERTER_DEFAULTS['schedule-level'].choice),
             items: [],
-            hand: false,
         }),
         box$: of({ name: 'component', ticks: 16, inputs: [], outputs: [] }),
         linkedName$: () => of(null),
         codeScripts$: of([]),
         chains$: of(new Map<string, string>()),
-        pinned$: () => of([]),
         followedLevel$: input =>
             empty || input !== 'a'
                 ? of(null)

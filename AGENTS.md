@@ -5122,77 +5122,17 @@ it still draws it, since a picture is a recipe of its store. Gestures stay on
 a picture's own stage: an Output cannot know which stage of a chain a drag
 means, so a headless sketch is orbited by showing it again.
 
-## The stage
-
-**An Output is the stage a piece is played from.** Its controls are
-`hks-stage`: **Play** (its clock's toggle) and **Listen** (the one switch for
-every sound) beside the picture, the controls **pinned** to it from other
-windows, and the frame strip and export behind a second tab (`OutputSettings.view`,
-`stage` or `export`, view-only; the strip draws only while that tab shows). It
-is not a mode and nothing switches: a stage is a window like any other, there
-may be none or five, and zooming out from one is the backstage, the windows
-that make the piece lying around it.
-
-**A pin is a remote `set`.** It is plain data, `{ store, part }` (`Pin`,
-`model/stage.ts`), in the Output's settings, and it names a control the way
-`show` and `set` do: a `data-part` of a window's published surface. `pinned$`
-(`AppState`) resolves each pin to the first window on its state whose surface
-has that part (`pinRowsOf`), and the stage draws those very properties with
-`hks-properties` (`pinSections`, each id prefixed `pin<i>/`, the aside and span
-ids too, so two pins from different windows never meet), grouped under their
-state's name. A change goes back as a `tell` input (`pinChangeOf`), which
-`main.ts` routes into the target window's `told$` beside the terminal's, so it
-takes the exact path of that window's own control: its command, its label, its
-refusals and its undo; a driven control stays driven and says so on the stage
-too. Unlike a typed `set`, a tell raises nothing, or every pin would pull its
-window over the stage. A pin whose window is closed shows disabled until one
-opens.
-
-- **Pinning is a gesture**, `hks-pin-drag` (workspace chrome): a press on a
-  control's name (`.key`, which takes a grab cursor and no text selection) that
-  travels `DRAG_SLOP` starts a drag, a chip follows the pointer saying where the
-  drop would go, and a drop on an Output is one `pin` documents action
-  (`pinDropOf`). Dragging a pinned name off its stage unpins it
-  (`unpinDropOf`); the stage's ⋯ lists an Unpin for each as well. The press is
-  heard in the capture phase, since a slider or a window may claim its own.
-- **It can be said**: `pin <window>.<setting> <output>` and `unpin …`
-  (`pinSaid`), and History prints the same line for a pin made by hand.
-- **Pins travel with blueprints**: `placed` rewrites each pin's store to its
-  copy, as it does a window's bindings.
-
-**A piece with a stage arrives playing.** Placing a blueprint that holds an
-Output seeds its clocks `playing` (`ClockSeed.playing`, read once as the store
-first appears, so a reload still never starts anything) and flies the camera in
-close on its Output (a `stage` jump, `fitted` up to `MAX_ZOOM`) instead of
-framing the whole footprint.
-
-**A macro is a Shape with nothing plugged in.** A `level → level` converter
-whose `in` is unlinked reads its own hand-set value (`Converter.hand`, 0 to 1,
-the `hand` command), shown as a **value** slider while unplugged, and its shape
-still applies; plugged in, it reshapes what it reads as before. So one knob
-moving several controls needs no new kind of thing: link each control to the
-macro, or to a Shape that reads it with its own range (`shaping` in
-`starter-kit.ts`), as a modular synth's attenuator gives its own voltage when
-nothing is patched into it. `conversionIn` decides it from the link alone and
-says so in `Conversion.hand`, which is how the window knows to show the slider.
-**Add a macro** in an Output's ⋯ is one step (`macro`, `addMacro`): it opens a
-Shape under the stage (below any macro already there), names its state
-`Macro`, `Macro 2`…, and pins its value. A pin needs a window on its state to
-draw from, which is why a macro is opened rather than kept windowless. Life's
-**Chaos** is the worked example: one knob, read by three windowless Shapes, sets
-the board's feed, its starve (inverted) and its glow; `staged` stacks the
-windows it is told are `under` the stage there.
-
-**Every starter with a picture stands on a stage**, laid out by one rule:
-`staged` (`starter-kit.ts`) takes the Output out of a blueprint's windows (or
-makes one from a `feed` binding), stands it `STAGE` large to the right of
-everything else at the top row's height, gives it its pins and grows the
-blueprint's size to hold it. `STAGES` in `starters.ts` is the one table of
-which starters stand on one and what they pin, applied to the whole list, so a
-starter's own layout never names its stage. A pin should name a control played
-by hand: a driven one shows **follows** on the stage and cannot be moved there,
-which reads as broken. Bass house and Groovebox make no picture and have no
-stage; `starters.test.ts` holds the rest to it.
+**A stage was built and dropped.** An Output became the place a piece is played
+from: play and Listen beside the picture, controls of other windows **pinned**
+under it (dragged there by their name, a remote `set`), every picture starter
+re-laid around one, and **macros**, a Shape with nothing plugged in read as a
+hand-set knob, linked out through windowless Shapes. It worked, and it read
+badly: a pin was a second kind of connection beside the wire, drawn nowhere, so
+the stage needed explaining, and the macro's real wires ran through states with
+no window, so state mode showed Chaos connected to nothing. hakase's one rule
+is that things connect by wires you can see; a way to play a piece from one
+place has to keep it, so any second try starts from visible windows and
+ordinary wires, not a reference that only looks like a control.
 
 **Every control belongs to exactly one group, and a group resets as a whole.**
 `GROUPS` is the closed list, `resetGroup(panel, group)` the pure reset, and a

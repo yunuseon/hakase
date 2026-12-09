@@ -22,14 +22,6 @@ apply unchanged; a script never touches the app itself.
    key stays behind a loopback endpoint on the dev server. Done looks like
    "make the canon calmer" proposing a script that does it.
 
-## The stage, further
-
-Decided with the stage (see "The stage" in AGENTS.md), in this order:
-
-1. **Variations.** From a stage, a grid of nudged siblings of the piece (its
-   pinned values, a formula, a rule), each a preview; picking one applies it
-   as one step. Done when nine Life variations can be compared and one kept.
-
 ## Tooling
 
 **TypeScript 7, once typescript-eslint takes it.** TypeScript 7 is out, but

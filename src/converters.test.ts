@@ -411,16 +411,3 @@ describe('a picture converter', () => {
         expect(converterTitle('picture-level')).toBe('picture → level');
     });
 });
-
-describe('a Shape with nothing plugged in', () => {
-    it('keeps a hand-set value between 0 and 1, saved with it', () => {
-        const shape = CONVERTER_DEFAULTS['level-level'];
-        const set = reduceConverter(shape, { kind: 'hand', value: 1.4 });
-
-        expect(set.hand).toBe(1);
-        expect(reduceConverter(set, { kind: 'hand', value: 1 })).toBe(set);
-        expect(reduceConverter(set, { kind: 'hand', value: Number.NaN })).toBe(set);
-        expect(parseConverter(JSON.parse(JSON.stringify(set)))?.hand).toBe(1);
-        expect(parseConverter({ kind: 'level-level' })?.hand).toBe(shape.hand);
-    });
-});

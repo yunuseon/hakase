@@ -8,8 +8,7 @@ import type { Size } from './layout/frame.ts';
 import type { Bindings } from './inputs.ts';
 import type { Blueprint, BlueprintWindow } from './blueprints.ts';
 import type { ProgramId } from './protocol.ts';
-import { defaultOutput, type Settings } from './settings.ts';
-import type { Pin } from './model/stage.ts';
+import type { Settings } from './settings.ts';
 import type { StoreEntry, StoreId } from './stores.ts';
 
 export const playing = (store: StoreId) => ({ playback: { kind: 'playback', store } }) as const;
@@ -117,12 +116,6 @@ export const mode = (line: StoreId, low: number, high: number): Converter => ({
     sources: { in: line, time: null },
 });
 
-export const shaping = (source: StoreId, shape: Partial<Shape>): Converter => ({
-    ...CONVERTER_DEFAULTS['level-level'],
-    shape: { ...UNSHAPED, ...shape },
-    sources: { in: source, time: null },
-});
-
 export const bits = (marks: string): readonly Bit[] =>
     [...marks].map(mark => (mark === '1' ? 1 : 0));
 
@@ -147,51 +140,3 @@ export const gate = (
     sources: { ...GATE_DEFAULTS[kind].sources, ...sources },
     ...rest,
 });
-
-export const STAGE = { width: 552, height: 860 } as const;
-
-const GAP = 16;
-const MARGIN = 24;
-
-export const staged = <B extends Blueprint>(
-    blueprint: B,
-    pins: readonly Pin[],
-    feed: Bindings = {},
-    under: readonly string[] = [],
-): B => {
-    const existing = blueprint.windows.find(({ program }) => program === 'output');
-    const rest = blueprint.windows.filter(
-        window => window !== existing && !under.includes(window.id),
-    );
-    const x =
-        Math.max(...rest.map(({ frame, measured }) => frame.x + (measured?.width ?? frame.width))) +
-        GAP;
-    const y = Math.min(...rest.map(({ frame }) => frame.y));
-    const stage = opened(
-        existing?.id ?? 'stage',
-        'output',
-        existing?.store ?? 'output',
-        { x, y, ...STAGE },
-        existing?.follows ?? feed,
-        { ...defaultOutput, pins },
-    );
-
-    const stacked = blueprint.windows
-        .filter(window => under.includes(window.id))
-        .reduce<{ readonly windows: readonly BlueprintWindow[]; readonly top: number }>(
-            ({ windows, top }, window) => ({
-                windows: [...windows, { ...window, frame: { ...window.frame, x, y: top } }],
-                top: top + window.frame.height + GAP,
-            }),
-            { windows: [], top: y + STAGE.height + GAP },
-        );
-
-    return {
-        ...blueprint,
-        windows: [...rest, stage, ...stacked.windows],
-        size: {
-            width: x + STAGE.width + MARGIN,
-            height: Math.max(blueprint.size.height, stacked.top - GAP + MARGIN),
-        },
-    };
-};

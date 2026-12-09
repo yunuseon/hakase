@@ -248,15 +248,6 @@ export const actionLines = (
     switch (action.kind) {
         case 'workspace':
             return workspaceLines(action.action, was, is);
-        case 'pin': {
-            const source = was.processes.find(({ store }) => store === action.pin.store);
-            const window = source === undefined ? undefined : windowWord(was, source.id);
-            const stage = windowWord(was, action.stage);
-
-            return window === undefined || stage === undefined
-                ? []
-                : [`${action.on ? 'pin' : 'unpin'} ${window}.${action.pin.part} ${stage}`];
-        }
         case 'link':
             return [
                 `link ${storeWord(was, action.store)}.${action.param} ${

@@ -143,8 +143,7 @@ import {
 import { attached } from './attach.ts';
 import { reduceLibrary, type FormulaId, type Library, type LibraryCommand } from './library.ts';
 import type { ProcessId, Written } from './protocol.ts';
-import { asOutput, viewOnly, type Settings } from './settings.ts';
-import { pinned, unpinned, type Pin } from './model/stage.ts';
+import { viewOnly, type Settings } from './settings.ts';
 import {
     closesLoop,
     defaultSignal,
@@ -157,7 +156,6 @@ import {
 } from './shared/signal.ts';
 import {
     reduceRegistry,
-    settingsKey,
     storeEvent,
     type Registry,
     type StoreCommand,
@@ -273,13 +271,6 @@ export type DocumentAction =
     | { readonly kind: 'unbox'; readonly id: ProcessId }
     | { readonly kind: 'as-shader'; readonly id: ProcessId; readonly minimum: Size }
     | { readonly kind: 'open-output'; readonly id: ProcessId; readonly size: Size }
-    | { readonly kind: 'macro'; readonly stage: ProcessId }
-    | {
-          readonly kind: 'pin';
-          readonly stage: ProcessId;
-          readonly pin: Pin;
-          readonly on: boolean;
-      }
     | {
           readonly kind: 'shared-script';
           readonly launch: Extract<WorkspaceAction, { readonly kind: 'launch' }>;
@@ -870,87 +861,6 @@ const openOutput = (
     return fed === placed ? documents : clocked;
 };
 
-const MACRO = /^Macro( \d+)?$/;
-
-const addMacro = (
-    inputsFor: InputsFor,
-    documents: Documents,
-    id: ProcessId,
-    seq: number,
-): Documents => {
-    const stage = documents.workspace.processes.find(process => process.id === id);
-
-    if (stage === undefined || stage.program !== 'output') {
-        return documents;
-    }
-
-    const reduce = reduceDocuments(inputsFor);
-    const { size } = CONVERTERS['level-level'];
-    const opened = reduce(
-        documents,
-        {
-            kind: 'workspace',
-            action: {
-                kind: 'launch',
-                program: 'level-level',
-                size,
-                viewport: { width: size.width * 2, height: size.height * 2 },
-            },
-        },
-        seq,
-    );
-    const macro = opened.workspace.processes.at(-1);
-
-    if (opened === documents || macro === undefined || macro.program !== 'level-level') {
-        return documents;
-    }
-
-    const below = documents.workspace.processes
-        .filter(({ frame }) => frame.x === stage.frame.x && frame.y >= stage.frame.y)
-        .map(({ frame, measured }) => frame.y + (measured?.height ?? frame.height));
-    const taken = documents.registry.stores.filter(({ name }) => MACRO.test(name)).length;
-    const placed: Documents = {
-        ...opened,
-        workspace: {
-            ...opened.workspace,
-            processes: opened.workspace.processes.map(process =>
-                process.id === macro.id
-                    ? {
-                          ...process,
-                          frame: {
-                              x: stage.frame.x,
-                              y: Math.max(...below) + MACRO_GAP,
-                              z: 0,
-                              ...size,
-                          },
-                          measured: size,
-                      }
-                    : process,
-            ),
-        },
-    };
-    const named = reduce(
-        placed,
-        {
-            kind: 'stores',
-            command: {
-                kind: 'rename',
-                store: macro.store,
-                name: taken === 0 ? 'Macro' : `Macro ${taken + 1}`,
-            },
-        },
-        seq,
-    );
-
-    return reduce(
-        named,
-        { kind: 'pin', stage: stage.id, pin: { store: macro.store, part: 'hand' }, on: true },
-        seq,
-    );
-};
-
-const MACRO_GAP = 16;
-
 const bindingsOf = (follows: Bindings): [string, Follow][] => Object.entries(follows);
 
 const asShader = (
@@ -1484,26 +1394,6 @@ const reduceDocuments =
                 return asShader(inputsFor, documents, action.id, action.minimum, seq);
             case 'open-output':
                 return openOutput(inputsFor, documents, action.id, action.size, seq);
-            case 'macro':
-                return addMacro(inputsFor, documents, action.stage, seq);
-            case 'pin': {
-                const stage = documents.workspace.processes.find(({ id }) => id === action.stage);
-
-                if (stage === undefined || stage.program !== 'output') {
-                    return documents;
-                }
-
-                const key = settingsKey(stage.program, stage.store, stage.id);
-                const before = asOutput(documents.settings.get(key));
-                const pins = (action.on ? pinned : unpinned)(before.pins, action.pin);
-
-                return pins === before.pins
-                    ? documents
-                    : {
-                          ...documents,
-                          settings: new Map(documents.settings).set(key, { ...before, pins }),
-                      };
-            }
             case 'library': {
                 const library = reduceLibrary(documents.library, action.command);
 
@@ -1658,8 +1548,6 @@ export const stepOfDocument = (action: DocumentAction, before: Documents): StepK
         case 'unbox':
         case 'as-shader':
         case 'open-output':
-        case 'macro':
-        case 'pin':
         case 'shared-script':
             return { key: action.kind, joins: false };
         case 'blueprints':
@@ -1790,10 +1678,6 @@ const labelOfDocument = (action: DocumentAction, before: Documents): string => {
             return `Made a component of ${action.ids.length} programs`;
         case 'shared-script':
             return 'Opened a shared script';
-        case 'pin':
-            return `${action.on ? 'Pinned' : 'Unpinned'} ${storeName(before.registry, action.pin.store)}.${action.pin.part}`;
-        case 'macro':
-            return 'Added a macro to the stage';
         case 'open-output':
             return `Opened ${storeName(before.registry, before.workspace.processes.find(({ id }) => id === action.id)?.store ?? '')} in an Output`;
         case 'as-shader':

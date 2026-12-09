@@ -471,31 +471,3 @@ describe('starter blueprints', () => {
         ).toBe(true);
     });
 });
-
-describe('stages', () => {
-    const picturing = STARTERS.filter(
-        ({ kind, medium, windows }) =>
-            kind === 'create' &&
-            (medium !== 'sound' || windows.some(({ program }) => program === 'output')),
-    );
-
-    it('stands every picture starter on a stage of its own, with pins and only its macros under it', () => {
-        expect(picturing.length).toBeGreaterThan(10);
-        for (const { name, windows, size } of picturing) {
-            const stage = windows.find(({ program }) => program === 'output');
-            const frame = stage?.frame;
-            const settings = stage?.settings;
-
-            expect(frame, name).toBeDefined();
-            expect(frame?.width, name).toBeGreaterThanOrEqual(552);
-            expect(settings?.kind === 'output' && settings.pins.length > 0, name).toBe(true);
-            expect((frame?.x ?? 0) + (frame?.width ?? 0), name).toBeLessThanOrEqual(size.width);
-            for (const other of windows.filter(window => window !== stage)) {
-                const beside = other.frame.x + other.frame.width < (frame?.x ?? 0);
-                const under = other.frame.y > (frame?.y ?? 0) + (frame?.height ?? 0);
-
-                expect(beside || under, `${name}: ${other.id}`).toBe(true);
-            }
-        }
-    });
-});

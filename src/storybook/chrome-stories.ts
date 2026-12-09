@@ -34,12 +34,6 @@ import { HksTerminal } from '../components/terminal/terminal.component.ts';
 import { HksNotice } from '../components/notice/notice.component.ts';
 import { HksSaidTip } from '../components/said-tip/said-tip.component.ts';
 import type { TipView } from '../components/said-tip/said-tip.ts';
-import { HksPinDrag } from '../components/pin-drag/pin-drag.component.ts';
-import { chipText, type PinChip } from '../components/pin-drag/pin-drag.ts';
-import { HksStage } from '../components/stage/stage.component.ts';
-import { HksProperties } from '../shared/ui/properties.component.ts';
-import { pinSections, type PinRow } from '../model/stage.ts';
-import type { StageView } from '../model/stage.ts';
 import { HksCaption } from '../components/caption/caption.component.ts';
 import type { NoticeView } from '../components/notice/notice.ts';
 import { NOTICE_MS } from '../notices.ts';
@@ -663,119 +657,6 @@ export const chromeStories: readonly Story[] = [
                     ),
                 ),
                 events$: EMPTY,
-            };
-        },
-    },
-    {
-        id: 'pin-drag',
-        title: 'Pinning a control',
-        group: 'Workspace',
-        description:
-            "Drag a control's name out of any window onto an Output and it is pinned there, to play the piece from its stage; drag a pinned name off the stage to let it go. The chip says where the drop would go. Here it cycles through its states.",
-        elements: ['hks-pin-drag'],
-        variants: normal,
-        controls: [],
-        defaults,
-        height: 160,
-        action: null,
-        code: 'const pins = new HksPinDrag();\nconst lifetime$ = pins.connect$(chip$); // from pins.drags$ and the workspace\nconst drops$ = pins.drags$; // a drop on an Output is a pin action',
-        create: () => {
-            const element = new HksPinDrag();
-            const chips: readonly PinChip[] = [
-                { ...chipText('glow', null, false, false), x: 24, y: 24 },
-                { ...chipText('glow', 'output 1', false, false), x: 24, y: 24 },
-                { ...chipText('glow', null, true, false), x: 24, y: 24 },
-            ];
-
-            return {
-                element,
-                run$: element.connect$(
-                    timer(0, 1600).pipe(map(index => chips[index % chips.length] ?? null)),
-                ),
-                events$: element.drags$.pipe(map(drag => recorded(drag.phase, drag))),
-            };
-        },
-    },
-    {
-        id: 'stage',
-        title: 'Stage',
-        group: 'Workspace',
-        description:
-            "An Output's controls: play and Listen for its clock and every sound, the controls pinned from other windows, and the frame strip and export behind a second tab. A pin is drawn from its window's own surface, and a change to it is that window's change.",
-        elements: ['hks-stage'],
-        variants: [
-            { id: 'pinned', title: 'Pinned' },
-            { id: 'empty', title: 'Nothing pinned' },
-        ],
-        controls: [],
-        defaults,
-        height: 260,
-        action: null,
-        code: 'const stage = new HksStage();\nconst lifetime$ = stage.connect$(playing$, listening$, view$, pinned$);\nconst asks$ = merge(stage.toggles$, stage.listens$, stage.views$);',
-        create: ({ variant }) => {
-            const element = new HksStage();
-            const pins = new HksProperties();
-            pins.slot = 'pins';
-            element.append(pins);
-            const rows: readonly PinRow[] =
-                variant === 'empty'
-                    ? []
-                    : [
-                          {
-                              pin: { store: 'cells', part: 'feed' },
-                              window: 'life-1',
-                              name: 'Cells',
-                              property: {
-                                  kind: 'range',
-                                  id: 'feed',
-                                  label: 'feed',
-                                  value: 0.4,
-                                  min: 0,
-                                  max: 1,
-                                  step: 0.01,
-                                  text: '0.40',
-                              },
-                          },
-                          {
-                              pin: { store: 'glow', part: 'knob.k2' },
-                              window: 'shader-2',
-                              name: 'Glow',
-                              property: {
-                                  kind: 'range',
-                                  id: 'knob.k2',
-                                  label: 'strength',
-                                  value: 0.55,
-                                  min: 0,
-                                  max: 1,
-                                  step: 0.01,
-                                  text: '0.55',
-                              },
-                          },
-                      ];
-
-            return {
-                element,
-                run$: merge(
-                    element.connect$(
-                        element.toggles$.pipe(
-                            scan(playing => !playing, false),
-                            startWith(false),
-                        ),
-                        element.listens$.pipe(
-                            scan(on => !on, false),
-                            startWith(false),
-                        ),
-                        element.views$.pipe(startWith<StageView>('stage')),
-                        of(rows.length),
-                    ),
-                    pins.connect$(of(pinSections(rows))),
-                ),
-                events$: merge(
-                    element.toggles$.pipe(map(() => recorded('toggle', 'play'))),
-                    element.listens$.pipe(map(() => recorded('listen', 'toggled'))),
-                    element.views$.pipe(map(view => recorded('view', view))),
-                    pins.changes$.pipe(map(change => recorded('pin', change))),
-                ),
             };
         },
     },

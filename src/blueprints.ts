@@ -384,12 +384,7 @@ export const placed = (
     const settled = (settings: Settings): Settings =>
         settings.kind === 'sketch' || settings.kind === 'formula'
             ? { ...settings, formula: formulas.ids.get(settings.formula) ?? settings.formula }
-            : settings.kind === 'output'
-              ? {
-                    ...settings,
-                    pins: settings.pins.map(pin => ({ ...pin, store: storeOf(pin.store) })),
-                }
-              : settings;
+            : settings;
     const settings = blueprint.windows.flatMap(({ id, program, store, settings: saved }) =>
         saved === null
             ? []
@@ -412,8 +407,6 @@ export const placed = (
                   ...entries.map(([id, value]): [StoreId, V] => [storeOf(id), relink(value)]),
               ]);
     const { held } = blueprint;
-    // A piece with a stage arrives playing: what it is for is seen and heard at once.
-    const staged = blueprint.windows.some(({ program }) => program === 'output');
 
     return {
         ...documents,
@@ -447,10 +440,6 @@ export const placed = (
                             name: entry.name === MAIN ? blueprint.name : entry.name,
                             // Stores hidden in a component have no window to keep them, so a stage's own flag is kept.
                             kept: entry.kept || HOLDING[entry.program]?.sharing !== 'private',
-                            clock:
-                                entry.clock !== null && staged
-                                    ? { ...entry.clock, playing: true }
-                                    : entry.clock,
                         })),
                     ],
                 ),

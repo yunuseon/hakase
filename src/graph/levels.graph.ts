@@ -555,11 +555,7 @@ export const levelsOf = ({
             ),
         );
 
-    type Read = {
-        readonly driver: Driver | null;
-        readonly items: readonly ConverterItem[];
-        readonly hand?: true;
-    };
+    type Read = { readonly driver: Driver | null; readonly items: readonly ConverterItem[] };
     const LOCAL = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
     const pickedIn = (store: StoreId, { kind, choice, item }: Converter): Observable<Read> =>
@@ -644,30 +640,13 @@ export const levelsOf = ({
             switchMap(converter =>
                 (PICKED.includes(converter.kind)
                     ? pickedIn(store, converter)
-                    : converter.kind === 'level-level'
-                      ? linkIn(store, 'in').pipe(
-                            map(binding => binding === null),
-                            distinctUntilChanged(),
-                            switchMap(unplugged =>
-                                unplugged
-                                    ? of<Read>({
-                                          driver: { samples: Float32Array.of(converter.hand) },
-                                          items: [],
-                                          hand: true,
-                                      })
-                                    : readingIn(store, converter, pace$, seen).pipe(
-                                          map((driver): Read => ({ driver, items: [] })),
-                                      ),
-                            ),
-                        )
-                      : readingIn(store, converter, pace$, seen).pipe(
-                            map((driver): Read => ({ driver, items: [] })),
-                        )
+                    : readingIn(store, converter, pace$, seen).pipe(
+                          map((driver): Read => ({ driver, items: [] })),
+                      )
                 ).pipe(
-                    map(({ driver, items, hand }) => ({
+                    map(({ driver, items }) => ({
                         converter,
                         items,
-                        hand: hand === true,
                         driver:
                             driver === null
                                 ? null

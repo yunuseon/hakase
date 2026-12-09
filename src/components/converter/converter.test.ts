@@ -36,7 +36,6 @@ describe('a converter view', () => {
             shape: null,
             bits: { invert: false, hold: 0, threshold: 0.5, band: 0 },
             thresholded: true,
-            hand: null,
         };
         const plain = converterSections(base);
         const picked = converterSections({ ...base, items: [{ id: 'x', title: 'X' }], item: 'x' });
@@ -44,9 +43,6 @@ describe('a converter view', () => {
         expect(plain.map(({ id }) => id)).toEqual(['reading', 'bits']);
         expect(plain[0]?.properties.map(({ id }) => id)).toEqual(['reading']);
         expect(picked[0]?.properties.map(({ id }) => id)).toEqual(['item', 'reading']);
-        expect(
-            converterSections({ ...base, hand: 0.3 })[0]?.properties.map(({ id }) => id),
-        ).toEqual(['hand', 'reading']);
         expect(plain[1]?.properties.map(({ id }) => id)).toEqual([
             'bits.threshold',
             'bits.band',

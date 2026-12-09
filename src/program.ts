@@ -1,4 +1,3 @@
-import type { Pin, PinRow } from './model/stage.ts';
 import type { Report } from './diagnostics.ts';
 import type { Sound } from './mix.ts';
 import type { WireStyle } from './shared/connections.ts';
@@ -130,8 +129,6 @@ export type AppState = {
     readonly linkedName$: (param: string) => Observable<string | null>;
     readonly codeScripts$: Observable<readonly CodeScript[]>;
     readonly chains$: Observable<ReadonlyMap<string, string>>;
-    // The rows themselves, from the windows that show them: a pin changes what its window changes.
-    readonly pinned$: (pins: readonly Pin[]) => Observable<readonly PinRow[]>;
     // One stream, not a wave beside a name: a rebind changes both, and two would fire twice.
     readonly followedLevel$: (input: string) => Observable<FollowedLevel | null>;
     readonly bookmarks$: Observable<Bookmarks>;

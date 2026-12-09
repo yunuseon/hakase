@@ -103,12 +103,6 @@
     color: var(--muted);
 }
 
-/* A control's name is its handle: dragged onto an Output, it pins there. */
-.row:not([data-kind='action']) > .key {
-    cursor: grab;
-    user-select: none;
-}
-
 .row:is([data-kind='choice'], [data-kind='span'], [data-kind='text']) > :not(.key),
 .row[data-kind='number'] > input:last-child,
 .row:is([data-kind='toggle'], [data-kind='colour']) > input {
