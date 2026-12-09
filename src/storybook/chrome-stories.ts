@@ -292,6 +292,7 @@ export const chromeStories: readonly Story[] = [
                                     x: 280,
                                     y: 205,
                                     vertical: true,
+                                    side: 'right',
                                     linked,
                                     z: 5,
                                 },

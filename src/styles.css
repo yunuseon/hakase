@@ -152,6 +152,18 @@ body {
     initial-value: 1;
 }
 
+@property --stretch-x {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 1;
+}
+
+@property --stretch-y {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 1;
+}
+
 @property --ui-fade-top {
     syntax: '<length>';
     inherits: false;

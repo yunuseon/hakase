@@ -16,7 +16,9 @@ import {
 } from '../../lib/lit.ts';
 import {
     animationFrameScheduler,
+    asapScheduler,
     combineLatest,
+    concat,
     defer,
     EMPTY,
     merge,
@@ -39,11 +41,15 @@ import {
     finalize,
     observeOn,
     tap,
+    withLatestFrom,
 } from 'rxjs/operators';
 import { requireChild, requireElement, styleSheet, visibleViewport } from '../../lib/dom.ts';
 import { fromDocumentEvent$, fromElementEvent$, observeResize$ } from '../../lib/rx.ts';
 import { pointerDelta$, pointerGesture$ } from '../../shared/drag.ts';
 import { reduceWobble, STILL, type Wobble, type WobbleInput } from './wobble.ts';
+import { reduceStretch, SLACK, type Stretch, type StretchInput } from './stretch.ts';
+import type { Phase } from '../../shared/phase.ts';
+import type { Side } from '../../layout/seams.ts';
 import {
     RESIZE_EDGES,
     FOLDED,
@@ -60,8 +66,10 @@ import {
 import css from './window.css?inline';
 
 const REST_MS = 90;
+const SPRING_MS = 600;
 // Inside the transform, after the translate: an individual rotate would turn about the canvas origin, not the grab.
-const SWING = 'rotate(calc(var(--tilt) * var(--wobble, 1))) scale(var(--lift))';
+const SWING =
+    'rotate(calc(var(--tilt) * var(--wobble, 1))) scale(calc(var(--lift) * (1 + (var(--stretch-x) - 1) * var(--wobble, 1))), calc(var(--lift) * (1 + (var(--stretch-y) - 1) * var(--wobble, 1))))';
 
 const sheet = styleSheet(css);
 
@@ -450,6 +458,14 @@ export class HksWindow extends HTMLElement {
     readonly gestures$: Observable<WindowGesture>;
     readonly selectionToggles$: Observable<void>;
     readonly hovers$: Observable<boolean>;
+    readonly shakes$: Observable<void>;
+    private readonly wobbles$: Observable<Wobble>;
+    private readonly pulls$: Observable<{
+        readonly phase: Phase;
+        readonly edge: ResizeEdge;
+        readonly x: number;
+        readonly y: number;
+    }>;
 
     private readonly name: HTMLElement;
     private readonly glyph: HTMLElement;
@@ -678,6 +694,58 @@ export class HksWindow extends HTMLElement {
             map(() => undefined),
         );
 
+        const swings$ = pointerGesture$(
+            requireChild(shadow, '.title'),
+            event => !event.shiftKey,
+        ).pipe(
+            map(({ phase, event }): WobbleInput => {
+                if (phase === 'release') {
+                    return { kind: 'release' };
+                }
+                if (phase === 'move') {
+                    return { kind: 'move', x: event.clientX, at: event.timeStamp };
+                }
+                const box = this.getBoundingClientRect();
+
+                return {
+                    kind: 'grab',
+                    x: event.clientX,
+                    at: event.timeStamp,
+                    offset: event.clientX - box.left,
+                    width: box.width,
+                };
+            }),
+            share(),
+        );
+        this.wobbles$ = merge(
+            swings$,
+            swings$.pipe(
+                filter(({ kind }) => kind === 'move'),
+                switchMap(() => timer(REST_MS).pipe(map((): WobbleInput => ({ kind: 'rest' })))),
+            ),
+        ).pipe(scan(reduceWobble, STILL), share());
+        this.shakes$ = this.wobbles$.pipe(
+            map(({ shaken }) => shaken),
+            distinctUntilChanged(),
+            filter(shaken => shaken),
+            map(() => undefined),
+        );
+        this.pulls$ = merge(
+            ...RESIZE_EDGES.map(edge =>
+                pointerGesture$(
+                    requireChild(shadow, `.handle--${edge}`),
+                    event => !event.shiftKey,
+                ).pipe(
+                    map(({ phase, event }) => ({
+                        phase,
+                        edge,
+                        x: event.clientX,
+                        y: event.clientY,
+                    })),
+                ),
+            ),
+        ).pipe(share());
+
         const resize = (edge: ResizeEdge) =>
             pointerDelta$(requireChild(shadow, `.handle--${edge}`), event => !event.shiftKey).pipe(
                 map(({ dx, dy }): WindowGesture => ({ kind: 'resize', edge, dx, dy })),
@@ -841,7 +909,7 @@ export class HksWindow extends HTMLElement {
                           ),
                       ),
                       // A detached/hidden surface may never dispatch animationend.
-                      timer(200),
+                      timer(360),
                   ).pipe(
                       take(1),
                       map(() => undefined),
@@ -860,6 +928,7 @@ export class HksWindow extends HTMLElement {
         programs$: Observable<readonly SwitchGroup[] | null> = of(null),
         follows$: Observable<readonly FollowGroup[] | null> = of(null),
         manage$: Observable<boolean> = EMPTY,
+        meets$: Observable<Side> = EMPTY,
     ): Observable<void> {
         const shadow = this.shadow;
         const chip = requireChild(shadow, '.store');
@@ -887,42 +956,69 @@ export class HksWindow extends HTMLElement {
         ]).pipe(share());
 
         const drawer = requireElement(shadow, 'slot[name="console"]', HTMLSlotElement);
-        const title = requireChild(shadow, '.title');
-        const swings$ = pointerGesture$(title, event => !event.shiftKey).pipe(
-            map(({ phase, event }): WobbleInput => {
-                if (phase === 'release') {
-                    return { kind: 'release' };
-                }
-                if (phase === 'move') {
-                    return { kind: 'move', x: event.clientX, at: event.timeStamp };
-                }
-                const box = this.getBoundingClientRect();
-
-                return {
-                    kind: 'grab',
-                    x: event.clientX,
-                    at: event.timeStamp,
-                    offset: event.clientX - box.left,
-                    width: box.width,
-                };
-            }),
-            share(),
-        );
         const sameWobble = (a: Wobble, b: Wobble) =>
             a.held === b.held && a.tilt === b.tilt && a.origin === b.origin;
+        const sameStretch = (a: Stretch, b: Stretch) =>
+            a.x === b.x && a.y === b.y && a.origin === b.origin && a.grabbed === b.grabbed;
+        const frame$ = view$.pipe(map(({ frame }) => frame));
+        const zoomOf = () =>
+            Number(getComputedStyle(this).getPropertyValue('--workspace-zoom')) || 1;
 
         return merge(
             this.rendering.lifetime$,
-            merge(
-                swings$,
-                swings$.pipe(
-                    filter(({ kind }) => kind === 'move'),
-                    switchMap(() =>
-                        timer(REST_MS).pipe(map((): WobbleInput => ({ kind: 'rest' }))),
+            this.pulls$.pipe(
+                // After the fold: the frame read must be the one this very pull made.
+                observeOn(asapScheduler),
+                withLatestFrom(frame$),
+                mergeMap(([{ phase, edge, x, y }, frame]): Observable<StretchInput> =>
+                    phase === 'grab'
+                        ? of({ kind: 'grab', edge, x, y, frame })
+                        : phase === 'move'
+                          ? of({ kind: 'move', x, y, frame, zoom: zoomOf() })
+                          : concat(
+                                of<StretchInput>({ kind: 'release' }),
+                                timer(SPRING_MS).pipe(map((): StretchInput => ({ kind: 'clear' }))),
+                            ),
+                ),
+                scan(reduceStretch, SLACK),
+                distinctUntilChanged(sameStretch),
+                tap(({ x, y, origin, grabbed }) => {
+                    this.toggleAttribute('data-pulled', grabbed !== null);
+                    this.style.setProperty('--stretch-x', x.toFixed(4));
+                    this.style.setProperty('--stretch-y', y.toFixed(4));
+                    if (origin === null) {
+                        this.style.removeProperty('--stretch-origin');
+                    } else {
+                        this.style.setProperty('--stretch-origin', origin);
+                    }
+                }),
+                ignoreElements(),
+            ),
+            meets$.pipe(
+                switchMap(side =>
+                    concat(
+                        of(side),
+                        race(
+                            fromElementEvent$(this, 'animationend').pipe(
+                                filter(({ animationName }) => animationName === 'bump'),
+                            ),
+                            timer(SPRING_MS),
+                        ).pipe(
+                            take(1),
+                            map(() => null),
+                        ),
                     ),
                 ),
-            ).pipe(
-                scan(reduceWobble, STILL),
+                tap(side => {
+                    if (side === null) {
+                        this.removeAttribute('data-bump');
+                    } else {
+                        this.setAttribute('data-bump', side);
+                    }
+                }),
+                ignoreElements(),
+            ),
+            this.wobbles$.pipe(
                 distinctUntilChanged(sameWobble),
                 tap(({ held, tilt, origin }) => {
                     this.toggleAttribute('data-held', held);

@@ -1,3 +1,4 @@
+import { meetingsOf, sameSeams } from '../layout/seams.ts';
 import { madeBy } from '../inputs.ts';
 import { stateDetail } from '../state-detail.ts';
 import { combineLatest, EMPTY, of, type Observable } from 'rxjs';
@@ -26,7 +27,7 @@ import { programList, programOf } from '../programs.ts';
 import type { Linked } from '../shared/signal.ts';
 import type { PropertyChange } from '../shared/properties.ts';
 import { colourOf, HOLDING, settingsKey, withMain, type StoreId } from '../stores.ts';
-import { boxOf, onScreen, windowZ, type Process } from '../workspace.ts';
+import { boxOf, onScreen, seamsOf, windowZ, type Process } from '../workspace.ts';
 import { isFar } from '../shared/camera.ts';
 import { viewport$ } from '../lib/rx.ts';
 import type { Scoped } from './app-state.graph.ts';
@@ -76,7 +77,10 @@ const usersOf = (processes: readonly Process[], id: StoreId): number =>
 type Entry = { readonly process: Process; readonly index: number; readonly last: number };
 
 type Reads = Pick<Chrome, 'canvas'> &
-    Pick<Projections, 'structure$' | 'index$' | 'ids$' | 'settings$' | 'links$' | 'camera$'> &
+    Pick<
+        Projections,
+        'structure$' | 'index$' | 'ids$' | 'settings$' | 'links$' | 'camera$' | 'workspace$'
+    > &
     Pick<Selection, 'selectedIds$'> &
     Pick<StateMode, 'wiringEvents$' | 'mode$' | 'traced$'> & {
         readonly scoped: Scoped;
@@ -93,6 +97,7 @@ export const windowsOf = ({
     settings$,
     links$,
     camera$,
+    workspace$,
     selectedIds$,
     wiringEvents$,
     mode$,
@@ -270,6 +275,14 @@ export const windowsOf = ({
         }),
     );
 
+    const meetings$ = workspace$.pipe(
+        map(seamsOf),
+        distinctUntilChanged(sameSeams),
+        pairwise(),
+        mergeMap(([before, after]) => meetingsOf(before, after)),
+        share(),
+    );
+
     const recededOf = (id: string) =>
         combineLatest([mode$, traced$]).pipe(
             map(([{ active }, traced]) => active || (traced !== null && !traced.windows.has(id))),
@@ -340,6 +353,7 @@ export const windowsOf = ({
                           distinctUntilChanged(),
                       ),
                       recededOf(process.id),
+                      meetings$.pipe(mergeMap(({ id, side }) => (id === process.id ? [side] : []))),
                       ids$.pipe(filter(ids => !ids.includes(process.id))),
                   );
         }),

@@ -926,7 +926,7 @@ without the audit noticing.
   the few pixels something settles by. `prefers-reduced-motion` sets every
   duration and the rise to zero in `styles.css`, so no component carries a
   reduced-motion block of its own; a window's closing waits on its
-  `animationend`, which a zero-length animation still fires, with a 200 ms
+  `animationend`, which a zero-length animation still fires, with a 360 ms
   fallback.
 - **Let go on a spring.** What the hand lets go of moves on `--ease-spring`
   over `--duration-spring`, a `linear()` curve that overshoots once and
@@ -943,7 +943,21 @@ without the audit noticing.
   `--lift`, in `styles.css`) so they can transition: an individual `rotate` or
   `scale` on the host would pivot about the canvas origin, not the window. Speed
   is read from `clientX`, never from the window's own box, which moves with the
-  pointer and reads every drag as standing still. The welcome's mark ripples on
+  pointer and reads every drag as standing still. **Windows play along.** Two
+  windows that meet bump apart and settle, each away from the edge that met
+  (`meetingsOf` in `layout/seams.ts`: a seam in this layout that was not in the
+  last, read once for every window in the windows graph, so a window learns only
+  which of its edges met); a seam knows the edge of its first window
+  (`SeamView.side`). An edge pushed past the window's smallest gives like rubber
+  (`reduceStretch`, `window/stretch.ts`: how far the pointer went past where the
+  frame let the edge go, in world units, read after the fold has applied the
+  pull) and springs back when let go, through `--stretch-x` and `--stretch-y`
+  in the same transform. A brisk back-and-forth while dragging a title is a
+  **shake** (four turns within 0.9 s, in `reduceWobble`), and a shake is
+  **Tidy**, the workspace's own action, so it is one step like the palette's.
+  Folding drops a window to its strip with a bounce, unfolding pours the body
+  back, and closing puffs: it swells for a beat and shrinks away, blurring. The
+  welcome's mark ripples on
   `--duration-idle`. **`--wobble`** is 1, and 0 under reduced motion, where
   every spring and idle duration is zero as well, so nothing tilts, lifts or
   bobs.

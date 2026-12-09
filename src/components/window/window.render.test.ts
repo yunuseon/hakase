@@ -34,7 +34,7 @@ describe('window exit lifetime', () => {
         const element = new HksWindow();
         const done = vi.fn();
         element.disappear$().subscribe({ complete: done });
-        vi.advanceTimersByTime(200);
+        vi.advanceTimersByTime(360);
         expect(done).toHaveBeenCalledOnce();
         expect(vi.getTimerCount()).toBe(0);
     });

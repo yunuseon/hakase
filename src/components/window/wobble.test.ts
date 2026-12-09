@@ -36,4 +36,20 @@ describe('a window swinging from the pointer', () => {
         expect(reduceWobble(flung, { kind: 'release' })).toMatchObject({ held: false, tilt: 0 });
         expect(reduceWobble(STILL, { kind: 'move', x: 50, at: 10 })).toBe(STILL);
     });
+
+    it('counts a brisk back-and-forth as a shake, and a slow wander as none', () => {
+        const swing = (step: number, every: number) =>
+            run([
+                { kind: 'grab', x: 0, at: 0, offset: 0, width: 400 },
+                ...Array.from({ length: 12 }, (_, index): WobbleInput => ({
+                    kind: 'move',
+                    x: (Math.floor(index / 2) % 2 === 0 ? 1 : -1) * step * (index % 2),
+                    at: (index + 1) * every,
+                })),
+            ]);
+
+        expect(swing(40, 16).shaken).toBe(true);
+        expect(swing(4, 16).shaken).toBe(false);
+        expect(swing(40, 400).shaken).toBe(false);
+    });
 });

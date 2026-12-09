@@ -38,7 +38,7 @@ import {
     type Rect,
 } from './shared/camera.ts';
 import type { ZoomCommand } from './layout/zoom.ts';
-import type { SeamView } from './layout/seams.ts';
+import type { SeamView, Side as SeamSide } from './layout/seams.ts';
 import type { SectionGesture } from './layout/sections.ts';
 import { isEdge, type Edge, type Placement } from './layout/toolbar.ts';
 import {
@@ -359,6 +359,7 @@ const overlap = (start: number, end: number, otherStart: number, otherEnd: numbe
 
 type Seam = Point & {
     readonly vertical: boolean;
+    readonly side: SeamSide;
 };
 
 export const seamBetween = (a: Rect, b: Rect): Seam | null => {
@@ -368,19 +369,19 @@ export const seamBetween = (a: Rect, b: Rect): Seam | null => {
     const middleX = Math.max(a.x, b.x) + columns / 2;
 
     if (rows >= MIN_SEAM && Math.abs(a.x + a.width - b.x) <= TOUCHING) {
-        return { x: b.x, y: middleY, vertical: true };
+        return { x: b.x, y: middleY, vertical: true, side: 'right' };
     }
 
     if (rows >= MIN_SEAM && Math.abs(b.x + b.width - a.x) <= TOUCHING) {
-        return { x: a.x, y: middleY, vertical: true };
+        return { x: a.x, y: middleY, vertical: true, side: 'left' };
     }
 
     if (columns >= MIN_SEAM && Math.abs(a.y + a.height - b.y) <= TOUCHING) {
-        return { x: middleX, y: b.y, vertical: false };
+        return { x: middleX, y: b.y, vertical: false, side: 'bottom' };
     }
 
     if (columns >= MIN_SEAM && Math.abs(b.y + b.height - a.y) <= TOUCHING) {
-        return { x: middleX, y: a.y, vertical: false };
+        return { x: middleX, y: a.y, vertical: false, side: 'top' };
     }
 
     return null;
@@ -1666,6 +1667,7 @@ export const seamsOf = ({ processes, links }: Workspace): readonly SeamView[] =>
                       x: seam.x,
                       y: seam.y,
                       vertical: seam.vertical,
+                      side: seam.side,
                       linked: links.some(link => sameLink(link, first.id, second.id)),
                       // Just above the higher of its two windows, so whatever is in front of both covers it.
                       z: windowZ(Math.max(p, q)) + 1,

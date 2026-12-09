@@ -1,3 +1,4 @@
+import type { Side } from './layout/seams.ts';
 import { catchError, combineLatest, defer, EMPTY, from, merge, type Observable } from 'rxjs';
 import {
     filter,
@@ -59,6 +60,7 @@ export const liveProcess$ = (
     manage$: Observable<boolean>,
     selected$: Observable<boolean>,
     receded$: Observable<boolean>,
+    meets$: Observable<Side>,
     closing$: Observable<unknown> = EMPTY,
 ): Observable<ProcessSignal> =>
     defer(() => {
@@ -124,6 +126,9 @@ export const liveProcess$ = (
                 })),
             ),
             element.stateModes$.pipe(map((): ProcessSignal => ({ to: 'state-mode', id: self.id }))),
+            element.shakes$.pipe(
+                map((): ProcessSignal => ({ to: 'workspace', action: { kind: 'tidy' } })),
+            ),
             element.approaches$.pipe(
                 withLatestFrom(self.store$, self.clock$),
                 map(([, store, clock]): ProcessSignal => ({
@@ -211,7 +216,9 @@ export const liveProcess$ = (
 
         return merge(
             signals$,
-            element.connect$(view$, stores$, programs$, follows$, menu$).pipe(ignoreElements()),
+            element
+                .connect$(view$, stores$, programs$, follows$, menu$, meets$)
+                .pipe(ignoreElements()),
         ).pipe(
             takeUntil(removed$.pipe(switchMap(() => element.disappear$()))),
             finalize(() => {

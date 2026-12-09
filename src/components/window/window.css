@@ -12,11 +12,53 @@
     box-shadow: var(--elevation-surface);
     font-family: var(--font-ui);
     animation: program-appear var(--duration-spring) var(--ease-spring);
-    transform-origin: var(--grab-x, 50%) 0;
+    transform-origin: var(--stretch-origin, var(--grab-x, 50%) 0);
     transition:
         --tilt var(--duration-spring) var(--ease-spring),
         --lift var(--duration-spring) var(--ease-spring),
+        --stretch-x var(--duration-spring) var(--ease-spring),
+        --stretch-y var(--duration-spring) var(--ease-spring),
         box-shadow var(--duration-base) var(--ease-out);
+}
+
+/* Pushed past its smallest, it gives like rubber, and springs back once let go. */
+:host([data-pulled]) {
+    transition:
+        --stretch-x var(--duration-quick) var(--ease-out),
+        --stretch-y var(--duration-quick) var(--ease-out),
+        box-shadow var(--duration-base) var(--ease-out);
+}
+
+/* Two windows meeting bump and settle, each away from the edge that met. */
+:host([data-bump]) {
+    animation: bump var(--duration-spring) var(--ease-out);
+}
+
+:host([data-bump='left']) {
+    --bump-x: 1;
+}
+
+:host([data-bump='right']) {
+    --bump-x: -1;
+}
+
+:host([data-bump='top']) {
+    --bump-y: 1;
+}
+
+:host([data-bump='bottom']) {
+    --bump-y: -1;
+}
+
+@keyframes bump {
+    25% {
+        translate: calc(var(--bump-x, 0) * 3px * var(--wobble))
+            calc(var(--bump-y, 0) * 3px * var(--wobble));
+    }
+    60% {
+        translate: calc(var(--bump-x, 0) * -1px * var(--wobble))
+            calc(var(--bump-y, 0) * -1px * var(--wobble));
+    }
 }
 
 /* Held, it follows the hand closely; let go, the slow spring swings it back past rest. */
@@ -52,19 +94,24 @@
 
 :host([data-closing]) {
     pointer-events: none;
-    animation: program-disappear var(--duration-quick) var(--ease-in) both;
+    animation: program-disappear var(--duration-slow) var(--ease-in) both;
 }
 
+/* A puff: it swells for a beat, then shrinks away, blurring as it goes. */
 @keyframes program-disappear {
     from {
         opacity: 1;
-        translate: 0 0;
+        filter: blur(0);
         --lift: 1;
+    }
+    30% {
+        opacity: 1;
+        --lift: calc(1 + 0.03 * var(--wobble));
     }
     to {
         opacity: 0;
-        translate: 0 var(--rise);
-        --lift: calc(1 - 0.05 * var(--wobble));
+        filter: blur(calc(6px * var(--wobble)));
+        --lift: calc(1 - 0.25 * var(--wobble));
     }
 }
 
@@ -890,6 +937,29 @@ input.option-name:focus-visible {
 
 :host([data-folded]) .fold svg {
     rotate: -90deg;
+}
+
+/* Folding drops the window to its strip with a little bounce; unfolding pours the body back. */
+:host([data-folded]) .title {
+    animation: fold-settle var(--duration-spring) var(--ease-spring);
+}
+
+:host(:not([data-folded])) .body {
+    animation: unfold var(--duration-spring) var(--ease-spring);
+    transform-origin: top;
+}
+
+@keyframes fold-settle {
+    from {
+        scale: 1 calc(1 + 0.4 * var(--wobble));
+    }
+}
+
+@keyframes unfold {
+    from {
+        opacity: 0;
+        scale: 1 calc(1 - 0.08 * var(--wobble));
+    }
 }
 
 .name:has(+ .wired:not(:empty)) {
