@@ -42,6 +42,9 @@ import {
     type Previews,
     type GroupRow,
     type Socket,
+    readoutOf,
+    valueText,
+    type Flow,
     type WiringEvent,
     type WiringView,
 } from './wiring.ts';
@@ -235,6 +238,16 @@ export class HksStateWiring extends HTMLElement {
             { view: null, rows: [] },
             state =>
                 html`<svg class="rubber" aria-hidden="true"><path></path></svg>
+                    <div class="readout" role="status" hidden>
+                        <svg
+                            class="trend"
+                            viewBox=${`0 0 ${SPARK.width} ${SPARK.height}`}
+                            preserveAspectRatio="none"
+                            aria-hidden="true"
+                        >
+                            <path></path></svg
+                        ><output></output>
+                    </div>
                     <div class="ports">
                         ${repeat(
                             state.rows.map(row => row.key),
@@ -419,6 +432,7 @@ export class HksStateWiring extends HTMLElement {
         view$: Observable<WiringView | null>,
         previews$: Observable<Previews> = EMPTY,
         previewAt$: Observable<number> = EMPTY,
+        flow$: Observable<Flow> = EMPTY,
     ): Observable<void> {
         const shadow = this.shadow;
         const ports = requireChild(shadow, '.ports');
@@ -598,9 +612,56 @@ export class HksStateWiring extends HTMLElement {
             }),
         );
 
+        const readout = requireChild(shadow, '.readout');
+        const breathes = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const flown$ = flow$.pipe(share());
+        const read$ = combineLatest([
+            this.hovered$.pipe(startWith(null)),
+            flown$.pipe(map(({ levels }) => levels)),
+            drawn$,
+        ]).pipe(
+            tap(([key, levels, view]) => {
+                const shown = readoutOf(levels, key);
+                const socket = view?.sockets.find(each => each.key === key);
+
+                readout.hidden = shown === null || socket === undefined;
+                if (shown === null || socket === undefined) {
+                    return;
+                }
+                const at = anchorOf(socket, view?.unit ?? 1, view?.rowHeight);
+                readout.dataset['side'] = socket.side;
+                readout.style.left = `${at.x}px`;
+                readout.style.top = `${at.y}px`;
+                readout.style.setProperty('--store', socket.colour);
+                readout.style.setProperty('--level', shown.level.toFixed(3));
+                readout.querySelector('path')?.setAttribute('d', shown.path);
+                requireChild(readout, 'output').textContent = valueText(shown.value);
+            }),
+        );
+        const breathed$ = combineLatest([flown$, drawn$]).pipe(
+            map(([{ levels }]) => levels),
+            tap(levels => {
+                for (const jack of ports.querySelectorAll('[data-jack]')) {
+                    const key = jack.getAttribute('data-jack') ?? '';
+                    const level = levels.find(({ from }) => from === key)?.level;
+
+                    if (!(jack instanceof HTMLElement)) {
+                        continue;
+                    }
+                    if (level === undefined || !breathes) {
+                        jack.style.removeProperty('--level');
+                    } else {
+                        jack.style.setProperty('--level', level.toFixed(3));
+                    }
+                }
+            }),
+        );
+
         return merge(
             this.rendering.lifetime$,
             drawn$,
+            read$,
+            breathed$,
             cable$,
             landed$,
             opened$,

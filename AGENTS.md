@@ -4236,9 +4236,20 @@ and settles, stepped on animation frames only while a wire is held, and only
 hanging, never swinging, under reduced motion. A wire that lands makes both
 jacks wink; one dropped on nothing makes its own jack shake its head. Only
 jacks that can take the wire are hit while dragging, so a refusal is a drop on
-nothing, never on a jack. A lit wire carries beads from its output to its
-input (a second, dotted path per trace that shows only while lit), so which
-way it reads shows at a glance.
+nothing, never on a jack. **A wire shows what it carries.** Every drawn wire whose input reads a level
+is followed by `flow$` (`graph/previews.graph.ts`): its driver at the target
+window's clock (`boundIn`, as a tab's preview), sampled over the loop for its
+shape and read at the playhead for its value, as a `WireLevel` (the value,
+where it stands between its own lowest and highest, the sparkline, and whether
+its clock plays). A second, dotted path per trace carries beads from output to
+input while that clock plays, faster the higher the value stands (`flowed`,
+pure, one fold over the levels and the frames, so a pause leaves the beads
+where they stood); a lit wire's beads are brighter. Hovering a jack shows a
+pill beside it with the wire's shape and its value now (`readoutOf`, the wire
+into that input or out of that output), and every output jack swells a little
+with the level it sends. Only frames while something plays: a paused canvas
+does no work for it, and under reduced motion the beads hold still and the
+jacks do not swell.
 
 **Coming close to touch.** A window's chip clicked while the window is drawn
 below three quarters of its size (`tooSmall`, from its rendered against its

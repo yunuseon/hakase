@@ -377,3 +377,55 @@ export type Previews = {
     readonly key: string | null;
     readonly paths: ReadonlyMap<string, string>;
 };
+
+export type WireLevel = {
+    readonly key: string;
+    readonly from: string;
+    readonly to: string;
+    readonly value: number;
+    readonly level: number;
+    readonly path: string;
+    readonly playing: boolean;
+};
+
+export type Flow = {
+    readonly offsets: ReadonlyMap<string, number>;
+    readonly levels: readonly WireLevel[];
+};
+
+export const STILL_FLOW: Flow = { offsets: new Map(), levels: [] };
+
+const BEAD_SPEED = 28;
+
+export const levelOf = (value: number, samples: readonly number[]): number => {
+    const low = Math.min(...samples);
+    const high = Math.max(...samples);
+
+    return high > low ? Math.max(0, Math.min(1, (value - low) / (high - low))) : 0.5;
+};
+
+export const flowed = (flow: Flow, levels: readonly WireLevel[], ms: number): Flow => ({
+    levels,
+    offsets: new Map(
+        levels.map(({ key, level, playing }) => [
+            key,
+            ((flow.offsets.get(key) ?? 0) -
+                (playing ? (BEAD_SPEED * (0.4 + level * 1.6) * ms) / 1000 : 0)) %
+                BEADS,
+        ]),
+    ),
+});
+
+export const BEADS = 14;
+
+export const readoutOf = (levels: readonly WireLevel[], key: string | null): WireLevel | null =>
+    key === null
+        ? null
+        : (levels.find(({ to }) => to === key) ?? levels.find(({ from }) => from === key) ?? null);
+
+export const valueText = (value: number): string =>
+    Math.abs(value) >= 100
+        ? value.toFixed(0)
+        : Math.abs(value) >= 10
+          ? value.toFixed(1)
+          : value.toFixed(2);

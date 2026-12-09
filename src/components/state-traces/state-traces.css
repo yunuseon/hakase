@@ -37,22 +37,20 @@ path[data-lit] {
     stroke-width: 3;
 }
 
-/* A lit wire carries beads from its output to its input, so which way it reads shows at a glance. */
+/* A wire carries beads from its output to its input, moving while its clock plays. */
 path.flow {
-    stroke-width: 4;
+    stroke-width: 3.5;
     stroke-dasharray: 0 14;
     opacity: 0;
     filter: brightness(1.4);
+    transition: opacity var(--duration-base) var(--ease-out);
+}
+
+path.flow[data-live] {
+    opacity: 0.55;
 }
 
 path.flow[data-lit] {
     opacity: 1;
     stroke-width: 4;
-    animation: flow calc(var(--duration-idle) / 3) linear infinite;
-}
-
-@keyframes flow {
-    to {
-        stroke-dashoffset: -14;
-    }
 }

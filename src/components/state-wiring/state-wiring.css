@@ -605,3 +605,54 @@ path.shared {
     opacity: 0.45;
     transition: opacity var(--duration-quick) var(--ease-out);
 }
+
+/* An output breathes with what it is sending: larger the higher it stands in its own range. */
+.jack {
+    scale: calc(1 + var(--level, 0) * 0.3 * var(--wobble));
+}
+
+/* What a hovered wire carries now, with its shape over the loop. */
+.readout {
+    position: absolute;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-2);
+    color: var(--wiring-ink);
+    background: var(--wiring-panel);
+    border: 1px solid var(--wiring-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elevation-raised);
+    font: 500 var(--text-xs) var(--font-mono);
+    translate: var(--space-4) calc(-100% - var(--space-2));
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.readout[data-side='left'] {
+    translate: calc(-100% - var(--space-4)) calc(-100% - var(--space-2));
+}
+
+.readout[hidden] {
+    display: none;
+}
+
+.readout .trend {
+    position: static;
+    inline-size: calc(var(--spacing) * 12);
+    block-size: var(--space-4);
+}
+
+.readout .trend path {
+    stroke: var(--store);
+    stroke-width: 1.25;
+    stroke-linejoin: round;
+    opacity: 1;
+}
+
+.readout output {
+    min-inline-size: 5ch;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}

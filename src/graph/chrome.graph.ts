@@ -160,7 +160,7 @@ type Shown = Chrome &
     > &
     Pick<Selection, 'selectedIds$' | 'clipboard$' | 'placing$'> &
     Pick<StateMode, 'mode$' | 'wiringView$'> &
-    Pick<PreviewsGraph, 'previews$' | 'previewAt$'> &
+    Pick<PreviewsGraph, 'previews$' | 'previewAt$' | 'flow$'> &
     Pick<SoundState, 'listening$'> &
     Pick<TerminalGraph, 'terminalView$' | 'captionView$' | 'surfaces$'>;
 
@@ -199,6 +199,7 @@ export const connectChrome$ = ({
     mode$,
     wiringView$,
     previews$,
+    flow$,
     previewAt$,
     listening$,
 }: Shown) =>
@@ -298,8 +299,8 @@ export const connectChrome$ = ({
             ),
         ),
         seams.connect$(workspace$.pipe(map(seamsOf))),
-        traces.connect$(wiringView$, wiring.hovered$),
-        wiring.connect$(wiringView$, previews$, previewAt$),
+        traces.connect$(wiringView$, wiring.hovered$, flow$),
+        wiring.connect$(wiringView$, previews$, previewAt$, flow$),
         placement.connect$(
             combineLatest([placing$, camera$, blueprints$]).pipe(
                 map(([placing, camera, blueprints]) => {
