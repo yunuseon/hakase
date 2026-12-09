@@ -1280,143 +1280,133 @@ const ofKind = (kind: Starter['kind'], medium: Starter['medium']) =>
 
 const pin = (store: string, part: string) => ({ store, part });
 
-const STAGES: ReadonlyMap<string, { readonly pins: readonly Pin[]; readonly feed?: Bindings }> =
-    new Map([
-        [
-            'starter-canon',
-            {
-                pins: [pin('harp', 'instrument'), pin('violin-1', 'volume'), pin('beat', 'swing')],
-                feed: {
-                    playback: { kind: 'playback', store: 'song' },
-                    in: { kind: 'sketch', store: 'canon' },
-                },
+const STAGES: ReadonlyMap<
+    string,
+    {
+        readonly pins: readonly Pin[];
+        readonly feed?: Bindings;
+        readonly under?: readonly string[];
+    }
+> = new Map([
+    [
+        'starter-canon',
+        {
+            pins: [pin('harp', 'instrument'), pin('violin-1', 'volume'), pin('beat', 'swing')],
+            feed: {
+                playback: { kind: 'playback', store: 'song' },
+                in: { kind: 'sketch', store: 'canon' },
             },
-        ],
-        [
-            'starter-noise-song',
-            {
-                pins: [pin('lead', 'instrument'), pin('kit', 'swing'), pin('tint', 'knob.offset')],
-                feed: {
-                    playback: { kind: 'playback', store: 'tune' },
-                    in: { kind: 'colourmap', store: 'tint' },
-                },
+        },
+    ],
+    [
+        'starter-noise-song',
+        {
+            pins: [pin('lead', 'instrument'), pin('kit', 'swing'), pin('tint', 'knob.offset')],
+            feed: {
+                playback: { kind: 'playback', store: 'tune' },
+                in: { kind: 'colourmap', store: 'tint' },
             },
-        ],
-        [
-            'starter-light-band',
-            {
-                pins: [pin('lead', 'instrument'), pin('pad', 'volume'), pin('kit', 'swing')],
-                feed: {
-                    playback: { kind: 'playback', store: 'band' },
-                    in: { kind: 'sketch', store: 'lights' },
-                },
+        },
+    ],
+    [
+        'starter-light-band',
+        {
+            pins: [pin('lead', 'instrument'), pin('pad', 'volume'), pin('kit', 'swing')],
+            feed: {
+                playback: { kind: 'playback', store: 'band' },
+                in: { kind: 'sketch', store: 'lights' },
             },
-        ],
-        ['starter-tracker', { pins: [pin('glow', 'knob.k2'), pin('screen', 'knob.k2')] }],
-        [
-            'starter-life',
-            {
-                pins: [
-                    pin('cells', 'feed'),
-                    pin('cells', 'starve'),
-                    pin('cells', 'glow'),
-                    pin('glow', 'knob.k2'),
-                ],
+        },
+    ],
+    ['starter-tracker', { pins: [pin('glow', 'knob.k2'), pin('screen', 'knob.k2')] }],
+    [
+        'starter-life',
+        {
+            pins: [pin('chaos', 'hand'), pin('cells', 'trail'), pin('glow', 'knob.k2')],
+            under: ['chaos'],
+        },
+    ],
+    [
+        'starter-reaction',
+        { pins: [pin('coral', 'k2'), pin('tint', 'knob.amount'), pin('tint', 'knob.offset')] },
+    ],
+    [
+        'starter-pen-plotter',
+        {
+            pins: [pin('relief', 'k1'), pin('relief', 'theme')],
+            feed: {
+                playback: { kind: 'playback', store: 'ink' },
+                in: { kind: 'sketch', store: 'relief' },
             },
-        ],
-        [
-            'starter-reaction',
-            { pins: [pin('coral', 'k2'), pin('tint', 'knob.amount'), pin('tint', 'knob.offset')] },
-        ],
-        [
-            'starter-pen-plotter',
-            {
-                pins: [pin('relief', 'k1'), pin('relief', 'theme')],
-                feed: {
-                    playback: { kind: 'playback', store: 'ink' },
-                    in: { kind: 'sketch', store: 'relief' },
-                },
+        },
+    ],
+    [
+        'starter-neon-tunnel',
+        {
+            pins: [
+                pin('tunnel', 'knob.k1'),
+                pin('tunnel', 'knob.k3'),
+                pin('prism', 'knob.k1'),
+                pin('screen', 'knob.k2'),
+            ],
+        },
+    ],
+    [
+        'starter-phosphor',
+        { pins: [pin('glitch', 'knob.k2'), pin('glow', 'knob.k3'), pin('tube', 'knob.k2')] },
+    ],
+    [
+        'starter-intro',
+        {
+            pins: [pin('tunnel', 'knob.k1'), pin('scroll', 'knob.k2'), pin('screen', 'knob.k2')],
+        },
+    ],
+    [
+        'starter-pedalboard',
+        {
+            pins: [pin('fold', 'knob.segments'), pin('fold', 'knob.x'), pin('tint', 'knob.offset')],
+        },
+    ],
+    [
+        'starter-still-life',
+        { pins: [pin('still', 'set.sun'), pin('still', 'set.height'), pin('still', 'theme')] },
+    ],
+    [
+        'starter-light-show',
+        {
+            pins: [
+                pin('fold', 'knob.segments'),
+                pin('echo', 'knob.decay'),
+                pin('echo', 'knob.zoom'),
+            ],
+        },
+    ],
+    [
+        'starter-particles',
+        {
+            pins: [pin('sparks', 'spray'), pin('sparks', 'streak'), pin('sparks', 'opacity')],
+            feed: {
+                playback: { kind: 'playback', store: 'drift' },
+                in: { kind: 'particles', store: 'sparks' },
             },
-        ],
-        [
-            'starter-neon-tunnel',
-            {
-                pins: [
-                    pin('tunnel', 'knob.k1'),
-                    pin('tunnel', 'knob.k3'),
-                    pin('prism', 'knob.k1'),
-                    pin('screen', 'knob.k2'),
-                ],
-            },
-        ],
-        [
-            'starter-phosphor',
-            { pins: [pin('glitch', 'knob.k2'), pin('glow', 'knob.k3'), pin('tube', 'knob.k2')] },
-        ],
-        [
-            'starter-intro',
-            {
-                pins: [
-                    pin('tunnel', 'knob.k1'),
-                    pin('scroll', 'knob.k2'),
-                    pin('screen', 'knob.k2'),
-                ],
-            },
-        ],
-        [
-            'starter-pedalboard',
-            {
-                pins: [
-                    pin('fold', 'knob.segments'),
-                    pin('fold', 'knob.x'),
-                    pin('tint', 'knob.offset'),
-                ],
-            },
-        ],
-        [
-            'starter-still-life',
-            { pins: [pin('still', 'set.sun'), pin('still', 'set.height'), pin('still', 'theme')] },
-        ],
-        [
-            'starter-light-show',
-            {
-                pins: [
-                    pin('fold', 'knob.segments'),
-                    pin('echo', 'knob.decay'),
-                    pin('echo', 'knob.zoom'),
-                ],
-            },
-        ],
-        [
-            'starter-particles',
-            {
-                pins: [pin('sparks', 'spray'), pin('sparks', 'streak'), pin('sparks', 'opacity')],
-                feed: {
-                    playback: { kind: 'playback', store: 'drift' },
-                    in: { kind: 'particles', store: 'sparks' },
-                },
-            },
-        ],
-        [
-            'starter-murmuration',
-            {
-                pins: [
-                    pin('birds', 'separation'),
-                    pin('birds', 'alignment'),
-                    pin('birds', 'speed'),
-                ],
-            },
-        ],
-        [
-            'starter-slime-mould',
-            { pins: [pin('slime', 'angle'), pin('slime', 'reach'), pin('slime', 'exposure')] },
-        ],
-    ]);
+        },
+    ],
+    [
+        'starter-murmuration',
+        {
+            pins: [pin('birds', 'separation'), pin('birds', 'alignment'), pin('birds', 'speed')],
+        },
+    ],
+    [
+        'starter-slime-mould',
+        { pins: [pin('slime', 'angle'), pin('slime', 'reach'), pin('slime', 'exposure')] },
+    ],
+]);
 
 const onStage = (starter: Starter): Starter => {
     const stage = STAGES.get(starter.id);
 
-    return stage === undefined ? starter : staged(starter, stage.pins, stage.feed);
+    return stage === undefined ? starter : staged(starter, stage.pins, stage.feed, stage.under);
 };
 
 export const STARTERS: readonly Starter[] = [

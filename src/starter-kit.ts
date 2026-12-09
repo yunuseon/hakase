@@ -117,6 +117,12 @@ export const mode = (line: StoreId, low: number, high: number): Converter => ({
     sources: { in: line, time: null },
 });
 
+export const shaping = (source: StoreId, shape: Partial<Shape>): Converter => ({
+    ...CONVERTER_DEFAULTS['level-level'],
+    shape: { ...UNSHAPED, ...shape },
+    sources: { in: source, time: null },
+});
+
 export const bits = (marks: string): readonly Bit[] =>
     [...marks].map(mark => (mark === '1' ? 1 : 0));
 
@@ -151,9 +157,12 @@ export const staged = <B extends Blueprint>(
     blueprint: B,
     pins: readonly Pin[],
     feed: Bindings = {},
+    under: readonly string[] = [],
 ): B => {
     const existing = blueprint.windows.find(({ program }) => program === 'output');
-    const rest = blueprint.windows.filter(window => window !== existing);
+    const rest = blueprint.windows.filter(
+        window => window !== existing && !under.includes(window.id),
+    );
     const x =
         Math.max(...rest.map(({ frame, measured }) => frame.x + (measured?.width ?? frame.width))) +
         GAP;
@@ -167,12 +176,22 @@ export const staged = <B extends Blueprint>(
         { ...defaultOutput, pins },
     );
 
+    const stacked = blueprint.windows
+        .filter(window => under.includes(window.id))
+        .reduce<{ readonly windows: readonly BlueprintWindow[]; readonly top: number }>(
+            ({ windows, top }, window) => ({
+                windows: [...windows, { ...window, frame: { ...window.frame, x, y: top } }],
+                top: top + window.frame.height + GAP,
+            }),
+            { windows: [], top: y + STAGE.height + GAP },
+        );
+
     return {
         ...blueprint,
-        windows: [...rest, stage],
+        windows: [...rest, stage, ...stacked.windows],
         size: {
             width: x + STAGE.width + MARGIN,
-            height: Math.max(blueprint.size.height, y + STAGE.height + MARGIN),
+            height: Math.max(blueprint.size.height, stacked.top - GAP + MARGIN),
         },
     };
 };

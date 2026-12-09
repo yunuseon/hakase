@@ -26,11 +26,7 @@ apply unchanged; a script never touches the app itself.
 
 Decided with the stage (see "The stage" in AGENTS.md), in this order:
 
-1. **Macros.** One stage knob that moves several things: a hand-set level
-   source pinned to the stage, linked out through Shape converters for each
-   target's range. Done when one "chaos" knob on Life moves feed, starve and
-   glow together.
-2. **Variations.** From a stage, a grid of nudged siblings of the piece (its
+1. **Variations.** From a stage, a grid of nudged siblings of the piece (its
    pinned values, a formula, a rule), each a preview; picking one applies it
    as one step. Done when nine Life variations can be compared and one kept.
 

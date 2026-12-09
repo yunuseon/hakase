@@ -96,6 +96,7 @@ export type ConverterControls = {
     readonly shape: Shape | null;
     readonly bits: Bits | null;
     readonly thresholded: boolean;
+    readonly hand: number | null;
 };
 
 const shapeSection = (shape: Shape): Section =>
@@ -207,11 +208,27 @@ export const converterSections = ({
     shape,
     bits,
     thresholded,
+    hand,
 }: ConverterControls): readonly Section[] => [
     section(
         'reading',
         null,
         [
+            ...(hand === null
+                ? []
+                : [
+                      {
+                          kind: 'range' as const,
+                          id: 'hand',
+                          label: 'value',
+                          value: hand,
+                          min: 0,
+                          max: 1,
+                          step: 0.01,
+                          text: number(hand),
+                          hint: 'nothing is plugged in, so this is a knob: everything that follows it moves together',
+                      },
+                  ]),
             ...(items.length === 0
                 ? []
                 : [

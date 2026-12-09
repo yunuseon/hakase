@@ -5166,6 +5166,23 @@ first appears, so a reload still never starts anything) and flies the camera in
 close on its Output (a `stage` jump, `fitted` up to `MAX_ZOOM`) instead of
 framing the whole footprint.
 
+**A macro is a Shape with nothing plugged in.** A `level → level` converter
+whose `in` is unlinked reads its own hand-set value (`Converter.hand`, 0 to 1,
+the `hand` command), shown as a **value** slider while unplugged, and its shape
+still applies; plugged in, it reshapes what it reads as before. So one knob
+moving several controls needs no new kind of thing: link each control to the
+macro, or to a Shape that reads it with its own range (`shaping` in
+`starter-kit.ts`), as a modular synth's attenuator gives its own voltage when
+nothing is patched into it. `conversionIn` decides it from the link alone and
+says so in `Conversion.hand`, which is how the window knows to show the slider.
+**Add a macro** in an Output's ⋯ is one step (`macro`, `addMacro`): it opens a
+Shape under the stage (below any macro already there), names its state
+`Macro`, `Macro 2`…, and pins its value. A pin needs a window on its state to
+draw from, which is why a macro is opened rather than kept windowless. Life's
+**Chaos** is the worked example: one knob, read by three windowless Shapes, sets
+the board's feed, its starve (inverted) and its glow; `staged` stacks the
+windows it is told are `under` the stage there.
+
 **Every starter with a picture stands on a stage**, laid out by one rule:
 `staged` (`starter-kit.ts`) takes the Output out of a blueprint's windows (or
 makes one from a `feed` binding), stands it `STAGE` large to the right of

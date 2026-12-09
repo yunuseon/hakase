@@ -63,6 +63,8 @@ export const documentActionsOf = ({
             return [{ kind: 'as-shader', id, minimum: input.minimum }];
         case 'unpin':
             return [{ kind: 'pin', stage: id, pin: input.pin, on: false }];
+        case 'macro':
+            return [{ kind: 'macro', stage: id }];
         case 'tell':
             return [];
         case 'open-output':

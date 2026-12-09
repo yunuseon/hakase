@@ -36,6 +36,7 @@ const propertiesFixture = (variant: string): ConverterControls => ({
               }))
             : [],
     item: 'tokyo',
+    hand: variant === 'macro' ? 0.35 : null,
     shape:
         variant === 'bit'
             ? null
@@ -380,6 +381,7 @@ export const controlStories: readonly Story[] = [
             { id: 'level', title: 'Shape (a level)' },
             { id: 'bit', title: 'Threshold (a bit)' },
             { id: 'items', title: 'Many choices' },
+            { id: 'macro', title: 'Nothing plugged in (a macro)' },
         ],
         controls: [],
         defaults,

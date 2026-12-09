@@ -1,3 +1,4 @@
+import { CONVERTERS } from '../converters.ts';
 import { declarations } from '../declarations.ts';
 import { asapScheduler, combineLatest, EMPTY, merge, of, type Observable } from 'rxjs';
 import {
@@ -67,6 +68,13 @@ const unpinMenu = (rows: readonly PinRow[]): MenuGroup[] =>
                   })),
               },
           ];
+
+const MACRO = 'macro';
+
+const macroMenu: MenuGroup = {
+    id: 'macro',
+    items: [{ id: MACRO, label: 'Add a macro', glyph: CONVERTERS['level-level'].icon }],
+};
 
 const unpinOf = (rows: readonly PinRow[], id: string): Pin | null =>
     id.startsWith(UNPIN) ? (rows[Number(id.slice(UNPIN.length))]?.pin ?? null) : null;
@@ -273,7 +281,7 @@ export const outputProgram = {
                     ),
                     menu
                         .connect$(
-                            rows$.pipe(map(rows => [presentMenu, ...unpinMenu(rows)])),
+                            rows$.pipe(map(rows => [presentMenu, macroMenu, ...unpinMenu(rows)])),
                             'picture actions',
                         )
                         .pipe(ignoreElements()),
@@ -282,7 +290,11 @@ export const outputProgram = {
                         mergeMap(([{ id }, rows]): AppInput[] => {
                             const pin = unpinOf(rows, id);
 
-                            return pin === null ? [] : [{ kind: 'unpin', pin }];
+                            return id === MACRO
+                                ? [{ kind: 'macro' }]
+                                : pin === null
+                                  ? []
+                                  : [{ kind: 'unpin', pin }];
                         }),
                     ),
                     view

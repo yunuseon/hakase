@@ -23,6 +23,7 @@ import {
     own,
     pedal,
     playing,
+    shaping,
     sources,
     tune,
     voice,
@@ -817,6 +818,13 @@ export const PATCHES = {
                     WORLD,
                 ),
                 opened('arp', 'voice', 'arp', { x: 1292, y: 1148, width: 380, height: 180 }, WORLD),
+                opened(
+                    'chaos',
+                    'level-level',
+                    'chaos',
+                    { x: 0, y: 0, width: 552, height: 260 },
+                    WORLD,
+                ),
             ],
             stores: [
                 {
@@ -837,6 +845,10 @@ export const PATCHES = {
                 own('thump', 'signal', 'Thump'),
                 own('bass', 'voice', 'Bass'),
                 own('arp', 'voice', 'Arp'),
+                own('chaos', 'level-level', 'Chaos'),
+                own('feeding', 'level-level', 'Feeding'),
+                own('starving', 'level-level', 'Starving'),
+                own('glowing', 'level-level', 'Glowing'),
             ],
             held: {
                 ...held,
@@ -851,7 +863,14 @@ export const PATCHES = {
                             starve: 0.25,
                             threshold: 0.06,
                             splash: 3,
-                            sources: { ...defaultLife.sources, in: 'ascii', drop: 'drops' },
+                            sources: {
+                                ...defaultLife.sources,
+                                in: 'ascii',
+                                drop: 'drops',
+                                feed: 'feeding',
+                                starve: 'starving',
+                                glow: 'glowing',
+                            },
                         },
                     ],
                 ],
@@ -870,6 +889,10 @@ export const PATCHES = {
                     ],
                 ],
                 converters: [
+                    ['chaos', { ...CONVERTER_DEFAULTS['level-level'], hand: 0.35 }],
+                    ['feeding', shaping('chaos', { low: 0.1, high: 0.9 })],
+                    ['starving', shaping('chaos', { low: 0.05, high: 0.6, invert: true })],
+                    ['glowing', shaping('chaos', { low: 0.3, high: 1 })],
                     [
                         'drops',
                         {

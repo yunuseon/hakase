@@ -30,15 +30,17 @@ const converterInputsOf = (change: PropertyChange): AppInput[] => {
     const shape = fieldOf(change.id, 'shape');
     const bits = fieldOf(change.id, 'bits');
 
-    return change.id === 'item' && text !== null
-        ? [{ kind: 'converter', command: { kind: 'item', item: text === '' ? null : text } }]
-        : change.id === 'reading' && text !== null
-          ? [{ kind: 'converter', command: { kind: 'choose', choice: text } }]
-          : shape !== null && isShapeField(shape) && value !== null
-            ? [{ kind: 'converter', command: { kind: 'shape', field: shape, value } }]
-            : bits !== null && isBitField(bits) && value !== null
-              ? [{ kind: 'converter', command: { kind: 'bits', field: bits, value } }]
-              : [];
+    return change.id === 'hand' && value !== null
+        ? [{ kind: 'converter', command: { kind: 'hand', value } }]
+        : change.id === 'item' && text !== null
+          ? [{ kind: 'converter', command: { kind: 'item', item: text === '' ? null : text } }]
+          : change.id === 'reading' && text !== null
+            ? [{ kind: 'converter', command: { kind: 'choose', choice: text } }]
+            : shape !== null && isShapeField(shape) && value !== null
+              ? [{ kind: 'converter', command: { kind: 'shape', field: shape, value } }]
+              : bits !== null && isBitField(bits) && value !== null
+                ? [{ kind: 'converter', command: { kind: 'bits', field: bits, value } }]
+                : [];
 };
 
 export const converterProgram = <K extends ConverterKind>(kind: K) => {
@@ -94,9 +96,12 @@ export const converterProgram = <K extends ConverterKind>(kind: K) => {
                             properties,
                             conversion$.pipe(
                                 distinctUntilChanged(
-                                    (a, b) => a.converter === b.converter && a.items === b.items,
+                                    (a, b) =>
+                                        a.converter === b.converter &&
+                                        a.items === b.items &&
+                                        a.hand === b.hand,
                                 ),
-                                map(({ converter: document, items }) =>
+                                map(({ converter: document, items, hand }) =>
                                     converterSections({
                                         choices: spec.choices,
                                         choice: document.choice,
@@ -105,6 +110,7 @@ export const converterProgram = <K extends ConverterKind>(kind: K) => {
                                         shape: spec.makes === 'level' ? document.shape : null,
                                         bits: spec.makes === 'bit' ? document.bits : null,
                                         thresholded: spec.takes === 'level',
+                                        hand: hand ? document.hand : null,
                                     }),
                                 ),
                             ),

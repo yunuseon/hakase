@@ -199,6 +199,7 @@ export type AppInput =
           readonly change: PropertyChange;
       }
     | { readonly kind: 'unpin'; readonly pin: Pin }
+    | { readonly kind: 'macro' }
     | {
           readonly kind: 'open-output';
           readonly size: { readonly width: number; readonly height: number };
